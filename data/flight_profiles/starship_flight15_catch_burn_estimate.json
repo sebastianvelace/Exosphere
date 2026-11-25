@@ -47,6 +47,7 @@
   "lateralPlanSmoothingS2": 1.0,
   "verticalDampingPerSecond": 1.2,
   "proportionalAttitudeGain": 2.2,
+  "controlCalibrationGimbalRangeDeg": 6.0,
   "attitudeDampingGain": 6.0,
   "rollDampingGain": 6.0,
   "rollAlignmentGain": 1.0,

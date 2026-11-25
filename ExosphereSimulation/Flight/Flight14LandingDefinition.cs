@@ -37,8 +37,22 @@ public sealed class Flight14LandingDefinition
     public double VerticalDampingPerSecond { get; set; }
     public double ProportionalAttitudeGain { get; set; }
     public double AttitudeDampingGain { get; set; }
+    /// <summary>
+    /// Gimbal range (deg) the burn's control was calibrated with: the attitude gains are
+    /// rescaled from it to the engines' actual range (<see cref="AttitudeGuidance.GimbalGainScale"/>),
+    /// and the engine-count authority margin, calibrated against the observed engine steps, is
+    /// evaluated on it. Zero: the engines' own range, no rescaling.
+    /// </summary>
+    public double ControlCalibrationGimbalRangeDeg { get; set; }
     /// <summary>Rate damping during the flip (lower: the turn runs at the gimbal-limited rate).</summary>
     public double FlipAttitudeDampingGain { get; set; }
+    /// <summary>
+    /// Horizontal speed (m/s) above which the burn keeps a second engine instead of stepping to
+    /// one, while two engines at their floor do not out-thrust the vertical need. Zero: no hold.
+    /// </summary>
+    public double SingleEngineMaximumHorizontalSpeedMps { get; set; }
+    /// <summary>Roll-rate damping of the burn (normalised command per rad/s); zero leaves the roll free.</summary>
+    public double RollDampingGain { get; set; }
     public static Flight14LandingDefinition LoadFromJson(string path)
     {
         var definition = JsonSerializer.Deserialize<Flight14LandingDefinition>(File.ReadAllText(path),
@@ -71,6 +85,8 @@ public sealed class Flight14LandingDefinition
             ProportionalAttitudeGain, AttitudeDampingGain, FlipAttitudeDampingGain];
         if (string.IsNullOrWhiteSpace(Id) || Status != "engineering-estimate"
             || string.IsNullOrWhiteSpace(Assumptions) || values.Any(v => !double.IsFinite(v) || v <= 0)
+            || SingleEngineMaximumHorizontalSpeedMps < 0 || RollDampingGain < 0 || !double.IsFinite(RollDampingGain)
+            || ControlCalibrationGimbalRangeDeg < 0 || !double.IsFinite(ControlCalibrationGimbalRangeDeg)
             || DiagnosticEndAltitudeM >= FlipAltitudeM || MaximumTiltDegrees >= 45
             || TargetFinalDescentSpeedMps >= MaximumEndAirspeedMps)
             throw new InvalidDataException("Invalid Flight 14 landing estimate.");

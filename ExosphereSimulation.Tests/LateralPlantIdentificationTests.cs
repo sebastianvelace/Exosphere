@@ -52,9 +52,10 @@ public sealed class LateralPlantIdentificationTests(ITestOutputHelper output)
             double pressure = ship.GetAmbientPressure(bench.Earth);
             parts.SelectEngineCount(engines);
             ship.SASEnabled = false; ship.PilotRateEnvelopeEnabled = false; ship.FlapCommandOverride = null;
+            double gainScale = AttitudeGuidance.GimbalGainScale(parts, definition.ControlCalibrationGimbalRangeDeg);
             ship.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(ship.Orientation, Vector3d.Up,
-                thrustAcceleration.Normalized, ship.AngularVelocity, definition.ProportionalAttitudeGain,
-                definition.AttitudeDampingGain, rollDampingGain: definition.RollDampingGain);
+                thrustAcceleration.Normalized, ship.AngularVelocity, gainScale * definition.ProportionalAttitudeGain,
+                gainScale * definition.AttitudeDampingGain, rollDampingGain: gainScale * definition.RollDampingGain);
             double axisUp = System.Math.Max(0.5, ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up));
             ship.Throttle = parts.ApplyThrottleFloor(System.Math.Max(parts.Definition.MinThrottle,
                 (gravity + verticalExtra) * ship.TotalMass / axisUp

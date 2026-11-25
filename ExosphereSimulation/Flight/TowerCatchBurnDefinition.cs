@@ -145,6 +145,13 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("arrestThrottleHeadroom")] public double ArrestThrottleHeadroom { get; set; }
     [JsonPropertyName("verticalDampingPerSecond")] public double VerticalDampingPerSecond { get; set; }
     [JsonPropertyName("proportionalAttitudeGain")] public double ProportionalAttitudeGain { get; set; }
+    /// <summary>
+    /// Gimbal range (deg) the burn's control was calibrated with: the attitude gains are
+    /// rescaled from it to the engines' actual range (<see cref="AttitudeGuidance.GimbalGainScale"/>),
+    /// and the engine-count authority margin, calibrated against the observed engine steps, is
+    /// evaluated on it. Zero: the engines' own range, no rescaling.
+    /// </summary>
+    [JsonPropertyName("controlCalibrationGimbalRangeDeg")] public double ControlCalibrationGimbalRangeDeg { get; set; }
     [JsonPropertyName("attitudeDampingGain")] public double AttitudeDampingGain { get; set; }
     [JsonPropertyName("rollDampingGain")] public double RollDampingGain { get; set; }
     /// <summary>Roll command per radian of pin misalignment with the arms.</summary>
@@ -170,6 +177,30 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("rollAlignmentCommandLimit")] public double RollAlignmentCommandLimit { get; set; }
     [JsonPropertyName("flipAttitudeDampingGain")] public double FlipAttitudeDampingGain { get; set; }
     /// <summary>Horizontal speed above which the second engine stays lit (m/s).</summary>
+    /// <summary>
+    /// Time-optimal flip: share of the measured attitude authority the rotation plans its
+    /// deceleration on (zero: the plain pointing loop), its rate cap (deg/s) and its rate gain (1/s).
+    /// </summary>
+    [JsonPropertyName("flipPlannedAuthorityFraction")] public double FlipPlannedAuthorityFraction { get; set; }
+    [JsonPropertyName("flipMaximumRateDegPerS")] public double FlipMaximumRateDegPerS { get; set; } = 30.0;
+    [JsonPropertyName("flipRateGainPerSecond")] public double FlipRateGainPerSecond { get; set; } = 3.0;
+    /// <summary>Time-optimal flip hand-over: axis within this angle of the braking aim (deg) and turning slower than this rate (deg/s).</summary>
+    /// <summary>Tilt from the vertical (deg) below which the flip throttles up to the profile's vertical need. Zero: floor throughout.</summary>
+    [JsonPropertyName("flipThrottleUpTiltDegrees")] public double FlipThrottleUpTiltDegrees { get; set; }
+    /// <summary>When true the flip aims at the vertical, with no homing until the braking.</summary>
+    [JsonPropertyName("flipAimsVertical")] public bool FlipAimsVertical { get; set; }
+    /// <summary>When true the flip turns onto the retrograde air-relative direction (within the braking tilt limit).</summary>
+    [JsonPropertyName("flipAimsRetrograde")] public bool FlipAimsRetrograde { get; set; }
+    [JsonPropertyName("flipEndErrorDegrees")] public double FlipEndErrorDegrees { get; set; } = 6.0;
+    [JsonPropertyName("flipEndRateDegPerS")] public double FlipEndRateDegPerS { get; set; } = 4.0;
+    /// <summary>
+    /// Largest angle (deg) between the braking thrust and the retrograde air-relative velocity
+    /// while the airspeed exceeds <see cref="BrakingAngleOfAttackSpeedMps"/>. Zero: no limit.
+    /// </summary>
+    [JsonPropertyName("maximumBrakingAngleOfAttackDegrees")] public double MaximumBrakingAngleOfAttackDegrees { get; set; }
+    [JsonPropertyName("brakingAngleOfAttackSpeedMps")] public double BrakingAngleOfAttackSpeedMps { get; set; } = 30.0;
+    /// <summary>Horizontal speed (m/s) above which the burn keeps its third engine while descending. Zero: no hold.</summary>
+    [JsonPropertyName("twoEngineMaximumLateralSpeedMps")] public double TwoEngineMaximumLateralSpeedMps { get; set; }
     [JsonPropertyName("singleEngineMaximumLateralSpeedMps")] public double SingleEngineMaximumLateralSpeedMps { get; set; }
     /// <summary>Horizontal miss above which the second engine stays lit (m).</summary>
     [JsonPropertyName("singleEngineMaximumMissM")] public double SingleEngineMaximumMissM { get; set; }

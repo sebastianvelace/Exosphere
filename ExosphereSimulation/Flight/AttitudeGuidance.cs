@@ -57,6 +57,53 @@ public static class AttitudeGuidance
     }
 
     /// <summary>
+    /// Points a body axis at a target on a time-optimal rotation: the wanted rate toward the
+    /// target is the stopping-curve rate √(2 κ A θ) of the remaining angle θ (A the authority
+    /// about the rotation axis, κ the share of it the turn may plan on), capped at
+    /// <paramref name="maximumRateRadPerS"/> and linear within one rate-gain time of the target;
+    /// the command asks for the angular acceleration that closes the rate error, as a fraction
+    /// of each axis's authority. The turn therefore arrives with its rate removed instead of
+    /// coasting past the target. Roll is left free, with optional rate damping.
+    /// </summary>
+    /// <param name="authorityBody">Angular acceleration (rad/s²) of a full command about body X, Y (roll) and Z: the scale the command is a fraction of.</param>
+    /// <param name="planningAuthorityBody">Angular acceleration (rad/s²) the turn may count on to stop, e.g. the thrust-vector envelope alone when the flaps fade through the turn.</param>
+    public static Vector3d ComputeTimeOptimalAxisPointingCommand(
+        Quaterniond current,
+        Vector3d localAxis,
+        Vector3d targetWorld,
+        Vector3d angularVelocityWorld,
+        Vector3d authorityBody,
+        Vector3d planningAuthorityBody,
+        double plannedAuthorityFraction,
+        double maximumRateRadPerS,
+        double rateGainPerSecond,
+        double rollDampingGain = 0.0)
+    {
+        var bodyAxis = localAxis.Normalized;
+        var currentWorld = current.Rotate(bodyAxis).Normalized;
+        var target = targetWorld.Normalized;
+        var cross = currentWorld.Cross(target);
+        double sin = cross.Magnitude;
+        double angle = System.Math.Atan2(sin, System.Math.Clamp(currentWorld.Dot(target), -1.0, 1.0));
+        var turnAxisWorld = sin > 1e-8 ? cross / sin : Vector3d.Zero;
+        var turnAxisLocal = current.Inverse().Rotate(turnAxisWorld);
+        // Authority about the rotation axis: the weaker of the two transverse axes it mixes.
+        double authority = System.Math.Max(1e-6, System.Math.Abs(turnAxisLocal.X) * planningAuthorityBody.X
+            + System.Math.Abs(turnAxisLocal.Z) * planningAuthorityBody.Z);
+        double wantedRate = System.Math.Min(maximumRateRadPerS, System.Math.Min(
+            System.Math.Sqrt(2.0 * plannedAuthorityFraction * authority * angle),
+            0.5 * rateGainPerSecond * angle));
+        var rateLocal = current.Inverse().Rotate(angularVelocityWorld);
+        double rollRate = rateLocal.Dot(bodyAxis);
+        rateLocal -= bodyAxis * rollRate;
+        var wantedAcceleration = (turnAxisLocal * wantedRate - rateLocal) * rateGainPerSecond;
+        return new Vector3d(
+            System.Math.Clamp(wantedAcceleration.X / System.Math.Max(1e-6, authorityBody.X), -1.0, 1.0),
+            System.Math.Clamp(wantedAcceleration.Z / System.Math.Max(1e-6, authorityBody.Z), -1.0, 1.0),
+            System.Math.Clamp(-rollRate * rollDampingGain, -1.0, 1.0));
+    }
+
+    /// <summary>
     /// Damping gain giving the pointing loop a chosen damping ratio on a vehicle whose full
     /// command yields <paramref name="angularAuthorityRadPerS2"/>. Linearised, the loop has
     /// ω_n² = a·Kp and 2ζω_n = a·Kd, so Kd = 2ζ√(Kp/a). Gains tuned for a high-authority
@@ -139,6 +186,25 @@ public static class AttitudeGuidance
         double fraction = System.Math.Clamp(
             maximumRateRadPerSecond * deltaSeconds / angle, 0.0, 1.0);
         return current.Slerp(target, fraction);
+    }
+
+    /// <summary>
+    /// Factor that keeps an attitude loop tuned with gimbals of <paramref name="tunedRangeDeg"/>
+    /// unchanged on engines with a different range. Controllers command a fraction of the
+    /// actuator authority, and the thrust-vector moment at full deflection grows as
+    /// sin(range), so the same gains on a wider gimbal ask for proportionally larger, slower
+    /// deflections at the same slew rate. One when no tuning range is declared, or when the
+    /// engines do not gimbal.
+    /// </summary>
+    public static double GimbalGainScale(Exosphere.Simulation.Parts.Part engines, double tunedRangeDeg)
+    {
+        ArgumentNullException.ThrowIfNull(engines);
+        if (!(tunedRangeDeg > 0.0)) return 1.0;
+        double range = engines.Definition.GimbalRange;
+        foreach (var model in engines.Definition.ResolvedEngineModels.Values)
+            range = System.Math.Max(range, model.GimbalRangeDeg);
+        if (!(range > 0.0)) return 1.0;
+        return System.Math.Sin(tunedRangeDeg * MathUtils.DEG_TO_RAD) / System.Math.Sin(range * MathUtils.DEG_TO_RAD);
     }
 
     public static Vector3d ComputeCommand(

@@ -1318,6 +1318,64 @@ The prototype drift guidance missed by 40–640 m on the same test.
 - The game chapter still writes the glide attitude.
 - The guidance takes over only at 160 m/s, about 11.5 km.
 
+### Raptor gimbal ±15°: adoption trial (2026-11-25)
+
+**Data.** SpaceX posted (Aug 2023) a "long duration test fire of Raptor while gimbaled 15
+degrees", which is primary but gives no version. Wikipedia, Everyday Astronaut and the
+spacecraft-models compendium all give ±15° on two axes for the sea-level engines, as a
+secondary figure not tied to a version. No gimbal rate is published. The model stays at 6°
+in `data/` until the catch flies on 15° (below).
+
+**Calibration made explicit.** The landing and catch gains, and the engine-count authority
+margin that reproduces the observed 3-2-1 sequence, were tuned on a 6° envelope. They now
+declare it (`controlCalibrationGimbalRangeDeg`, 6). `AttitudeGuidance.GimbalGainScale`
+rescales the gains by sin 6° / sin(range), so in the linear range the tuned loops are
+unchanged on any gimbal. `Flight14OrbitalBurn` rescales its gains only while it burns, since
+it aligns on the jets.
+
+**Results with 15° in the data (measured).**
+
+- Ascent, insertion, the orbital burns, the pad-to-entry chain and the descent gates all
+  pass.
+- **The Flight 14 landing failed at 100 m** (20.8 m/s and 9° of tilt). The cause:
+  - It stepped to one engine 5–7 s into the burn.
+  - One off-axis Raptor at 10–12° of deflection spun the roll from 2 to 56°/s. Two gimbal
+    axes cannot hold three moments, and the RCS roll authority is only 0.044 rad/s².
+  - With 6° the deflection saturated at 6° and the spin stayed near 30°/s.
+
+  *Fix:* keep two engines while the ship still descends with more than 2 m/s of drift
+  (`singleEngineMaximumHorizontalSpeedMps`). Flight 15 flew its last Raptor alone for about
+  1 s. The landing then passes at both 6° and 15°, with the roll near 0 on two engines.
+
+  *Cost:* about 660 kg more header propellant and 2 s more burn by 100 m. That is enough to
+  starve the exploration continuation to the water at 38 m (`landing-vehicle-unavailable`).
+  The hold is therefore off (0) while the data stay at 6°, where the deflection saturates and
+  the one-engine roll stays bounded. It returns with the 15° adoption, together with the
+  propellant budget below 100 m.
+- **The Flight 15 catch fails at 15°.** In the full physical chain (70 km entry → physical
+  glide → ignition 376–404 m short of the cradle, nose to it → burn) it reaches only 1 of 3
+  catches. Benches:
+  - **Powered upright attitude plant** (2–3 engines, steady crossflow up to 60 m/s sideways
+    and 100 m/s down): stable in every case. It settles inside 2° in 4–7.6 s, with no
+    divergence.
+  - **Flip, from the chain state.** The flip hands over 15° short of the braking aim, still
+    turning at 21–38°/s. On 15° it turns faster, and that rotation carries the hull past
+    the retrograde direction into crossflow, where it tumbles (29° to 141° of tilt in 7 s).
+  - **Time-optimal flip** (stopping curve on the TVC envelope, κ = 0.3). From a synthetic
+    ignition it ends at 3.7°/s, overshoots by at most 11° and cuts the throw from 54 to
+    38 m/s. From the chain state, aimed at the vertical with the throw still sideways, it
+    limit-cycles ±60°: the vertical is an unstable attitude with 60 m/s of crossflow.
+  - **Not adopted:**
+    - throttling up during the flip, which breaks the rotation;
+    - a retrograde cone on the braking alone, which does not help while the flip still
+      carries rotation.
+  - **Next:** end the flip on the retrograde air-relative direction, the neutral attitude.
+- **Engine geometry.** The model puts the three centre Raptors 0.55 m from the axis. With
+  1.3 m exits they would overlap; the minimum is 0.75 m, before allowing for the gimbal's own
+  travel. The booster's centre trio of the same engine is estimated at 1.1 ± 0.1 m
+  (compendium). A wider circle doubles the one-engine roll coupling. This is recorded and not
+  yet changed.
+
 ## Orbital return feasibility
 
 The simulated ascent and all 26 releases produced a 237.381 × 296.885 km

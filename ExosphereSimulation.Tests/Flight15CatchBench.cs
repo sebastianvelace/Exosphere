@@ -236,6 +236,7 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
 
     private static string DataDirectory()
     {
+        if (System.Environment.GetEnvironmentVariable("EXOSPHERE_TEST_DATA") is { Length: > 0 } overridden) return overridden;
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "data"))) directory = directory.Parent;
         return Path.Combine(directory!.FullName, "data");

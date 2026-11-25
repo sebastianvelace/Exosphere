@@ -227,9 +227,22 @@ noted. The measurement history is in
   `estimated` (±2°).
 - **Effect:** the catch burn saturates the gimbals (8.5° combined is 6° on each axis), so
   the flip and braking authority may be understated by more than half.
-- **Work:** find a version-specific or primary figure before changing the model, then
-  re-run the catch benches.
+- **Primary evidence found (2026-11-25):** a SpaceX post (Aug 2023), "Long duration test fire
+  of Raptor while gimbaled 15 degrees". It confirms a 15° firing but gives no Raptor version
+  and does not say whether 15° is the limit.
+- **Trial with 15° in the data (2026-11-25):**
+  - The controls now declare the 6° envelope they were calibrated on
+    (`controlCalibrationGimbalRangeDeg`) and rescale their gains to the real range.
+  - With that, the Flight 14 chain passes. So does the landing, once two engines are kept
+    while drift remains (one off-axis Raptor at 10–12° spins the roll to 56°/s).
+  - The catch still fails because the flip carries its rotation into the braking.
+  - Full record:
+    [the Flight 15 audit](../../audits/flight15_capture_and_gpu_2026-11-19.md#raptor-gimbal-15-adoption-trial-2026-11-25).
+- **Work:** fly the catch on 15° (flip onto the retrograde direction), then adopt it in the
+  data.
 - **Data:** [data/raptor3_reference.json](data/raptor3_reference.json).
+- **Engine layout (open):** the model's centre trio at 0.55 m is too tight for 1.3 m exits
+  (minimum 0.75 m). The booster's centre trio is estimated at 1.1 ± 0.1 m.
 
 ### 7. Super Heavy descent drag
 

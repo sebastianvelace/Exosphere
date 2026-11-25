@@ -14,6 +14,9 @@ public enum Flight14BurnStatus { Aligning, Burning, Completed, TargetAlreadySati
 /// </summary>
 public sealed class Flight14OrbitalBurn
 {
+    /// <summary>Gimbal range (deg) the burn's attitude gains were tuned with.</summary>
+    public const double GainsTunedGimbalRangeDeg = 6.0;
+
     public const double MaximumPointingErrorDegrees = 5.0;
     public const double MaximumIgnitionPointingErrorDegrees = 2.0;
     public const double MaximumIgnitionAngularRateRadPerS = 0.03;
@@ -129,9 +132,13 @@ public sealed class Flight14OrbitalBurn
         }
         var aim = velocity.Normalized * (_kind == Flight14BurnKind.Insertion ? 1 : -1);
         vessel.SASEnabled = false;
+        // Aligning on the jets uses the tuned gains; once the engine burns the gimbals govern the
+        // authority, and the gains tuned on a 6° gimbal are rescaled to the engines' range.
+        double gainScale = Status == Flight14BurnStatus.Burning
+            ? AttitudeGuidance.GimbalGainScale(engines, GainsTunedGimbalRangeDeg) : 1.0;
         vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
             vessel.Orientation, Vector3d.Up, aim, vessel.AngularVelocity,
-            proportionalGain: 2.0, dampingGain: 25.0, rollDampingGain: 25.0);
+            proportionalGain: 2.0 * gainScale, dampingGain: 25.0 * gainScale, rollDampingGain: 25.0 * gainScale);
         double alignment = vessel.Orientation.Rotate(Vector3d.Up).Normalized.Dot(aim);
         bool committed = Status == Flight14BurnStatus.Burning;
         bool outsidePointing = alignment < System.Math.Cos(MaximumPointingErrorDegrees * MathUtils.DEG_TO_RAD);

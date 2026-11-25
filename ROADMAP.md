@@ -46,6 +46,9 @@ Base tecnica cerrada en `main`:
   The physical terminal glide (bench only, not yet in the game chapter) now has an attitude
   loop designed on the identified flap plant and a drift guidance that reaches the ignition
   point within 29 m at 50 Hz and 22 m at 60 Hz from ±600 m dispersions at 12.5 km.
+  The ship controls now declare the 6° gimbal they were calibrated on and rescale to the
+  engines' range; with the reported ±15° the Flight 14 chain and landing pass, the catch does
+  not yet (the flip carries its rotation into the braking), so the data stay at 6°.
   See the [Flight 15 verification](docs/audits/flight15_capture_and_gpu_2026-11-19.md).
   Flight 14 remains available from the Flight 15 briefing and exposes an automatic
   engineering exploration: loaded ascent, insertion, 26 payload releases and estimated

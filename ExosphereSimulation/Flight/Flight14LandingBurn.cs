@@ -177,7 +177,25 @@ public sealed class Flight14LandingBurn
         if (Phase == Flight14LandingPhase.Flip)
             _engines.SelectEngineCount(3);
         else
-            SelectEngines(demandAcceleration*_ship.TotalMass, pressure, model.GimbalRangeDeg);
+        {
+            int before = _engineCount;
+            SelectEngines(demandAcceleration*_ship.TotalMass, pressure,
+                _definition.ControlCalibrationGimbalRangeDeg > 0 ? _definition.ControlCalibrationGimbalRangeDeg : model.GimbalRangeDeg);
+            // One off-axis Raptor has two gimbal axes for three moments: every tilt correction
+            // also rolls the ship, and the side force then turns with the roll. Keep a second
+            // engine (differential gimbal holds roll) while the ship still descends with drift to
+            // remove; Flight 15 flew its last Raptor alone for about one second.
+            if (_engineCount == 1 && before >= 2 && _definition.SingleEngineMaximumHorizontalSpeedMps > 0
+                && witness.VerticalSpeedMps < -0.5
+                && horizontal.Magnitude > _definition.SingleEngineMaximumHorizontalSpeedMps)
+            {
+                // Two engines at their floor may brake harder than the profile: the ship then
+                // slows early and finishes on one engine, upright and without drift.
+                _engines.SelectEngineCount(2);
+                _engineCount = 2;
+                MinimumSelectedEngineCount = System.Math.Min(MinimumSelectedEngineCount, _engineCount);
+            }
+        }
         // Raptors cannot throttle below their minimum: when the lit engines' minimum thrust
         // exceeds the demand, that surplus is steered into drift braking (within the cone, at
         // the same cascade-safe drift gain) instead of being spent as extra vertical braking.
@@ -198,9 +216,11 @@ public sealed class Flight14LandingBurn
         var aim = thrustAcceleration.MagnitudeSquared > 1e-12 ? thrustAcceleration.Normalized : up;
         _ship.SASEnabled = false;
         _ship.PilotRateEnvelopeEnabled = false;
+        double gainScale = AttitudeGuidance.GimbalGainScale(_engines, _definition.ControlCalibrationGimbalRangeDeg);
         _ship.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(_ship.Orientation, Vector3d.Up,
-            aim, _ship.AngularVelocity, _definition.ProportionalAttitudeGain,
-            Phase == Flight14LandingPhase.Flip ? _definition.FlipAttitudeDampingGain : _definition.AttitudeDampingGain);
+            aim, _ship.AngularVelocity, gainScale * _definition.ProportionalAttitudeGain,
+            gainScale * (Phase == Flight14LandingPhase.Flip ? _definition.FlipAttitudeDampingGain : _definition.AttitudeDampingGain),
+            rollDampingGain: gainScale * _definition.RollDampingGain);
         if (Phase == Flight14LandingPhase.Flip)
         {
             _ship.Throttle = _engines.ApplyThrottleFloor(_engines.Definition.MinThrottle);
