@@ -18,7 +18,8 @@
     "Steady terminal fall (drag = weight) is assumed between 12 and 2 km. Above about 8 km the ship still decelerates, which biases the ratio low there.",
     "Density from the U.S. Standard Atmosphere 1976 troposphere, not the day's weather; this is a few percent.",
     "OCR artefacts are possible; the extractor fills gaps and removes outliers automatically.",
-    "The ratio is m/(C_D S) for the whole vehicle at its flown attitude and flap setting; mass is unknown."
+    "The ratio is m/(C_D S) for the whole vehicle at its flown attitude and flap setting; mass is unknown.",
+    "The landing-burn path (integral of the displayed speed from the first sharp deceleration to below 30 km/h) bounds the height lost from above: the speed includes any sideways motion. The burn start is the first sharp deceleration, after the flip has begun, so ignition is a little earlier and higher."
   ],
   "results": {
     "IFT4": {
@@ -112,7 +113,11 @@
         "start_video_time_s": 3940.4,
         "start_speed_kmh": 327.0,
         "below_30kmh_video_time_s": 3952.07,
-        "duration_s": 11.7
+        "duration_s": 11.7,
+        "path_to_below_30kmh_m": 440,
+        "speed_at_7s_kmh": 70.0,
+        "mean_deceleration_first_7s_mps2": 10.2,
+        "max_speed_first_3s_kmh": 327.0
       },
       "steady_2_to_12_km": {
         "min": 562,
@@ -211,7 +216,11 @@
         "start_video_time_s": 3926.37,
         "start_speed_kmh": 336.0,
         "below_30kmh_video_time_s": 3942.3,
-        "duration_s": 15.9
+        "duration_s": 15.9,
+        "path_to_below_30kmh_m": 564,
+        "speed_at_7s_kmh": 91.0,
+        "mean_deceleration_first_7s_mps2": 9.7,
+        "max_speed_first_3s_kmh": 336.0
       },
       "steady_2_to_12_km": {
         "min": 491,
@@ -310,7 +319,11 @@
         "start_video_time_s": 3912.97,
         "start_speed_kmh": 334.0,
         "below_30kmh_video_time_s": 3927.47,
-        "duration_s": 14.5
+        "duration_s": 14.5,
+        "path_to_below_30kmh_m": 551,
+        "speed_at_7s_kmh": 87.0,
+        "mean_deceleration_first_7s_mps2": 9.8,
+        "max_speed_first_3s_kmh": 336.0
       },
       "steady_2_to_12_km": {
         "min": 536,

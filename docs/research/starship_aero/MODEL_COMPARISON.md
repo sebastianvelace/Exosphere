@@ -83,7 +83,10 @@ noted. The measurement history is in
 
 - **Data:** the SpaceX-supplied landing profile in the FAA LC-39A EIS applies thrust over
   about the last 550 m. Flown ocean landings take 11.7–15.9 s from about 93 m/s (IFT
-  telemetry). Flight 15's catch took about 18 s.
+  telemetry). Flight 15's catch took about 18 s. Integrating the IFT speeds
+  (`scripts/ift_terminal_descent.py`): 440–564 m flown from the first sharp deceleration to
+  below 30 km/h, a mean 9.7–10.2 m/s² over the first 7 s, and no rise in speed during the
+  first 3 s.
 - **Model:** the single-burn catch lights at about 1,425 m of pin clearance at about
   115 m/s and takes about 38 s.
 - **Why the model's catch is marginal (2026-11-24 trace, 60 Hz ignition replay):**

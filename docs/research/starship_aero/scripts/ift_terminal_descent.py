@@ -3,7 +3,10 @@
 Reads data/ift_terminal_descent/ift*_ship_last600s_2hz.csv and prints, for each flight:
 - the speed at each change of the displayed altitude (k km -> k-1 km) below 12 km;
 - the ballistic ratio m/(C_D S) = rho v^2 / (2 g) implied by steady terminal fall;
-- the landing-burn duration from the first sharp deceleration to below 30 km/h.
+- the landing-burn duration from the first sharp deceleration to below 30 km/h, the path
+  flown meanwhile (the integral of the speed: an upper bound on the height lost, since the
+  speed includes any sideways motion), the mean deceleration over its first 7 s, and the
+  highest speed in its first 3 s (whether the flip throws the ship faster).
 
 Assumptions (see the dataset JSON for their effect):
 - the displayed altitude is whole kilometres; the transition is taken at the half kilometre;
@@ -57,6 +60,15 @@ def analyse(path):
             burn = {"start_video_time_s": t0, "start_speed_kmh": v0,
                     "below_30kmh_video_time_s": stop,
                     "duration_s": None if stop is None else round(stop - t0, 1)}
+            if stop is not None:
+                span = [(t, v / 3.6) for t, v in low if t0 <= t <= stop]
+                burn["path_to_below_30kmh_m"] = round(sum(
+                    0.5 * (va + vb) * (tb - ta) for (ta, va), (tb, vb) in zip(span, span[1:])))
+            at7 = [v for t, v in low if t0 + 6.75 <= t <= t0 + 7.25]
+            if at7:
+                burn["speed_at_7s_kmh"] = at7[0]
+                burn["mean_deceleration_first_7s_mps2"] = round((v0 - at7[0]) / 3.6 / 7.0, 1)
+            burn["max_speed_first_3s_kmh"] = max(v for t, v in low if t0 <= t <= t0 + 3.0)
             break
     steady = [x["ballistic_ratio_kg_m2"] for x in transitions if x["altitude_to_km"] >= 2]
     return {"transitions": transitions, "landing_burn": burn,
