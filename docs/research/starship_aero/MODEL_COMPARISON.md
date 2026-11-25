@@ -246,9 +246,9 @@ noted. The measurement history is in
     the gimbal rate. At 20°/s the tilt loop settles in 24 of 24 cases; at 10°/s with the
     same gain it does not.
   - No Raptor rate is published. The heavy-engine analogs found, F-1 at 5°/s and the SSME at
-    5°/s observed on STS-51L (see [SOURCES](SOURCES.md#raptor-figures-compendium-and-gimbal-evidence)),
+    5°/s observed on STS-51L and the J-2 at a published 8°/s (see [SOURCES](SOURCES.md#raptor-figures-compendium-and-gimbal-evidence)),
     sit below the model's 10°/s.
-  - So the model keeps 10°/s, and the catch has to reach its ~18 s within that bandwidth.
+  - So the model keeps 10°/s (the J-2 at 8°/s is the fastest published analog), and the catch has to reach its ~18 s within that bandwidth.
 - **Work:** fly the catch on 15° within a 10°/s gimbal, then adopt 15° in the data.
 - **Data:** [data/raptor3_reference.json](data/raptor3_reference.json).
 - **Engine layout (open):** the model's centre trio at 0.55 m is too tight for 1.3 m exits

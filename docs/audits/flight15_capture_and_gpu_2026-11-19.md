@@ -1376,6 +1376,77 @@ it aligns on the jets.
   (compendium). A wider circle doubles the one-engine roll coupling. This is recorded and not
   yet changed.
 
+### Catch burn on 15°: roll onto the arms and the approach axis (2026-11-25)
+
+**Bench.** The catch burn is restored from the chain's ignition states at 50, 60 and 120 Hz,
+with 27 dispersed cases (±100 m of lead, ±10 m/s toward the cradle). The configuration is
+15°, the flip aimed at the vertical, roll-first flap allocation and the approach-velocity
+lateral schedule. With these, 24 of the 27 cases are caught, in 43–77 s (median 65 s). Flight 15
+took about 18 s.
+
+**Gimbal rate, data search.** No Raptor gimbal rate is published. The only heavy-engine
+figures are the F-1 at 5°/s, the J-2 at 8°/s (published) and the SSME at 5°/s observed on STS-51L (see
+[SOURCES](../research/starship_aero/SOURCES.md#raptor-figures-compendium-and-gimbal-evidence)).
+The model keeps its 10°/s estimate, so a faster gimbal is not a data-backed way to raise
+the burn's attitude bandwidth.
+
+**Where the time goes (traces, 60 Hz).** The braking itself is on time. The nominal case
+is 1–2 m from the cradle at 30–50 m of pin clearance about 20 s after ignition. The
+remaining 30–40 s are the last metres:
+
+- The fittings arrive 41° off the arms in roll. The chain approaches the cradle along its
+  entry ground track, about 40° from the arm axis.
+- Roll alignment starts at 150 m of clearance, when two engines remain. The two Raptors left
+  after a shutdown sit on one side of the axis. Their roll couple carries a side force whose
+  moment about the centre of mass has a lever of about 20 m, against 0.55 m for roll, and it
+  swamps pitch. A saturated roll command on two engines tilted the ship from 4° to 27° in
+  3 s at 30 m of clearance, and on one engine it drifts the ship 20 m off the cradle.
+- A trace artefact was found and fixed in the temporary harness only: it must read the
+  cradle through `GetCatchTargetPositionAt(t)`. The cradle turns with the Earth at 418 m/s
+  and is refreshed on the 50 Hz physics cadence. The burn already uses the extrapolated
+  position.
+
+**Approach along the arms.** The fittings are body ±Z, the flip's pitch axis. A flip made
+in the plane of the arm axis therefore brings them out already across the arms. The chain's
+ignition states were rotated about the cradle vertical onto the arm axis, as a design bench
+only. On those:
+
+- The fittings came out of the flip within 0–13° of the arms.
+- With no other change, the median dropped from 65 s to 39 s.
+- Holding two engines down to 2 m of clearance and rolling only on three engines (whose
+  differential gimbal leaves no side force) gave 23 of 27 catches in 30–46 s (median 34 s).
+- The three failures are flips at 50 Hz that stall at 24° of tilt for about 2 s. The
+  proportional flip command does not beat the crossflow moment.
+- On the unrotated states, rolling 41° early on three engines at up to 35° of tilt fails:
+  14 of 75 in the realistic dispersion, against 54 of 75 without it. The early roll only
+  works once the approach is along the arms.
+
+**The glide does not yet deliver that approach.** The ship reaches the terminal glide's
+hand-over (11.7 km) within about 50 m of the cradle. The physical glide drifts only along
+its nose, at ±30° about the axis, and its heading loop turns at 0.5°/s². Holding the axis
+on the arms left 50–220 m of cross-track at ignition. A translation phase with the nose
+along the wanted acceleration closed the position to 10–20 m but left the nose 10–70° off
+the axis. Moving the chapter seed 250 m upstream puts the 11.8 km point on the arm line
+(within 4–22°), because the entry track already runs about 15–25° from the arms. That is the
+lever for step 6's seed recalibration. None of this is merged. The next step is to identify
+the heading-turn dynamics on the glide bench before designing the translation.
+
+**Flight data reconfirmed (IFT-4/5/6, `scripts/ift_terminal_descent.py`).**
+
+- From the first sharp deceleration to below 30 km/h, the ships flew 440–564 m.
+- They averaged 9.7–10.2 m/s² over the first 7 s.
+- The speed did not rise in the first 3 s. The flip throw is at most a few m/s of total
+  speed, against about 50 m/s sideways in the model.
+
+The model lights at about 1.55 km of pin clearance at 121 m/s. With 10.5 m/s² braking it
+would light at 1.19 km, but the 380 m lead then overshoots by 66 m. The throw and lead must
+come down together.
+
+A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
+flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
+Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is
+about 200 t. The landing mass is a data item to verify.
+
 ## Orbital return feasibility
 
 The simulated ascent and all 26 releases produced a 237.381 × 296.885 km

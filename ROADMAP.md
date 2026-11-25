@@ -49,6 +49,11 @@ Base tecnica cerrada en `main`:
   The ship controls now declare the 6° gimbal they were calibrated on and rescale to the
   engines' range; with the reported ±15° the Flight 14 chain and landing pass, the catch does
   not yet (the flip carries its rotation into the braking), so the data stay at 6°.
+  No Raptor gimbal rate is published (heavy-engine analogs 5–8°/s), so the 10°/s estimate
+  stays. On the catch bench the braking reaches the cradle on time; the slow last metres
+  come from rolling the fittings onto the arms on two off-axis engines. Approaching along
+  the arms removes that roll (median 65 → 34 s on arm-aligned states); the glide does not
+  yet deliver that approach (next: identify its heading-turn dynamics).
   See the [Flight 15 verification](docs/audits/flight15_capture_and_gpu_2026-11-19.md).
   Flight 14 remains available from the Flight 15 briefing and exposes an automatic
   engineering exploration: loaded ascent, insertion, 26 payload releases and estimated

@@ -246,8 +246,11 @@ Other telemetry sources checked:
   none of them supports a faster rate:
   - **Saturn V F-1:** 5°/s maximum thrust-vector rate over ±5°, per the Rocket Propulsion
     Evolution history (`secondary`,
-    https://www.enginehistory.org/Rockets/RPE08.11/OneSecond.shtml). An OCR copy of the
-    SA-507 flight manual gives 8°/s over ±7°, but it was not verified against the primary.
+    https://www.enginehistory.org/Rockets/RPE08.11/OneSecond.shtml). The model's F-1 runs at
+    2°/s, an estimate (`data/provenance/apollo*_saturn5_*.json`).
+  - **J-2 (S-II):** ±7° at 8°/s, already recorded as `published` from RPE 8.20 for the
+    Apollo engines in this repo. An OCR copy of the SA-507 flight manual gives the same 8°/s
+    over ±7°.
   - **Space Shuttle main engine:** a gimbal rate of 5°/s was observed on STS-51L and
     flagged as unexpected (Rogers Commission vol. 3, figure 69, `primary`, observed value,
     not a limit; https://www.nasa.gov/history/rogersrep/v3n49a.htm). A 10–20°/s servo
