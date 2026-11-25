@@ -1461,6 +1461,19 @@ come down together.
   reproduces that (landing mass, flip authority, thrust during the turn), every lateral law
   is fighting 50–60 m/s with a bandwidth-limited loop.
 
+**Landing mass does not explain the throw.**
+
+- The chain's ship lights at 215 t, the single-burn chapter's bench mass
+  (`catchEntryMassKg`). That is 115 t of dry hull, 30 t of headers and 67 t still in the
+  main tank. A ship landing on its headers would weigh about 148 t, close to the 120–135 t
+  of Chen et al. 2025. No SpaceX V3 dry mass was found; Wikipedia gives 85 t for Block 2.
+- Draining the main tank (148 t) shortens the flip from 4.5 to 4.1 s, but the throw grows
+  from 51 to 65 m/s with the higher thrust-to-mass. The lighter ship then runs out of
+  propellant at 6.5 s, because the headers were drained too in this bench.
+- So something other than mass keeps the flown throw small. Candidates include a lower
+  throttle floor, engines lighting during the turn, and a belly flop that already slides
+  tail first. None of them has data yet.
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is
