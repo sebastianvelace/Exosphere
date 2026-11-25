@@ -1474,6 +1474,25 @@ come down together.
   throttle floor, engines lighting during the turn, and a belly flop that already slides
   tail first. None of them has data yet.
 
+**The glide results of steps 1–2 are not robust (found while moving the pins, 2026-11-25).**
+
+- *Bench seeding differs from the game.* `Flight15CatchBench.FromChapterEntry` places the
+  70 km seed from the cradle at the ship's carriage height, while `SimulationBridge` uses
+  the arms' default height. Moving the pins to the measured station (−3.15 m) raises the
+  carriage 3.15 m and shifts the entry state by about 5 mm.
+- *That 5 mm decides the outcome.* `TowerCatchPhysicalGlideTests` then fail: the α step
+  settles in 7 s and the ignition miss is 307 m. Seeding as the game does fails them at both
+  pin stations (404 m and 51 m misses). Moving the terminal-loop take-over from 200 to
+  300 or 400 m/s only reshuffles which cases pass.
+- *Cause.* Between 17.5 and 12.5 km, under the descent law and before the terminal loop
+  takes over at 200 m/s, the belly roll swings ±35° and the body rate reaches 0.3 rad/s.
+  The terminal loop inherits a chaotic state, so the committed tests pass on one trajectory
+  by luck.
+- *Consequence.* The pins stay at −9.5 m, and the bench seeding is left as committed. Before
+  any further catch work, the descent law has to be identified and made robust in the
+  transonic part (17–12 km), and the glide gates must hold over several entry
+  perturbations, not one.
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is

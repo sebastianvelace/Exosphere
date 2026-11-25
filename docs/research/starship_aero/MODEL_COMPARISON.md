@@ -282,8 +282,13 @@ noted. The measurement history is in
   0.1 m at 7 s. The difference grows because the lateral channel is marginal: with either pin
   station the ship crosses the cradle at about 33 m/s some 200 m above it. The pins wait for a
   more robust lateral catch (item 5, which records why it is marginal).
-- **Work:** make the lateral channel robust, then move the pins to the measured station and
-  re-run the catch benches, the replays and the default chapter.
+- **Trial (2026-11-25):** the move also breaks the physical-glide gates. This is not
+  because the pins matter to the glide; the bench seeds from the pin-height cradle (5 mm
+  shift), and the glide is chaotic through 17–12 km. See the
+  [Flight 15 audit](../../audits/flight15_capture_and_gpu_2026-11-19.md).
+- **Work:** make the transonic descent law robust and the lateral channel robust, then move
+  the pins to the measured station and re-run the catch benches, the replays and the
+  default chapter.
 
 ### 9. Data still missing
 
