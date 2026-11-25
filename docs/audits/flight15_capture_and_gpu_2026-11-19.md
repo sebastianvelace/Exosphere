@@ -1442,6 +1442,25 @@ The model lights at about 1.55 km of pin clearance at 121 m/s. With 10.5 m/s² b
 would light at 1.19 km, but the 380 m lead then overshoots by 66 m. The throw and lead must
 come down together.
 
+**Chapter seed and tail-first arrival (full chain, 60 Hz unless noted).**
+
+- Moving the seed 700 m upstream and 150 m north brings the ship in on the radial approach
+  11–19° from the arms at 50, 60 and 120 Hz, with a 3–27 m miss at 1.8 km. The entry track
+  then runs along the arms, so no glide translation is needed. With a 380 m lead, the
+  chain catches at 60 and 120 Hz (69 and 50 s) and misses at 50 Hz.
+- The burn on those states is fragile. After the 3→2 step, with about 50 m/s still
+  sideways, the tilt oscillates between 10° and 62°. Holding three engines does not help:
+  4–5 of 27 catches against 23 on the rotated states. The burn's lateral design does not
+  tolerate the throw.
+- A glide arrival sliding tail first (`glideIgnitionTailSpeedMps`, ZEM/ZEV toward
+  −axis·v) reaches only −10 to −16 m/s at ignition, even when asked for 25–35 m/s and given
+  2.3 m/s². The flip still ends at 44–50 m/s toward the cradle, so the modelled throw is
+  about 60 m/s. Best single run: caught in 31.4 s, with a 150 m lead and the ship
+  lighting 175 m out.
+- The throw is the root. The IFT flips add almost no speed. Until the model's flip
+  reproduces that (landing mass, flip authority, thrust during the turn), every lateral law
+  is fighting 50–60 m/s with a bandwidth-limited loop.
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is
