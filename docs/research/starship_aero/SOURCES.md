@@ -241,6 +241,23 @@ Other telemetry sources checked:
 - **Gimbal evidence:** ±15° on two axes recurs across Everyday Astronaut, Wikipedia and
   SpaceX test footage, all `secondary`. A 2020 forum thread asks whether the figure is the
   total travel instead. No primary specification and no gimbal rate were found.
+- **Gimbal rate (searched 2026-11-25; no Raptor figure exists in public sources):** the
+  model's 10°/s is an estimate. The only heavy-engine analogs found are historical, and
+  none of them supports a faster rate:
+  - **Saturn V F-1:** 5°/s maximum thrust-vector rate over ±5°, per the Rocket Propulsion
+    Evolution history (`secondary`,
+    https://www.enginehistory.org/Rockets/RPE08.11/OneSecond.shtml). An OCR copy of the
+    SA-507 flight manual gives 8°/s over ±7°, but it was not verified against the primary.
+  - **Space Shuttle main engine:** a gimbal rate of 5°/s was observed on STS-51L and
+    flagged as unexpected (Rogers Commission vol. 3, figure 69, `primary`, observed value,
+    not a limit; https://www.nasa.gov/history/rogersrep/v3n49a.htm). A 10–20°/s servo
+    range appears only in an unsourced slide deck.
+  - **AS-501 technical summary:** its 5°/s pitch/yaw rates are abort-sensing body-rate
+    thresholds, not actuator rates.
+- **Raptor actuators:** they were hydraulic on Flight 1 (an auction listing,
+  `unverified`). An electric TVC was announced for the booster later; no rate was given.
+- **Decision:** keep 10°/s. A faster gimbal is not a data-backed way to raise the catch
+  burn's attitude bandwidth.
 - **Use:** check the engine models. Every modelled Raptor gimbals 6–7°, and the ship's
   Raptor 2 sea-level thrust is 11 % below the published 230 tf.
 - **Data:** [data/raptor3_reference.json](data/raptor3_reference.json).

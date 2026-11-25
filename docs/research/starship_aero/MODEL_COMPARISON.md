@@ -238,8 +238,15 @@ noted. The measurement history is in
   - The catch still fails because the flip carries its rotation into the braking.
   - Full record:
     [the Flight 15 audit](../../audits/flight15_capture_and_gpu_2026-11-19.md#raptor-gimbal-15-adoption-trial-2026-11-25).
-- **Work:** fly the catch on 15° (flip onto the retrograde direction), then adopt it in the
-  data.
+- **Gimbal rate (2026-11-25):**
+  - Identification on the powered bench shows the catch burn's attitude bandwidth is set by
+    the gimbal rate. At 20°/s the tilt loop settles in 24 of 24 cases; at 10°/s with the
+    same gain it does not.
+  - No Raptor rate is published. The heavy-engine analogs found, F-1 at 5°/s and the SSME at
+    5°/s observed on STS-51L (see [SOURCES](SOURCES.md#raptor-figures-compendium-and-gimbal-evidence)),
+    sit below the model's 10°/s.
+  - So the model keeps 10°/s, and the catch has to reach its ~18 s within that bandwidth.
+- **Work:** fly the catch on 15° within a 10°/s gimbal, then adopt 15° in the data.
 - **Data:** [data/raptor3_reference.json](data/raptor3_reference.json).
 - **Engine layout (open):** the model's centre trio at 0.55 m is too tight for 1.3 m exits
   (minimum 0.75 m). The booster's centre trio is estimated at 1.1 ± 0.1 m.
