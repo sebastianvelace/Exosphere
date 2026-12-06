@@ -118,7 +118,10 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         var bench = Restore("glide_4km", definition, catalogEdit);
         var ship = bench.Ship;
         var earth = bench._earth;
-        var cradle = ship.CatchTargetPositionWorld - earth.Position;
+        // As SimulationBridge places it: from the cradle at the arms' default height, so the
+        // entry does not move with the ship's pin station (the carriage rides to the pins).
+        var cradle = LaunchComplexSpec.StarbasePostDeluge.GetCatchCradlePosition(bench._site, earth,
+            bench.Universe.CurrentTime) - earth.Position;
         var cradleUp = cradle.Normalized;
         var cradleEast = earth.RotationAxis.Cross(cradleUp).Normalized;
         var ground = cradle - cradleEast * upstreamM + cradleUp.Cross(cradleEast) * northM;

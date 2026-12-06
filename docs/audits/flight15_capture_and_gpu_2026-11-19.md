@@ -1493,6 +1493,54 @@ come down together.
   transonic part (17–12 km), and the glide gates must hold over several entry
   perturbations, not one.
 
+**Glide robustness restored and pins moved (2026-12-06).**
+
+- *Take-over transient.* At the 200 m/s take-over the belly arrives rolled 25–34° by the
+  entry guidance's bank. The terminal loop stepped its roll reference to zero, saturated
+  the flaps on two axes and oscillated ±25° in roll for about 4 s (up to 0.32 rad/s); that
+  transient was the chaotic amplifier. The roll reference now starts from the measured roll
+  and is shaped to zero at 12°/s² and 15°/s (`glideRollAccelerationDegPerS2`,
+  `glideRollRateLimitDegPerS`), about 30 % of the identified roll margin, the same share the
+  angle uses. The ship settles in about 2 s, the body rate falls to 0.016 rad/s, and the
+  axis error at 12 km drops from 19° to 5.6°.
+- *Heading saturation.* Heading is the weakest axis (±0.04 rad/s²). A full-authority
+  heading demand held the flaps at their stops for kilometres and the roll swung ±35°. The
+  heading command is now bounded to half the authority (`glideHeadingCommandLimit`, 0.5).
+- *Final alignment.* The shaped heading needs about 14 s (about 1.8 km) to turn 25°, so the
+  final alignment starts at 4 km instead of 3 km (`glideFinalAlignmentAltitudeM`).
+- *Result.* Thirty perturbed entries (seed moved 5 mm to 200 m upstream and 0 or 100 m
+  north, at 50, 60 and 120 Hz) all reach the ignition point within 35 m with the nose
+  within 11° of the axis. Before, a 5 mm shift could turn a 10 m arrival into a 300 m miss.
+  Three of the thirty still show a transient roll excursion of 25–67° below 11.5 km from
+  which the ship recovers. `TowerCatchPhysicalGlideTests` adds four perturbed entries.
+- *Bench seeding.* `Flight15CatchBench.FromChapterEntry` now seeds from the cradle at the
+  arms' default height, as `SimulationBridge` does, so the entry no longer moves with the
+  pin station.
+- *Pins.* The catch pins move to their photogrammetric station (`catch_pin_offset_y_m`
+  −3.15 m, 12.2–13.1 m below the tip). All catch, Flight 15 and provenance tests pass.
+- *In game* (`flight15catchverify`):
+  - Single-burn chapter (`EXOSPHERE_SINGLE_BURN_CATCH=1`): caught at 50, 60 and 120 Hz,
+    with `limitExceeded=False`.
+  - Default chapter: caught at 50 and 60 Hz with `limitExceeded=False`, and at 120 Hz with
+    `limitExceeded=True` (peak compression 0.606 m against 0.60 m).
+  - The 120 Hz failure exists unchanged at HEAD with the old pins, so it predates this
+    work.
+
+**Default chapter at 120 Hz: why the pins overload (pre-existing).**
+
+- In the catch phase `EDLController` keeps all three centre Raptors selected. Three
+  Raptors at their 40 % floor give T/W ≈ 1.6, so the last 25 m are a shutdown and relight
+  cycle with a period of about 1.3 s. The descent speed swings between 1.4 and 6.4 m/s.
+- At 120 Hz contact falls on a peak: 4.3 m/s, against the 0.65 m/s cutoff limit. The
+  0.606 m compression happens under power, before the cutoff, which commits on the rebound.
+  At 50 and 60 Hz contact falls in a trough.
+- Allowing the step down to one engine fixes the cycle but exposes two more problems. One
+  engine can hover, and the default chapter's lateral homing (on the tail datum, not the
+  pin axis) then holds it in hover at 460 m, or at 15 m when the step is limited to the last
+  30 m, because one off-axis Raptor cannot translate the ship.
+- Reverted. The fix needs the default chapter's catch phase reworked: 2→1 engine sequencing,
+  lateral homing on the pin axis, and a lateral law that works on one engine.
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is

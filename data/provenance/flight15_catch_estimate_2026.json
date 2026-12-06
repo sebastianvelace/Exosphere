@@ -5,12 +5,12 @@
       "dataId": "starship_v3_command_flight12",
       "field": "catchPinOffsetYM",
       "status": "derived",
-      "value": -9.5,
-      "source": "SpaceX Flight 15 return plan as reported by Autonocion and Tesla Oracle (Nov 2026): two catch fittings directly under the forward flaps, each protruding about one foot (Eric Berger, Ars Technica)",
-      "accessedDate": "2026-11-19",
+      "value": -3.15,
+      "source": "V3 ship photogrammetry, spacecraft-models/starship compendium (docs/research/starship_aero/data/v3_ship_geometry_photogrammetry.json): two catch pins at z 39.0-39.9 m, 12.2-13.1 m below the tip, at 90/270 deg, 0.44 m proud, with the forward flaps' lowest corners about 2.5 m above them; consistent with the Flight 15 reporting of fittings directly under the forward flaps (Autonocion, Tesla Oracle, Ars Technica, Nov 2026)",
+      "accessedDate": "2026-12-06",
       "variant": "Starship V3 simulation",
-      "conditions": "Pin centre 0.4 m below the lower end of the modelled forward-flap hinge line (hinge_y_m −6.25, length 5.7 m), on the same ±Z sides as the flaps. With a 4.4 m lateral offset and 0.4 m radius the pin stands 0.3 m proud of the 4.5 m hull. The former +5.0 m station sat in the ogive, where the hull radius is below the pin offset.",
-      "uncertainty": "Station along the axis is inferred from the description; SpaceX published no dimensions."
+      "conditions": "Pin centre at the photogrammetric station (mid z 39.45 m) expressed from the command part origin, on the ±Z sides as the flaps. With a 4.4 m lateral offset and 0.4 m radius the pin stands 0.3 m proud of the 4.5 m hull. Replaces the former −9.5 m station, which followed the old, too-far-aft forward flaps.",
+      "uncertainty": "±0.5 m along the axis (photogrammetry of a scale model reference); SpaceX published no dimensions."
     },
     {
       "dataId": "starship_command",

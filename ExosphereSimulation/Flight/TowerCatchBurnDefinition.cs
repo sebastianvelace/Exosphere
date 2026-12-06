@@ -45,7 +45,7 @@ public sealed class TowerCatchBurnDefinition
     /// <summary>Speed below which the physical catch glide points its nose along the line to the cradle (m/s).</summary>
     [JsonPropertyName("glideTerminalHeadingSpeedMps")] public double GlideTerminalHeadingSpeedMps { get; set; } = 700.0;
     /// <summary>Altitude below which the physical glide lines its nose up with the approach axis for the flip (m).</summary>
-    [JsonPropertyName("glideFinalAlignmentAltitudeM")] public double GlideFinalAlignmentAltitudeM { get; set; } = 3000.0;
+    [JsonPropertyName("glideFinalAlignmentAltitudeM")] public double GlideFinalAlignmentAltitudeM { get; set; } = 4000.0;
     /// <summary>Drift speed along the nose per degree of angle of attack off the zero-drift angle (m/s per degree, identified).</summary>
     [JsonPropertyName("glideDriftPerDegreeMps")] public double GlideDriftPerDegreeMps { get; set; } = 2.4;
     /// <summary>Angle of attack at which the terminal belly flop sinks without drifting (deg, identified).</summary>
@@ -90,6 +90,19 @@ public sealed class TowerCatchBurnDefinition
     /// <summary>Acceleration and rate limits of the terminal heading reference (deg/s², deg/s).</summary>
     [JsonPropertyName("glideHeadingAccelerationDegPerS2")] public double GlideHeadingAccelerationDegPerS2 { get; set; } = 0.5;
     [JsonPropertyName("glideHeadingRateLimitDegPerS")] public double GlideHeadingReferenceRateDegPerS { get; set; } = 4.0;
+    /// <summary>
+    /// Shaped roll reference of the terminal loop (0 = step): the belly takes over rolled by
+    /// whatever bank the entry guidance flew, and a step to zero saturates the flaps. Inside the
+    /// identified roll margin (about ±0.8 rad/s² at 12 km), as the angle uses about 30 % of its.
+    /// </summary>
+    [JsonPropertyName("glideRollAccelerationDegPerS2")] public double GlideRollAccelerationDegPerS2 { get; set; } = 12.0;
+    [JsonPropertyName("glideRollRateLimitDegPerS")] public double GlideRollReferenceRateDegPerS { get; set; } = 15.0;
+    /// <summary>
+    /// Largest heading command of the terminal loop, as a fraction of the heading authority.
+    /// Heading is the weakest axis (about ±0.04 rad/s² at 12 km): a heading demand at full
+    /// authority drives the flaps to their stops and the roll and angle channels lose theirs.
+    /// </summary>
+    [JsonPropertyName("glideHeadingCommandLimit")] public double GlideHeadingCommandLimit { get; set; } = 0.5;
     /// <summary>Acceleration and rate limits of the terminal angle-of-attack reference (deg/s², deg/s).</summary>
     [JsonPropertyName("glideAngleAccelerationDegPerS2")] public double GlideAngleAccelerationDegPerS2 { get; set; } = 1.5;
     [JsonPropertyName("glideAngleRateDegPerS")] public double GlideAngleRateDegPerS { get; set; } = 3.0;
@@ -296,7 +309,8 @@ public sealed class TowerCatchBurnDefinition
             || new[] { GlideTerminalAttitudeSpeedMps, GlideHeadingFrequencyRadPerS, GlideRollFrequencyRadPerS,
                 GlideAngleFrequencyRadPerS, GlideHeadingDampingRatio, GlideRollDampingRatio, GlideAngleDampingRatio,
                 GlideHeadingAccelerationDegPerS2, GlideHeadingReferenceRateDegPerS, GlideAngleAccelerationDegPerS2, GlideMinimumTimeToGoS, GlideMaximumAccelerationMps2, GlideAngleRateDegPerS,
-                GlideAngleIntegralHoldRateDegPerS, GlideAllocationRollPriority }.Any(v => !double.IsFinite(v) || v <= 0.0)
+                GlideAngleIntegralHoldRateDegPerS, GlideAllocationRollPriority, GlideRollReferenceRateDegPerS, GlideHeadingCommandLimit }.Any(v => !double.IsFinite(v) || v <= 0.0)
+            || !double.IsFinite(GlideRollAccelerationDegPerS2) || GlideRollAccelerationDegPerS2 < 0.0 || GlideHeadingCommandLimit > 1.0
             || GlideAngleTrackingIntegralGainPerSecond < 0.0 || GlideAngleTrackingIntegralLimitDegrees < 0.0
             || MaximumTiltDegrees >= 45.0 || ThrottleHeadroom > 1.0 || ArrestThrottleHeadroom > 1.0
             || ContactDescentSpeedMps > TowerCatchCutoff.MaxVerticalSpeedMps

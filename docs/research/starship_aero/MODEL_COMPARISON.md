@@ -286,9 +286,11 @@ noted. The measurement history is in
   because the pins matter to the glide; the bench seeds from the pin-height cradle (5 mm
   shift), and the glide is chaotic through 17–12 km. See the
   [Flight 15 audit](../../audits/flight15_capture_and_gpu_2026-11-19.md).
-- **Work:** make the transonic descent law robust and the lateral channel robust, then move
-  the pins to the measured station and re-run the catch benches, the replays and the
-  default chapter.
+- **Moved (2026-12-06):** `catch_pin_offset_y_m` is now −3.15 m. This came after the
+  glide take-over was made robust (shaped roll reference, bounded heading command), so the
+  glide gates hold over 30 perturbed entries. The single-burn chapter catches in game at
+  50, 60 and 120 Hz. The default chapter's 120 Hz pin overload predates the move; see the
+  [Flight 15 audit](../../audits/flight15_capture_and_gpu_2026-11-19.md).
 
 ### 9. Data still missing
 

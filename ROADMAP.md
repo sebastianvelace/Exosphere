@@ -54,6 +54,10 @@ Base tecnica cerrada en `main`:
   come from rolling the fittings onto the arms on two off-axis engines. Approaching along
   the arms removes that roll (median 65 → 34 s on arm-aligned states); the glide does not
   yet deliver that approach (next: identify its heading-turn dynamics).
+  The physical glide now survives entry perturbations (30 of 30 within 35 m, after shaping
+  the roll at the terminal take-over and bounding the heading demand), and the catch pins
+  sit at their photogrammetric station (−3.15 m). Open: the default chapter overloads the
+  pins at 120 Hz (a three-engine shutdown/relight cycle; pre-existing).
   See the [Flight 15 verification](docs/audits/flight15_capture_and_gpu_2026-11-19.md).
   Flight 14 remains available from the Flight 15 briefing and exposes an automatic
   engineering exploration: loaded ascent, insertion, 26 payload releases and estimated

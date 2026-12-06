@@ -45,11 +45,14 @@ public sealed class TowerCatchPhysicalGlide
     private Vector3d _headingFrame;
     private double _shapedHeading = double.NaN;
     private double _shapedHeadingRate;
+    private double _shapedRoll = double.NaN;
+    private double _shapedRollRate;
     private Vector3d _heldHeading;
 
     public void Reset() { _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
         _angleErrorIntegral = 0.0; _shapedAngle = double.NaN; _shapedAngleRate = 0.0;
         _headingFrame = Vector3d.Zero; _shapedHeading = double.NaN; _shapedHeadingRate = 0.0;
+        _shapedRoll = double.NaN; _shapedRollRate = 0.0;
         _heldHeading = Vector3d.Zero; }
 
     /// <summary>Tracking error integral (deg) of the terminal attitude loop.</summary>
@@ -294,6 +297,29 @@ public sealed class TowerCatchPhysicalGlide
         // The angle grows as the nose turns away from the flow, about flow × nose.
         var rateWorld = up * (_shapedHeadingRate * MathUtils.DEG_TO_RAD);
         var accelerationWorld = up * (headingAcceleration * MathUtils.DEG_TO_RAD);
+        // Roll: from the roll the belly takes over with, down to the belly-first reference on a
+        // shaped profile (a step saturates the flaps and couples into the other axes).
+        if (d.GlideRollAccelerationDegPerS2 > 0.0)
+        {
+            var referenceBelly = _reference.Rotate(-Vector3d.Right);
+            var belly = ship.Orientation.Rotate(-Vector3d.Right);
+            belly -= axis * belly.Dot(axis);
+            if (double.IsNaN(_shapedRoll) && belly.MagnitudeSquared > 1e-9)
+            {
+                belly = belly.Normalized;
+                _shapedRoll = System.Math.Atan2(referenceBelly.Cross(belly).Dot(axis), referenceBelly.Dot(belly))
+                    * MathUtils.RAD_TO_DEG;
+                _shapedRollRate = 0.0;
+            }
+            if (!double.IsNaN(_shapedRoll))
+            {
+                double rollAcceleration = ShapeStep(0.0, ref _shapedRoll, ref _shapedRollRate,
+                    d.GlideRollAccelerationDegPerS2, d.GlideRollReferenceRateDegPerS, dt);
+                _reference = (Quaterniond.FromAxisAngle(axis, _shapedRoll * MathUtils.DEG_TO_RAD) * _reference).Normalize();
+                rateWorld += axis * (_shapedRollRate * MathUtils.DEG_TO_RAD);
+                accelerationWorld += axis * (rollAcceleration * MathUtils.DEG_TO_RAD);
+            }
+        }
         var turn = flow.Cross(axis);
         if (turn.MagnitudeSquared > 1e-12)
         {
@@ -304,8 +330,11 @@ public sealed class TowerCatchPhysicalGlide
         LastAngleOfAttackDegrees = _shapedAngle;
         var loop = (new Vector3d(d.GlideHeadingFrequencyRadPerS, d.GlideRollFrequencyRadPerS, d.GlideAngleFrequencyRadPerS),
             new Vector3d(d.GlideHeadingDampingRatio, d.GlideRollDampingRatio, d.GlideAngleDampingRatio));
-        return Flight14AerodynamicAttitude.ComputeCommand(ship, body, _reference,
+        var command = Flight14AerodynamicAttitude.ComputeCommand(ship, body, _reference,
             descent.TrimOnsetDynamicPressurePa, descent.TrimFullDynamicPressurePa, loop, rateWorld, accelerationWorld);
+        // Heading (body X) is the weakest axis; keep its demand inside a share of the authority.
+        return new Vector3d(System.Math.Clamp(command.X, -d.GlideHeadingCommandLimit, d.GlideHeadingCommandLimit),
+            command.Y, command.Z);
     }
 
     /// <summary>
