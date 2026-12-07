@@ -323,6 +323,23 @@ noted. The measurement history is in
     throw, and the ship tumbled sideways.
   - The burn needs a bench redesign at 148 t: ignition states captured from the game, then
     the engine sequence, the profile and the throw identified together.
+- **Bench at 148 t (ignition states captured from the game, 50/60/120 Hz).**
+  - The bench reproduces the game: every run ends `engines-unavailable` at about 20 t, and
+    the flip leaves 73–78 m/s sideways.
+  - On the ±15° gimbal the flip takes 4.5–4.7 s, and 3.5–3.8 s aimed at the vertical with
+    roll-priority flaps (Chen 2025: at most 2.4 s for a 120–135 t ship). The throw drops to
+    61–70 m/s.
+  - Lighting lower (726–929 m, flip lead 1.5–2.5 s) ends in a missed approach: the ship is
+    still about 400 m from the cradle at 150 m of clearance.
+- **The geometry closes only with a small throw.**
+  - Flown burns cover about 550 m vertically in about 16 s (IFT path; FAA EIS).
+  - Braking a 60–70 m/s throw needs about 600 m and 8–10 s sideways. Both cannot fit, so the
+    flown throw must be about 20 m/s or less, consistent with the IFT total speed hardly
+    rising through the flip.
+  - In the model the throw comes from three Raptors at 40 % (about 23 m/s² at 148 t) acting
+    along a still-horizontal axis.
+  - The data needed to fix it are the flown flip's attitude history (IFT or Flight 15 video,
+    frame by frame) or the Raptor 3 minimum throttle. Neither is in hand.
 
 ### 8. Catch pin station
 
