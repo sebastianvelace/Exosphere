@@ -35,6 +35,7 @@ public sealed class TowerCatchBurn
     private bool _hasPreviousHorizontalVelocity;
     private const double LateralAccelerationFilterS = 0.5;
     private bool _settlingOnPins;
+
     private TowerCatchLateralPlanner? _lateralPlanner;
     private int _lateralPlannerEngines;
     private const double LateralObserverTimeConstantS = 1.0;
@@ -206,8 +207,25 @@ public sealed class TowerCatchBurn
             && -verticalSpeed > _definition.TargetDescentSpeedMps(_definition.TerminalProfileClearanceM))
             verticalAcceleration = gravity
                 + TowerCatchTerminalGuidance.GateDecelerationMps2(_definition, clearance, -verticalSpeed);
+        // The descent must not reach the gate before the side channel can bring the ship over
+        // the cradle: slow it so the time left matches the shortest lateral manoeuvre.
+        if (Phase == TowerCatchBurnPhase.Braking && _definition.LateralAuthorityMps2 > 0.0
+            && clearance > _definition.TerminalProfileClearanceM)
+        {
+            double lateralTime = TowerCatchTerminalGuidance.LateralTimeS(horizontalOffset, horizontalVelocity,
+                _definition.LateralAuthorityMps2) * _definition.LateralTimeMargin;
+            double gateSpeed = _definition.TargetDescentSpeedMps(_definition.TerminalProfileClearanceM);
+            double allowed = System.Math.Max(_definition.ContactDescentSpeedMps,
+                2.0 * (clearance - _definition.TerminalProfileClearanceM) / System.Math.Max(1e-3, lateralTime) - gateSpeed);
+            if (-verticalSpeed > allowed)
+                verticalAcceleration = System.Math.Max(verticalAcceleration,
+                    gravity + _definition.VerticalDampingPerSecond * (-verticalSpeed - allowed));
+        }
         double tiltLimit = Phase == TowerCatchBurnPhase.Flip
             ? _definition.FlipMaximumTiltDegrees : _definition.MaximumTiltDegrees;
+        // One off-axis Raptor rolls the ship whenever it gimbals far; it only settles.
+        if (Phase == TowerCatchBurnPhase.Braking && _engineCount == 1 && _definition.SingleEngineMaximumTiltDegrees > 0.0)
+            tiltLimit = System.Math.Min(tiltLimit, _definition.SingleEngineMaximumTiltDegrees);
         double tanTilt = System.Math.Tan(tiltLimit * MathUtils.DEG_TO_RAD);
         // The tilt, and with it the sideways thrust, follows the command only after the attitude
         // lag. Feed back the velocity that the thrust acting now will have produced one lag
@@ -238,6 +256,25 @@ public sealed class TowerCatchBurn
         LastTimeToGoS = lateralHorizon;
         var planner = LateralPlannerFor(lit);
         var homing = planner.Command(horizontalOffset, horizontalVelocity, lateralHorizon);
+        // Approach-velocity schedule: the wanted side velocity toward the cradle never exceeds
+        // what the side acceleration available inside the tilt cone can stop in the distance
+        // left (κ of it, for the attitude and tilt-reversal lag), and the command closes the
+        // velocity error at a gain below the attitude bandwidth. Unlike a fixed-horizon plan it
+        // cannot arrive faster than it can brake.
+        if (Phase == TowerCatchBurnPhase.Braking && _definition.LateralScheduleGainPerSecond > 0.0)
+        {
+            double tanCone = System.Math.Tan(_definition.MaximumTiltDegrees * MathUtils.DEG_TO_RAD);
+            double lateralAuthority = System.Math.Max(0.1, verticalAcceleration * tanCone);
+            var toCradle = -horizontalOffset;
+            double distance = toCradle.Magnitude;
+            var wantedVelocity = Vector3d.Zero;
+            if (distance > 1e-3)
+                wantedVelocity = toCradle / distance * System.Math.Min(_definition.LateralScheduleMaximumSpeedMps,
+                    System.Math.Min(System.Math.Sqrt(2.0 * _definition.LateralScheduleAuthorityFraction * lateralAuthority * distance),
+                        _definition.LateralSchedulePositionGainPerSecond * distance));
+            homing = (wantedVelocity - horizontalVelocity) * _definition.LateralScheduleGainPerSecond;
+            if (homing.Magnitude > lateralAuthority) homing = homing.Normalized * lateralAuthority;
+        }
         // The flip turns the ship in its pitch plane, where the body flaps add their authority
         // to the gimbals. A side command out of that plane would make it flip partly in yaw on
         // the gimbals alone: a nose 18° off the tower line stretched the flip from about 6 s
@@ -302,10 +339,21 @@ public sealed class TowerCatchBurn
             // where two engines carried it between the arms and one ran for the final second.
             // Two engines at their floor out-thrust the weight, so this only holds while the
             // ship is still coming down; once it stops descending the second engine must go.
-            if (_engineCount == 2 && selected == 1 && verticalSpeed < -0.5
-                && currentFloorAcceleration < verticalAcceleration
+            // With TwoEngineHoldAllowsHover the second engine stays even where two at their floor
+            // out-thrust the weight: the ship then hovers or rises slightly while it translates
+            // between the arms, as Flight 15 did on two Raptors, instead of crossing the last
+            // metres on one off-axis engine whose tilt spins it in roll.
+            // With SingleEngineMaximumClearanceM the last engine flies alone only for the final
+            // metres onto the pins (Flight 15: about one second): two at their floor brake the
+            // terminal segment at about its own deceleration, while one off-axis Raptor drifts
+            // and rolls the ship over the arms.
+            bool highForOne = _definition.SingleEngineMaximumClearanceM > 0.0
+                && clearance > _definition.SingleEngineMaximumClearanceM && verticalSpeed < -0.5;
+            if (_engineCount == 2 && selected == 1
+                && (highForOne || ((_definition.TwoEngineHoldAllowsHover || (verticalSpeed < -0.5
+                    && currentFloorAcceleration < verticalAcceleration))
                 && (horizontalVelocity.Magnitude > _definition.SingleEngineMaximumLateralSpeedMps
-                    || horizontalOffset.Magnitude > _definition.SingleEngineMaximumMissM))
+                    || horizontalOffset.Magnitude > _definition.SingleEngineMaximumMissM))))
             {
                 selected = 2;
                 _engines.SelectEngineCount(2);
@@ -316,6 +364,15 @@ public sealed class TowerCatchBurn
             if (_engineCount == 3 && selected < 3 && _definition.TwoEngineMaximumLateralSpeedMps > 0.0
                 && verticalSpeed < -0.5
                 && horizontalVelocity.Magnitude > _definition.TwoEngineMaximumLateralSpeedMps)
+            {
+                selected = 3;
+                _engines.SelectEngineCount(3);
+            }
+            // Roll onto the arms on three engines, whose differential gimbal leaves no side force.
+            if (_engineCount == 3 && selected < 3 && _definition.ThreeEngineHoldUntilRollAligned
+                && _ship.CatchTargetRails.IsDefined && verticalSpeed < -0.5
+                && System.Math.Abs(PinRollErrorRad(_ship.Orientation, up, _ship.CatchTargetRails.ArmAxisWorld))
+                    > _definition.RollAlignedToleranceDegrees * MathUtils.DEG_TO_RAD)
             {
                 selected = 3;
                 _engines.SelectEngineCount(3);
@@ -348,6 +405,43 @@ public sealed class TowerCatchBurn
         }
         var thrustAcceleration = up * verticalAcceleration + horizontalAcceleration;
         var aim = thrustAcceleration.MagnitudeSquared > 1e-12 ? thrustAcceleration.Normalized : up;
+        // Retrograde predictor-corrector braking: thrust along the reversed velocity (no
+        // crossflow, no tilt reversals for the slow powered attitude loop), turned off it by the
+        // Newton step that moves the predicted end of the braking over the cradle.
+        if (Phase == TowerCatchBurnPhase.Braking && _definition.RetrogradeSteeringMaximumDegrees > 0.0)
+        {
+            var relative = _ship.Velocity - _ship.CatchTargetVelocityWorld;
+            if (relative.Magnitude > _definition.RetrogradeHandoverSpeedMps
+                && clearance > _definition.RetrogradeHandoverClearanceM)
+            {
+                double gravityNow = gravity;
+                double plannedThrust = System.Math.Max(gravityNow + 0.5, verticalAcceleration
+                    / System.Math.Max(0.3, -relative.Normalized.Dot(up)));
+                var miss = PredictBrakingEnd(horizontalOffset, relative, up, gravityNow, plannedThrust, Vector3d.Zero, 0.0);
+                var steeredAim = -relative.Normalized;
+                if (miss.Magnitude > 0.5)
+                {
+                    var direction = -miss.Normalized;
+                    double probe = 2.0 * MathUtils.DEG_TO_RAD;
+                    var probed = PredictBrakingEnd(horizontalOffset, relative, up, gravityNow, plannedThrust, direction, probe);
+                    double sensitivity = (miss.Magnitude - probed.Dot(miss.Normalized)) / probe;
+                    double steer = sensitivity > 1e-3 ? miss.Magnitude / sensitivity : 0.0;
+                    steer = System.Math.Clamp(steer, 0.0, _definition.RetrogradeSteeringMaximumDegrees * MathUtils.DEG_TO_RAD);
+                    steeredAim = (steeredAim * System.Math.Cos(steer) + direction * System.Math.Sin(steer)).Normalized;
+                }
+                LastPredictedBrakingMissM = miss.Magnitude;
+                aim = steeredAim;
+                // Never steeper than the braking tilt limit.
+                double tiltNow = System.Math.Acos(System.Math.Clamp(aim.Dot(up), -1.0, 1.0));
+                double cap = _definition.MaximumTiltDegrees * MathUtils.DEG_TO_RAD;
+                if (tiltNow > cap)
+                {
+                    var tiltAxis = up.Cross(aim);
+                    if (tiltAxis.MagnitudeSquared > 1e-12)
+                        aim = Quaterniond.FromAxisAngle(tiltAxis.Normalized, cap).Rotate(up).Normalized;
+                }
+            }
+        }
         // Upright with the throw still sideways, the vertical is an unstable attitude (the air
         // meets the hull across); the retrograde air-relative direction is the neutral one, so
         // the flip may turn straight onto it.
@@ -409,6 +503,16 @@ public sealed class TowerCatchBurn
         _ship.PilotRateEnvelopeEnabled = false;
         _ship.FlapCommandOverride = null;
         double gainScale = AttitudeGuidance.GimbalGainScale(_engines, _definition.ControlCalibrationGimbalRangeDeg);
+        // The flip saturates pitch on the flaps; a torque-space flap allocation then gives up
+        // roll first (its inertia is about 25 times smaller) and the roll limit-cycles at
+        // ±40–50°/s. Solve the flaps in angular acceleration with roll first, as the glide does.
+        if (_definition.BurnAllocationRollPriority > 0.0)
+        {
+            var inertia = _ship.GetMassProperties().InertiaBody;
+            _ship.BodyFlapAllocationAxisWeights = inertia.M11 > 0.0 && inertia.M22 > 0.0 && inertia.M33 > 0.0
+                ? new Vector3d(1.0, _definition.BurnAllocationRollPriority * inertia.M11 / inertia.M22, inertia.M11 / inertia.M33)
+                : null;
+        }
         if (Phase == TowerCatchBurnPhase.Flip && _definition.FlipPlannedAuthorityFraction > 0.0)
             _ship.PitchYawRoll = AttitudeGuidance.ComputeTimeOptimalAxisPointingCommand(_ship.Orientation, Vector3d.Up,
                 // The gimbals are asked for the command's share of their own envelope; the flaps,
@@ -439,7 +543,8 @@ public sealed class TowerCatchBurn
             double tilt = System.Math.Acos(System.Math.Clamp(
                 _ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up), -1.0, 1.0));
             if (tilt <= _definition.RollAlignmentMaximumTiltDegrees * MathUtils.DEG_TO_RAD
-                && clearance <= _definition.RollAlignmentClearanceM)
+                && clearance <= _definition.RollAlignmentClearanceM
+                && _engineCount >= _definition.RollAlignmentMinimumEngines)
             {
                 var command = _ship.PitchYawRoll;
                 double roll = System.Math.Clamp(_definition.RollAlignmentGain * rollError,
@@ -486,6 +591,35 @@ public sealed class TowerCatchBurn
         double rated = _engines.GetFullThrottleThrustMagnitude(pressure);
         _ship.Throttle = _engines.ApplyThrottleFloor(System.Math.Max(_engines.Definition.MinThrottle,
             verticalAcceleration * _ship.TotalMass / axisUp / System.Math.Max(1, rated)));
+    }
+
+    /// <summary>Lateral miss (m) of the braking end the retrograde predictor saw last.</summary>
+    public double LastPredictedBrakingMissM { get; private set; }
+
+    /// <summary>
+    /// Horizontal offset from the cradle where a braking flown along the reversed velocity
+    /// (turned by <paramref name="steerRad"/> toward <paramref name="steerDirection"/>) at a
+    /// constant thrust acceleration comes to the handover speed or clearance: a point-mass
+    /// prediction at 0.1 s steps, gravity uniform.
+    /// </summary>
+    private Vector3d PredictBrakingEnd(Vector3d horizontalOffset, Vector3d relativeVelocity, Vector3d up,
+        double gravity, double thrustAcceleration, Vector3d steerDirection, double steerRad)
+    {
+        var r = horizontalOffset;
+        var v = relativeVelocity;
+        const double dt = 0.1;
+        for (int i = 0; i < 600; i++)
+        {
+            if (v.Magnitude < _definition.RetrogradeHandoverSpeedMps || v.Dot(up) >= 0.0) break;
+            var direction = -v.Normalized;
+            if (steerRad > 0.0)
+                direction = (direction * System.Math.Cos(steerRad) + steerDirection * System.Math.Sin(steerRad)).Normalized;
+            var acceleration = direction * thrustAcceleration - up * gravity;
+            v += acceleration * dt;
+            var step = v * dt;
+            r += step - up * step.Dot(up);
+        }
+        return r;
     }
 
     /// <summary>

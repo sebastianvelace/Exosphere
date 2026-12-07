@@ -20,9 +20,13 @@ public static class Flight15Mission
         public EntryApproach? SingleBurn { get; init; }
     }
 
-    /// <summary>Opt-in for the single-burn tower catch while it is still being validated.</summary>
+    /// <summary>
+    /// The chapter flies the single landing burn of the flown catch (three, two, then one
+    /// Raptor into the arms). <c>EXOSPHERE_SINGLE_BURN_CATCH=0</c> restores the legacy long
+    /// powered descent, which Flight 15 did not fly and which overloads the pins at 120 Hz.
+    /// </summary>
     public static bool SingleBurnCatchEnabled =>
-        System.Environment.GetEnvironmentVariable("EXOSPHERE_SINGLE_BURN_CATCH") == "1";
+        System.Environment.GetEnvironmentVariable("EXOSPHERE_SINGLE_BURN_CATCH") != "0";
 
     public static Flight14ReturnDefinition LoadReturnEstimate(string dataDirectory) =>
         Flight14ReturnDefinition.LoadFromJson(Path.Combine(dataDirectory, "flight_profiles",

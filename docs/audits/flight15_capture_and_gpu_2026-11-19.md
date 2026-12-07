@@ -1541,6 +1541,34 @@ come down together.
 - Reverted. The fix needs the default chapter's catch phase reworked: 2→1 engine sequencing,
   lateral homing on the pin axis, and a lateral law that works on one engine.
 
+**Single burn becomes the chapter's default (2026-12-06).**
+
+- *Why.* The legacy powered descent is not what Flight 15 flew, and its 120 Hz pin overload
+  comes from its three-engine floor. Moving that phase to one engine opens a hover lock
+  instead: its lateral homing reads the tail datum, and one off-axis Raptor cannot
+  translate the ship. Homing on the pin axis and decoupling the side error over the last
+  30 m caught once at 120 Hz, but a later run fell between the arms. Reverted.
+- *Change.* `Flight15Mission.SingleBurnCatchEnabled` is now on unless
+  `EXOSPHERE_SINGLE_BURN_CATCH=0`.
+- *Burn options from the bench, all off unless the data set them:* roll-priority flap
+  allocation, the approach-velocity lateral schedule, the retrograde predictor, the
+  single-engine tilt and clearance holds, the lateral-time coupling, roll alignment only on
+  enough engines, and holding three engines until aligned.
+- *Data.* Only `singleEngineMaximumClearanceM` (2 m) is set: two Raptors stay until the pins
+  are 2 m above the arms.
+- *In game* (`flight15catchverify`, default chapter): caught at 50, 60 and 120 Hz with
+  `limitExceeded=False`, with engines stepping 3 → 2 (+12.5 s) → 1 (+32 s) → 0 (+57.5–60.9 s).
+  The single-engine step moved from +24 s to +32 s. Flight 15 went 3 → 2 (+10 s) → 1 (+17 s)
+  → 0 (+18 s).
+- *Where the time goes.* The ship lights 1.3 km short of the cradle (the hand-written glide
+  of the game chapter, not the physical glide). It then waits about 20 s at the 3 m hold
+  clearance on one Raptor for the fittings to face the arms, while the off-axis engine spins
+  it at 0.05 rad/s.
+- *Early roll does not fix it.* Rolling on three engines from high up (alignment allowed
+  below 2,000 m at up to 35° of tilt, three engines held until aligned) gives a missed
+  approach at all three rates, as on the bench's unrotated states. The approach has to come
+  along the arms first.
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is

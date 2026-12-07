@@ -114,6 +114,13 @@ public sealed class TowerCatchBurnDefinition
     /// <summary>Weight of roll over the other axes in the terminal flap allocation (angular-acceleration space).</summary>
     [JsonPropertyName("glideAllocationRollPriority")] public double GlideAllocationRollPriority { get; set; } = 5.0;
     [JsonPropertyName("brakingDecelerationMps2")] public double BrakingDecelerationMps2 { get; set; }
+    /// <summary>
+    /// Side acceleration the braking can rely on when it times the descent to the lateral
+    /// manoeuvre (m/s²). Zero leaves the descent on its own profile.
+    /// </summary>
+    [JsonPropertyName("lateralAuthorityMps2")] public double LateralAuthorityMps2 { get; set; }
+    /// <summary>Factor on the bang-bang lateral time for the plant's lag and reversal.</summary>
+    [JsonPropertyName("lateralTimeMargin")] public double LateralTimeMargin { get; set; } = 1.5;
     [JsonPropertyName("terminalProfileClearanceM")] public double TerminalProfileClearanceM { get; set; }
     [JsonPropertyName("terminalDecelerationMps2")] public double TerminalDecelerationMps2 { get; set; }
     /// <summary>Descent speed the profile reaches at pin contact (m/s).</summary>
@@ -188,6 +195,20 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("rollAlignmentClearanceM")] public double RollAlignmentClearanceM { get; set; }
     /// <summary>Largest roll command the alignment may add.</summary>
     [JsonPropertyName("rollAlignmentCommandLimit")] public double RollAlignmentCommandLimit { get; set; }
+    /// <summary>
+    /// Fewest lit engines that may roll the ship onto the arms (0 = any). Three Raptors at 120°
+    /// roll it by differential gimbal with no net side force; the two left after a shutdown sit
+    /// on one side of the axis, so their roll couple carries a side force whose moment about the
+    /// centre of mass (lever about 20 m, against 0.55 m for roll) swamps the pitch channel: a
+    /// saturated roll command on two engines tilted the ship from 4° to 27° in 3 s.
+    /// </summary>
+    [JsonPropertyName("rollAlignmentMinimumEngines")] public int RollAlignmentMinimumEngines { get; set; }
+    /// <summary>
+    /// When true the third engine stays lit until the fittings face the arms (inside the roll
+    /// tolerance), so the roll is made on three engines. Flight 15 kept three Raptors for
+    /// about 10 s.
+    /// </summary>
+    [JsonPropertyName("threeEngineHoldUntilRollAligned")] public bool ThreeEngineHoldUntilRollAligned { get; set; }
     [JsonPropertyName("flipAttitudeDampingGain")] public double FlipAttitudeDampingGain { get; set; }
     /// <summary>Horizontal speed above which the second engine stays lit (m/s).</summary>
     /// <summary>
@@ -200,6 +221,8 @@ public sealed class TowerCatchBurnDefinition
     /// <summary>Time-optimal flip hand-over: axis within this angle of the braking aim (deg) and turning slower than this rate (deg/s).</summary>
     /// <summary>Tilt from the vertical (deg) below which the flip throttles up to the profile's vertical need. Zero: floor throughout.</summary>
     [JsonPropertyName("flipThrottleUpTiltDegrees")] public double FlipThrottleUpTiltDegrees { get; set; }
+    /// <summary>Weight of roll in the burn's flap allocation (angular-acceleration space); zero keeps the torque solve.</summary>
+    [JsonPropertyName("burnAllocationRollPriority")] public double BurnAllocationRollPriority { get; set; }
     /// <summary>When true the flip aims at the vertical, with no homing until the braking.</summary>
     [JsonPropertyName("flipAimsVertical")] public bool FlipAimsVertical { get; set; }
     /// <summary>When true the flip turns onto the retrograde air-relative direction (within the braking tilt limit).</summary>
@@ -214,6 +237,29 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("brakingAngleOfAttackSpeedMps")] public double BrakingAngleOfAttackSpeedMps { get; set; } = 30.0;
     /// <summary>Horizontal speed (m/s) above which the burn keeps its third engine while descending. Zero: no hold.</summary>
     [JsonPropertyName("twoEngineMaximumLateralSpeedMps")] public double TwoEngineMaximumLateralSpeedMps { get; set; }
+    /// <summary>
+    /// Braking side guidance as an approach-velocity schedule: velocity gain (1/s; zero keeps the
+    /// planner), the share of the tilt-cone side acceleration the stopping curve plans on, the
+    /// position gain of its linear zone (1/s) and its speed cap (m/s).
+    /// </summary>
+    [JsonPropertyName("lateralScheduleGainPerSecond")] public double LateralScheduleGainPerSecond { get; set; }
+    [JsonPropertyName("lateralScheduleAuthorityFraction")] public double LateralScheduleAuthorityFraction { get; set; } = 0.5;
+    [JsonPropertyName("lateralSchedulePositionGainPerSecond")] public double LateralSchedulePositionGainPerSecond { get; set; } = 0.3;
+    [JsonPropertyName("lateralScheduleMaximumSpeedMps")] public double LateralScheduleMaximumSpeedMps { get; set; } = 60.0;
+    /// <summary>
+    /// Retrograde predictor-corrector braking: largest turn of the thrust off the reversed
+    /// velocity (deg; zero keeps the planner), and the speed (m/s) and clearance (m) below which
+    /// the terminal hold and settle take over.
+    /// </summary>
+    [JsonPropertyName("retrogradeSteeringMaximumDegrees")] public double RetrogradeSteeringMaximumDegrees { get; set; }
+    [JsonPropertyName("retrogradeHandoverSpeedMps")] public double RetrogradeHandoverSpeedMps { get; set; } = 12.0;
+    [JsonPropertyName("retrogradeHandoverClearanceM")] public double RetrogradeHandoverClearanceM { get; set; } = 40.0;
+    /// <summary>When true the two-engine hold applies even where two engines at their floor out-thrust the weight (the ship hovers while it translates).</summary>
+    [JsonPropertyName("twoEngineHoldAllowsHover")] public bool TwoEngineHoldAllowsHover { get; set; }
+    /// <summary>Pin clearance (m) above which the burn keeps two engines while descending; zero: no limit.</summary>
+    [JsonPropertyName("singleEngineMaximumClearanceM")] public double SingleEngineMaximumClearanceM { get; set; }
+    /// <summary>Tilt cap (deg) on one engine; zero keeps the braking tilt limit.</summary>
+    [JsonPropertyName("singleEngineMaximumTiltDegrees")] public double SingleEngineMaximumTiltDegrees { get; set; }
     [JsonPropertyName("singleEngineMaximumLateralSpeedMps")] public double SingleEngineMaximumLateralSpeedMps { get; set; }
     /// <summary>Horizontal miss above which the second engine stays lit (m).</summary>
     [JsonPropertyName("singleEngineMaximumMissM")] public double SingleEngineMaximumMissM { get; set; }
@@ -302,6 +348,7 @@ public sealed class TowerCatchBurnDefinition
             || RollAlignedToleranceDegrees < 0.0 || RollAlignedToleranceDegrees >= 90.0
             || GlideTerminalAngleOfAttackDegrees <= 0.0 || GlideTerminalAngleOfAttackDegrees > 90.0
             || GlideLiftPerDegreeMps2 <= 0.0 || GlideDriftPerDegreeMps <= 0.0
+            || LateralAuthorityMps2 < 0.0 || LateralTimeMargin < 1.0
             || GlideMinimumAngleOfAttackDegrees >= GlideZeroDriftAngleDegrees || GlideMaximumAngleOfAttackDegrees <= GlideZeroDriftAngleDegrees
             || GlideArrivalVelocityWeight < 0.0 || GlideArrivalVelocityWeight > 1.0 || GlideAxisMinimumDistanceM < 0.0
             || GlideTerminalHeadingSpeedMps < 0.0 || !double.IsFinite(GlideTerminalHeadingSpeedMps)

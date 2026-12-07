@@ -31,6 +31,36 @@ public static class TowerCatchTerminalGuidance
     }
 
     /// <summary>
+    /// Shortest time (s) to bring a horizontal offset and velocity to rest over the cradle with
+    /// a bang-bang side acceleration of <paramref name="authorityMps2"/>: the radial channel
+    /// stops any motion away, then accelerates and brakes over the distance left (or past it
+    /// and back when it is already closing too fast to stop); the cross channel adds the time
+    /// to kill its own speed.
+    /// </summary>
+    public static double LateralTimeS(Vector3d offset, Vector3d velocity, double authorityMps2)
+    {
+        double a = System.Math.Max(1e-3, authorityMps2);
+        double distance = offset.Magnitude;
+        var radial = distance > 1e-6 ? offset / distance : Vector3d.Zero;
+        double closing = -velocity.Dot(radial);
+        double across = (velocity + radial * closing).Magnitude;
+        double time;
+        if (closing < 0.0)
+        {
+            double away = -closing;
+            time = away / a + 2.0 * System.Math.Sqrt((distance + away * away / (2.0 * a)) / a);
+        }
+        else
+        {
+            double stop = closing * closing / (2.0 * a);
+            time = stop >= distance
+                ? closing / a + 2.0 * System.Math.Sqrt((stop - distance) / a)
+                : (-closing + 2.0 * System.Math.Sqrt(0.5 * closing * closing + a * distance)) / a;
+        }
+        return time + across / a;
+    }
+
+    /// <summary>
     /// Time (s) the descent takes to the terminal gate at uniform deceleration from the
     /// current state, <c>2(h − h_g)/(d + v_g)</c>. Zero at or below the gate; infinite when
     /// the ship is not descending onto it. The horizontal miss must be closed by then: below

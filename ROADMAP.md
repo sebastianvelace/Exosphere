@@ -34,9 +34,11 @@ Base tecnica cerrada en `main`:
   now settles on both tower pins within the modeled travel and load limits.
   A continuous probe validates the finite deorbit and actuator-controlled descent
   through 2.5 km from the original deployment state. The full-world trial reaches
-  the Starbase area with stable attitude. The opt-in single-burn catch
-  (`EXOSPHERE_SINGLE_BURN_CATCH=1`) now catches in about 38 s at 50/60/120 Hz with
-  three, two, then one Raptor and no relight (Flight 15 flew about 18 s). The powered handoff into the catch
+  the Starbase area with stable attitude. The chapter now flies the single-burn catch
+  by default (`EXOSPHERE_SINGLE_BURN_CATCH=0` restores the legacy powered descent). It catches
+  at 50/60/120 Hz without exceeding pin limits, with three, two, then one Raptor and no relight,
+  but the burn lasts about 58 s against Flight 15's 18 s: it lights about 1.3 km short of the
+  cradle, and the last engine waits about 25 s for the fittings to face the arms. The powered handoff into the catch
   corridor, in-game continuous mission, and booster diversion remain open.
   The V3 forward flaps now follow measured photogrammetry (on the ogive, hinge leaning
   18.8°), and the descent trim limiter tests the angle-of-attack moment; the model
@@ -56,8 +58,8 @@ Base tecnica cerrada en `main`:
   yet deliver that approach (next: identify its heading-turn dynamics).
   The physical glide now survives entry perturbations (30 of 30 within 35 m, after shaping
   the roll at the terminal take-over and bounding the heading demand), and the catch pins
-  sit at their photogrammetric station (−3.15 m). Open: the default chapter overloads the
-  pins at 120 Hz (a three-engine shutdown/relight cycle; pre-existing).
+  sit at their photogrammetric station (−3.15 m). The legacy powered descent (now opt-in)
+  overloads the pins at 120 Hz (a three-engine shutdown/relight cycle; pre-existing).
   See the [Flight 15 verification](docs/audits/flight15_capture_and_gpu_2026-11-19.md).
   Flight 14 remains available from the Flight 15 briefing and exposes an automatic
   engineering exploration: loaded ascent, insertion, 26 payload releases and estimated
