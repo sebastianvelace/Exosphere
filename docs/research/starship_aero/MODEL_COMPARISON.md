@@ -289,6 +289,23 @@ noted. The measurement history is in
   flat. Resolve the broadcast's speed frame and datum (listed as open in
   `docs/physics/historical_recalibration.md`) before changing the crossflow law. Not
   changed.
+- **Resolved: it is the mass, not the drag law (same day).**
+  - The Flight 14 ship reaches 3 km at 144 t with m/(C_D S) = 541 kg/m² under the current
+    law, inside the IFT band. The Flight 15 chapter's 740 kg/m² near the ground is the same
+    C_D·S carrying 215 t.
+  - The 215 t is the single-burn bench assumption: 67 t is still in the main tank. A V3
+    landing on its headers, as the model's Flight 14 does after venting the main tank,
+    weighs about 148 t (115 t dry plus 30 t of headers).
+  - At 148 t, with the seed recalibrated in game (136.77 km upstream, 8.36 km north), the
+    belly flop falls at 100.6 m/s at 2 km (IFT 98–111; Flight 14 broadcast 101 m/s at
+    1.2 km). The burn lights at 1,278 m (1,042 m with the IFT braking of 10 m/s²); Flight 15
+    lit at about 1.2 km.
+  - The burn as calibrated for 215 t then fails. Three Raptors at their floor give
+    T/W ≈ 2.3, so the ship stops 260–525 m up. The flip throw grows to 72 m/s, the ship
+    overshoots the cradle by 170 m, and it hovers on one engine until the headers run out
+    (`engines-unavailable`).
+  - Adopting the realistic mass therefore needs the catch burn redesigned for it (engine
+    count and throttle profile, and the throw). It is not adopted.
 
 ### 8. Catch pin station
 
