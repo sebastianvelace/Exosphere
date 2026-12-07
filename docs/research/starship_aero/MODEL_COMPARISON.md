@@ -267,6 +267,29 @@ noted. The measurement history is in
   2. Compare with the flown band.
   3. Consider grid fins (NASA Orion grid-fin data) if the drag deficit is real.
 
+### 7b. Subsonic belly-flop drag: Reynolds crisis against the IFT profile (2026-12-06)
+
+- **Identification** (physical glide from the Flight 15 chapter entry, 215 t, effective
+  C_D·S from the measured acceleration):
+  - at α 88–90°, C_D·S falls from 580 m² at 11 km (Mach 0.52) to 291 m² at 2 km (Mach 0.37);
+  - m/(C_D S) therefore rises from 370 to 738 kg/m².
+- **Data.** The IFT-4/5/6 ratio stays nearly flat, 491–649 kg/m², from 12 km down to 1 km.
+- **Cause.** `CrossflowDrag` applies Jorgensen's smooth-cylinder drag crisis. At
+  Re_n > 10⁷ and M_n < 0.35, C_dn is about 0.6; it blends to 1.33 at M_n 0.5. A hull with
+  chines, raceway, tiles and flaps fixes separation and should not show it.
+- **Trial without the crisis** (subcritical Mach curve at all Reynolds numbers):
+  - Flight 15: m/(C_D S) flat at 415–474 kg/m² below 10 km, 146 m/s at 10 km and 99 m/s at
+    2 km, in line with the IFTs.
+  - Flight 14: `Flight14DescentHistoricalTests` drops the 1.2 km belly-flop speed to 77 m/s
+    against the broadcast's 100.8 m/s.
+  - Scaling C_dn by 0.5–0.6 to recover that point breaks the gate's altitude anchors
+    (residual −3.5 km).
+- **Open conflict.** The Flight 14 broadcast's altitude anchors and its 1.2 km speed together
+  want drag that falls only low down, which is what the crisis gives. The three IFTs want it
+  flat. Resolve the broadcast's speed frame and datum (listed as open in
+  `docs/physics/historical_recalibration.md`) before changing the crossflow law. Not
+  changed.
+
 ### 8. Catch pin station
 
 - **Data:** the V3 photogrammetry puts the two catch pins at z 39.0–39.9 m (12.2–13.1 m
