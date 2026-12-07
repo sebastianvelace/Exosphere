@@ -340,6 +340,26 @@ noted. The measurement history is in
     along a still-horizontal axis.
   - The data needed to fix it are the flown flip's attitude history (IFT or Flight 15 video,
     frame by frame) or the Raptor 3 minimum throttle. Neither is in hand.
+- **Flip on fewer Raptors (2026-12-06).**
+  - *Data.* SpaceX's IFT-4/5/6 timelines, as tabulated on Wikipedia, put the landing flip
+    3–5 s before the landing burn: IFT-4 +01:05:36 → +01:05:39, IFT-5 +01:05:15 →
+    +01:05:20, IFT-6 +01:04:56 → +01:05:01. Splashdown follows 17–23 s after the burn starts.
+    SN8 lit one Raptor, then two, while horizontal. Only secondary mirrors give the Raptor 3
+    throttle range (40–100 %).
+  - *Bench* (148 t game states, 15° gimbal, flip aimed at the vertical):
+
+    | Raptors in the flip | Flip | Throw | Speed rise during flip |
+    |---|---|---|---|
+    | 3 | 3.4–3.9 s | 61–67 m/s | about 20 m/s |
+    | 2 | 4.0–4.6 s | 47–60 m/s | 14–18 m/s |
+    | 1 | 5.4–6.1 s | 33–45 m/s | 14–16 m/s |
+
+    The IFT total speed rises only about 2 m/s.
+  - No combination of lead (300–600 m) and flip lead (4–5 s) from 4 km glide states caught:
+    every run was a missed approach or exhausted the headers after about 20 t.
+  - A one-engine flip halves the throw, but the flip is then longer than flown and the speed
+    still rises seven times more than in the data. The flip's attitude history is still
+    needed. The option was not kept.
 
 ### 8. Catch pin station
 
