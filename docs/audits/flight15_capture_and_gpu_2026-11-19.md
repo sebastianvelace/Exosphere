@@ -1569,6 +1569,27 @@ come down together.
   approach at all three rates, as on the bench's unrotated states. The approach has to come
   along the arms first.
 
+**Physical glide in the game chapter (step 6, 2026-12-06).**
+
+- *What changed.* In the single-burn chapter `EDLController` now flies
+  `TowerCatchPhysicalGlide` on the flaps, with the Flight 15 descent law
+  (`starship_flight15_descent_estimate.json`). Until now the catch "demonstration" wrote the
+  ship's orientation directly every frame, which zeroed its angular velocity. That
+  hand-written attitude is gone from this chapter; the legacy chapter
+  (`EXOSPHERE_SINGLE_BURN_CATCH=0`) keeps it and still catches at 60 Hz (peak 0.449 m).
+- *Ignition arming.* The burn's ignition rule compares the descent with the braking
+  profile, and the steep physical entry met it at 38 km and 704 m/s. The burn now arms only
+  below 4 km (`ignitionArmAltitudeM`), as the bench chain always did.
+- *Seed.* With the physical glide the bench seed (143.14 km upstream, 0.05 km south) reached
+  10 km 3.9 km from the tower, 3.28 km north. The across-track sensitivity is −1.04, so the
+  seed moved to 3.10 km north. The glide then reaches the ignition point within 1 m at
+  1.65 km. The 3.2 km difference between the game and bench entries is recorded, not yet
+  explained.
+- *In game, default chapter:* caught at 50, 60 and 120 Hz with `limitExceeded=False`. The
+  ship lights 380–383 m short at 1,545–1,579 m of clearance and 121–122 m/s. Engines step
+  3 → 2 (+7.3 s) → 1 (+26 s) → 0 at +38.2, +46.9 and +56.0 s, against 58–61 s with the
+  hand-written glide. Flight 15 went 3 → 2 (+10 s) → 1 (+17 s) → 0 (+18 s).
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is

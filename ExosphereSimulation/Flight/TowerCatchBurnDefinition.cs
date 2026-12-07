@@ -66,6 +66,13 @@ public sealed class TowerCatchBurnDefinition
     /// <summary>Along-nose acceleration per degree below 90° on the belly flop (m/s² per degree).</summary>
     [JsonPropertyName("glideLiftPerDegreeMps2")] public double GlideLiftPerDegreeMps2 { get; set; } = 0.175;
     /// <summary>Altitude at which the terminal glide guidance aims to reach the ignition point at rest (m).</summary>
+    /// <summary>
+    /// Altitude below which the single burn may light (0 = any). The ignition rule compares the
+    /// descent with the braking profile, which a steep hypersonic entry also meets: without
+    /// this arming the physical glide lit the burn at 38 km and 700 m/s. The flown burn lights
+    /// out of the subsonic belly flop.
+    /// </summary>
+    [JsonPropertyName("ignitionArmAltitudeM")] public double IgnitionArmAltitudeM { get; set; }
     [JsonPropertyName("glideAimAltitudeM")] public double GlideAimAltitudeM { get; set; } = 2000.0;
     /// <summary>Shortest time to go the terminal glide guidance uses (s).</summary>
     [JsonPropertyName("glideMinimumTimeToGoS")] public double GlideMinimumTimeToGoS { get; set; } = 6.0;

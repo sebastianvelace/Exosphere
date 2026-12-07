@@ -265,6 +265,7 @@ public partial class EDLController : Control
                 _catchBurn = null;
                 _catchBurnLoggedSteps = 0;
                 _glideGuidance.Reset();
+                _physicalGlide.Reset();
                 _glideStateSaved = false;
                 // Normal Earth Starbase returns use the same physical two-pin catch
                 // path as the deterministic reentry demo. The policy is deliberately
@@ -440,8 +441,10 @@ public partial class EDLController : Control
             var cradleUp = vessel.CatchTargetUpWorld.Normalized;
             double clearance = TowerCatchBurn.UprightPinClearanceM(vessel, universe.CurrentTime);
             double descent = -(vessel.Velocity - vessel.CatchTargetVelocityWorld).Dot(cradleUp);
-            if (_catchBurnDefinition!.ShouldIgnite(clearance, descent))
+            if ((_catchBurnDefinition!.IgnitionArmAltitudeM <= 0.0 || _alt <= _catchBurnDefinition.IgnitionArmAltitudeM)
+                && _catchBurnDefinition.ShouldIgnite(clearance, descent))
             {
+                vessel.BodyFlapAllocationAxisWeights = null;
                 _catchBurn = new TowerCatchBurn(vessel, body, _catchBurnDefinition,
                     shipEngines!.EngineStates.First().EngineModelId);
                 _phase = Edl.Catch;
@@ -601,6 +604,7 @@ public partial class EDLController : Control
         // heat-shield windward) to bleed velocity aerodynamically like real Starship.
         // Retro/Final: flip so the engines (local +Y thrust) point retrograde.
         Vector3d aimAxis;
+        Vector3d? physicalGlideCommand = null;
         Vector3d priorLiftReference = _aeroLiftReference;
         _aeroLiftReference = Vector3d.Zero;
         if (_phase is Edl.Entry or Edl.Peak or Edl.Aero)
@@ -616,6 +620,16 @@ public partial class EDLController : Control
                     Flight15Mission.SingleBurnCatchEnabled ? CatchBurnDefinition() : null);
                 _aeroLiftReference = steering.LiftReference;
                 aimAxis = steering.AimAxis;
+                // The single-burn chapter flies the physical terminal glide on the flaps, the
+                // law designed and gated on the Flight 15 bench, instead of a written attitude.
+                if (Flight15Mission.SingleBurnCatchEnabled && CatchBurnDefinition() is { } glideDefinition
+                    && CatchDescentDefinition() is { } glideDescent)
+                {
+                    vessel.PilotRateEnvelopeEnabled = false;
+                    vessel.FlapCommandOverride = null;
+                    physicalGlideCommand = _physicalGlide.Command(vessel, body, glideDescent, glideDefinition,
+                        steering.LiftReference, catchTargetPosition, delta);
+                }
                 if (_traceCatch && steering.Trace is { } glide && universe.CurrentTime >= _nextGlideTraceEpoch)
                 {
                     _nextGlideTraceEpoch = universe.CurrentTime + 2.0;
@@ -796,6 +810,7 @@ public partial class EDLController : Control
             _aeroAttitudeCommand = new Vector3d(_aeroAttitudeCommand.X, _aeroAttitudeCommand.Y,
                 System.Math.Clamp(CatchRollAlignmentGain * rollError - CatchRollDampingGain * rollRate, -1.0, 1.0));
         }
+        if (physicalGlideCommand is { } glideCommand) _aeroAttitudeCommand = glideCommand;
         vessel.PitchYawRoll = _aeroAttitudeCommand;
         _attitudeErrorDeg = AttitudeGuidance.ErrorAngleRadians(
             vessel.Orientation, desiredAttitude) * MathUtils.RAD_TO_DEG;
@@ -814,7 +829,7 @@ public partial class EDLController : Control
             _aeroWindwardFactor = 0.0;
         }
 
-        if (vessel.IsTowerCatchDemonstration && catchDemoAttitude)
+        if (vessel.IsTowerCatchDemonstration && catchDemoAttitude && physicalGlideCommand == null)
         {
             // This is deliberately scoped to the scripted HUD demonstration. It keeps the
             // presentation-only broadside/retro/catch attitude transitions from turning the
@@ -1046,6 +1061,28 @@ public partial class EDLController : Control
         mission?.EnterPhase(MissionPhase.LANDED);
         GD.Print($"[EDL] TOUCHDOWN settled on {body.Name}  vUp={_vUp:F1} m/s " +
             $"contacts={vessel.LastSurfaceContact?.ContactCount ?? 0}");
+    }
+
+    private readonly TowerCatchPhysicalGlide _physicalGlide = new();
+    private Flight14DescentDefinition? _catchDescentDefinition;
+    private bool _catchDescentDefinitionLoaded;
+
+    private Flight14DescentDefinition? CatchDescentDefinition()
+    {
+        if (_catchDescentDefinitionLoaded) return _catchDescentDefinition;
+        _catchDescentDefinitionLoaded = true;
+        try
+        {
+            var bridge = SimulationBridge.Instance;
+            if (bridge == null) return null;
+            _catchDescentDefinition = Flight15Mission.LoadDescentEstimate(GameDataPath.Resolve(bridge.DataDirectory));
+        }
+        catch (Exception e)
+        {
+            GD.PrintErr($"[EDL] Flight 15 descent law unavailable: {e.Message}");
+            _catchDescentDefinition = null;
+        }
+        return _catchDescentDefinition;
     }
 
     private TowerCatchBurnDefinition? CatchBurnDefinition()

@@ -37,8 +37,10 @@ Base tecnica cerrada en `main`:
   the Starbase area with stable attitude. The chapter now flies the single-burn catch
   by default (`EXOSPHERE_SINGLE_BURN_CATCH=0` restores the legacy powered descent). It catches
   at 50/60/120 Hz without exceeding pin limits, with three, two, then one Raptor and no relight,
-  but the burn lasts about 58 s against Flight 15's 18 s: it lights about 1.3 km short of the
-  cradle, and the last engine waits about 25 s for the fittings to face the arms. The powered handoff into the catch
+  and since 2026-12-06 it flies the physical terminal glide on the flaps (no written
+  attitude), armed below 4 km, from a recalibrated seed: the ship lights 380 m short and
+  catches in 38–56 s against Flight 15's 18 s. The flip throw (about 50 m/s against almost
+  none flown) and the single-engine roll wait remain. The powered handoff into the catch
   corridor, in-game continuous mission, and booster diversion remain open.
   The V3 forward flaps now follow measured photogrammetry (on the ogive, hinge leaning
   18.8°), and the descent trim limiter tests the angle-of-attack moment; the model
