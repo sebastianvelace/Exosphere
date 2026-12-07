@@ -360,6 +360,20 @@ noted. The measurement history is in
   - A one-engine flip halves the throw, but the flip is then longer than flown and the speed
     still rises seven times more than in the data. The flip's attitude history is still
     needed. The option was not kept.
+- **Frame-by-frame video (2026-12-07,
+  [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json)).**
+  - Flight 13 lights its Raptors in the belly flop and runs short, low-thrust plumes for about
+    5 s before full thrust. It reaches vertical about 10 s after first light and burns about
+    17 s.
+  - The model reaches its 40 % floor 0.17 s after ignition (`engine_startup_seconds` 0.42,
+    `calibrated`).
+  - Bench at 148 t with a 5 s ignition ramp (15° gimbal, flip aimed at the vertical): the
+    speed rise through the flip falls from about 20 to 12–14 m/s and the throw from 61–65 to
+    48–59 m/s, but the flip stretches to 5.8 s and no run catches (missed approach, or the
+    headers run out).
+  - The ramp moves the model toward the data but is not enough on its own. The video does
+    not give the true pitch angle, because the camera looks steeply up. A side view with the
+    horizon in frame through the whole flip is still needed. Not adopted.
 
 ### 8. Catch pin station
 

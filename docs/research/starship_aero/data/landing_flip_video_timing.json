@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "subject": "Starship ship landing flip and burn timing measured frame by frame on public videos",
+  "accessed_date": "2026-12-07",
+  "confidence": "secondary (frame timing on public re-uploads of SpaceX footage; attitude angles are apparent, not corrected for camera geometry)",
+  "method": "Frames extracted with ffmpeg at 1 and 4 frames per second; times are seconds from the start of each clip. Ignition is the first visible light at the engine skirt; full thrust is the first frame with a long plume; vertical is the first frame with the axis within a few degrees of the image vertical near level horizon. Apparent angles early in each clip are distorted by the camera looking steeply up and are not used.",
+  "clips": [
+    {
+      "id": "flight13_drone",
+      "url": "https://www.youtube.com/watch?v=Dn_fAdp-yPw",
+      "title": "DRONE VIEW! SpaceX Shares Drone Footage of Starship landing during Flight 13 (Launch Heaven re-upload of SpaceX footage)",
+      "frame_rate": 24,
+      "events_clip_s": {
+        "ignition_first_light": 2.5,
+        "short_plumes_low_thrust": [2.75, 7.5],
+        "long_plumes_full_thrust": 7.75,
+        "axis_vertical": 12.6,
+        "plume_end": 19.5
+      },
+      "notes": "Continuous single shot from a drone with a levelled gimbal; the horizon enters the frame from about 10.75 s. Between 6.0 and 9.75 s the apparent attitude changes with the viewing geometry as the ship passes the drone; the apparent pitch-up from about 25 degrees to vertical runs from 10.0 to 12.6 s."
+    },
+    {
+      "id": "flight6_buoy",
+      "url": "https://www.youtube.com/watch?v=_pfKx4NUc-E",
+      "title": "BUOY CAM! SpaceX Starship Flight 6 Landing (The Launch Pad re-upload of SpaceX footage)",
+      "frame_rate": 29.97,
+      "events_clip_s": {
+        "ignition_first_light": 2.0,
+        "axis_vertical": 13.5,
+        "water_contact": 19.0
+      },
+      "notes": "Fish-eye buoy camera looking up; the apparent attitude before about 9 s is dominated by perspective. Ignition to water contact is about 17 s, consistent with the IFT-6 telemetry (14.5 s from the first sharp deceleration to below 30 km/h)."
+    }
+  ],
+  "related_primary": {
+    "spacex_timelines_via_wikipedia": {
+      "IFT-4": {"landing_flip": "+01:05:36", "landing_burn": "+01:05:39", "splashdown": "+01:05:56"},
+      "IFT-5": {"landing_flip": "+01:05:15", "landing_burn": "+01:05:20", "splashdown": "+01:05:40"},
+      "IFT-6": {"landing_flip": "+01:04:56", "landing_burn": "+01:05:01", "splashdown": "+01:05:24"}
+    }
+  },
+  "result": "The engines light while the ship is still in the belly flop and run at visibly low thrust for about 5 s (short plumes) before the long full-thrust plumes appear; SpaceX's timelines put the landing flip 3-5 s before the landing burn. The axis reaches vertical about 10 s after first light and the burn lasts about 17 s in total."
+}

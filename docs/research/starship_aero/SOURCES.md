@@ -265,6 +265,29 @@ Other telemetry sources checked:
   Raptor 2 sea-level thrust is 11 % below the published 230 tf.
 - **Data:** [data/raptor3_reference.json](data/raptor3_reference.json).
 
+### Landing flip timing on public video (frame by frame, 2026-12-07)
+
+- **Where:**
+  - Flight 13 drone footage: <https://www.youtube.com/watch?v=Dn_fAdp-yPw>, a re-upload of
+    SpaceX footage; a continuous shot at 24 fps.
+  - Flight 6 buoy camera: <https://www.youtube.com/watch?v=_pfKx4NUc-E>, also a re-upload; 30
+    fps, fish-eye.
+- **Confidence:** `secondary`. Times are reliable to about ±0.25 s. Apparent attitude is not
+  corrected for camera geometry, which dominates while the camera looks steeply up.
+- **Supports** (Flight 13, seconds from the start of the clip):
+  - first light at the engine skirt at 2.5 s, while still in the belly flop;
+  - short plumes, low thrust, from 2.75 to 7.5 s;
+  - long full-thrust plumes from 7.75 s;
+  - axis vertical at about 12.6 s;
+  - plume end at about 19.5 s, about 17 s of burn in all.
+
+  Flight 6: first light 2.0 s, vertical 13.5 s, water contact 19 s. Together with the SpaceX
+  timelines (landing flip 3–5 s before the landing burn), the engines light into a low-thrust
+  phase of about 5 s before full thrust.
+- **Does not support:** the true pitch angle against time, because of perspective.
+- **Use:** the landing-relight thrust history and the flip timing of the catch burn.
+- **Data:** [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json).
+
 ### Super Heavy descent (same OCR extracts)
 
 - **Where:** `data/ift_terminal_descent/ift*_full_flight_1hz.csv`, booster columns;
