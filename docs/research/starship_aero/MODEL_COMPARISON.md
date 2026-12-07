@@ -306,6 +306,23 @@ noted. The measurement history is in
     (`engines-unavailable`).
   - Adopting the realistic mass therefore needs the catch burn redesigned for it (engine
     count and throttle profile, and the throw). It is not adopted.
+- **Game trials toward that redesign at 148 t (same day, not adopted).**
+  - *Lead.* The flip carries the ship about 290 m toward the cradle and leaves 72 m/s
+    sideways. Braking that takes about 320 m at a 30° tilt on two engines, so the lead must
+    be about 600 m, not 380.
+  - *Engines.* The two-engine clearance hold (tuned at 215 t) stops the ship 280 m up,
+    because two Raptors at their floor give T/W ≈ 1.6. Without it one Raptor, spanning
+    0.77–1.93 g, flies a continuous plateau of 15–10 m/s, the shape of the IFT plateau.
+  - *Profile.* The IFT descent shape is a hard brake to about 15 m/s, a plateau of about
+    100 m and a short flare. A terminal segment of 110 m at 0.9 m/s² reproduces it. The
+    ship then reaches 3.5 m of miss at 59 m of clearance.
+  - *Propellant.* Every one of these runs ends `engines-unavailable` after about 20 t of
+    header propellant, 32–35 s into the burn. At realistic mass the header budget itself
+    requires a burn near Flight 15's 18 s.
+  - *Ignition.* Lighting lower (flip lead 2.5 s) left the side channel unable to stop the
+    throw, and the ship tumbled sideways.
+  - The burn needs a bench redesign at 148 t: ignition states captured from the game, then
+    the engine sequence, the profile and the throw identified together.
 
 ### 8. Catch pin station
 
