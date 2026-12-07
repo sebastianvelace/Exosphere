@@ -1590,6 +1590,29 @@ come down together.
   3 → 2 (+7.3 s) → 1 (+26 s) → 0 at +38.2, +46.9 and +56.0 s, against 58–61 s with the
   hand-written glide. Flight 15 went 3 → 2 (+10 s) → 1 (+17 s) → 0 (+18 s).
 
+**Flip throw: start-up time ruled out; the belly-flop speed profile does not match the IFTs
+(2026-12-06).**
+
+- *Start-up time.* On the game's ignition replay (`ignition_60hz`), a Raptor start-up time of
+  0.42, 1, 2 or 3 s changes neither the throw nor the speed: the flip ends at 85–88 m/s
+  sideways and the speed rises 14–16 m/s in 4 s. The rise is almost all horizontal (34 → 89
+  m/s), while the vertical speed hardly changes. The 0.42 s is a `calibrated` value, and no
+  Raptor start-up ramp is published.
+- *Flip length.* On the 6° data gimbal the flip takes 6.6 s; on 15° the bench gives 4.2–4.6 s.
+- *Belly-flop speed against the data:*
+
+  | Altitude | Model, 215 t | Model, 150 t | IFT / Flight 14 |
+  |---|---|---|---|
+  | 10 km | 149 m/s | 136 m/s | about 162 m/s |
+  | 5 km | — | 123 m/s | about 134 m/s |
+  | about 1.5 km | 121 m/s | — | about 100 m/s (101 m/s at 1.2 km) |
+
+- *No single mass fits.* The model falls slower than the IFTs high up and faster low down.
+  The IFT m/(C_D S) of 520–614 kg/m² would point to about 155 t at 1.5 km (the model's is
+  about 780 kg/m²), but 150 t then undershoots at 5 and 10 km and lands the ship 7 km from
+  the tower. The drag shape with altitude and angle of attack has to be calibrated against
+  the IFT corridor first (plan item B7). The mass stays at 215 t.
+
 A flaps-first flip (engines cold until the axis rises) was tried and removed. The measured
 flaps trim only to about 80° from the vertical, so the flaps alone turn the ship just 13°.
 Chen et al. 2025 flip a 120–135 t ship in at most 2.4 s, while the model's catch ship is
