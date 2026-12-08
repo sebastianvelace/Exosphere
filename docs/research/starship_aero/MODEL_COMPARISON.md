@@ -518,6 +518,36 @@ noted. The measurement history is in
     - re-check the flap trims against Li 2022 at that centre of mass;
     - re-run the Flight 12/14 gates;
     - then re-tune the 148 t catch.
+- **Correction: the papers' mass properties are assumptions, not data (2026-12-08).**
+  - *Inertia.* None of the three papers measures the ship. Chen et al. 2023's own uniform
+    cylinder, (1/12)·m·(6r² + l²), evaluated at the model's 142 t and ship length, gives
+    3.6 × 10⁷ kg·m²; the model without the ring has 3.77 × 10⁷. The 2–3 × 10⁷ in the papers
+    comes from their lighter, shorter assumed ships, so it is no evidence that the model's
+    inertia is wrong.
+  - *Centre of mass.* Putting the dry centre at 0.58 L breaks the hypersonic entry: the
+    trimmed angle of attack moves to 114–125° against the flown and modelled ~70°. Trim at
+    2 km and 115 m/s with the ring removed (flap deflection 0 folded, 90 broadside):
+
+    | Flaps (fwd / aft) | CG 0.533 L (model) | CG 0.58 L | Li 2022 aero at CG 0.58 L |
+    |---|---|---|---|
+    | 90 / 90 | 77° | 92° | 89° |
+    | 10 / 90 | 60° | 77° | 65° |
+    | 90 / 10 | 106° | 116° | 120° |
+
+    The CG and inertia changes were therefore not adopted.
+  - *The hot-stage ring.* Moving it to the booster (with the booster re-rooted below the
+    separation part) is correct for V3, but it makes the landing ship 6 t lighter. That pushes
+    the three-engine floor deceleration further above the flown peak (model about 15 m/s²
+    against 10.6–13.9 m/s² on all overlays): the ship over-brakes vertically after the flip,
+    crawls down on one engine and, in the moving-world Flight 14 exploration chain, runs its
+    20 t of headers dry 3.5 m above the water. More header propellant (24 t) only funds a
+    hover at 520 m. The move needs the ship mass budget re-estimated with it and is held back.
+  - *Roll in the belly flop.* The same lighter ship exposed a roll limit cycle in the Flight 14
+    subsonic descent (0.7 rad/s bursts at 8.6 and 3.3 km): the torque-space flap allocation
+    gives up roll first when the flaps sit near their stops, because roll inertia is about
+    25 times smaller than pitch. The descent now solves the flaps in angular acceleration
+    (inverse-inertia weights, as the catch glide and burn already do). The roll stays below
+    0.05 rad/s and the flaps stay symmetric (about 45° each) through the subsonic descent.
 
 ### 8. Catch pin station
 

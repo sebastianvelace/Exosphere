@@ -93,12 +93,28 @@ public sealed class Flight14DescentController : IPhysicsStepController
             { Block("descent-end-state-envelope"); return; }
             EndWitness = Witness(universe);
             _ship.PitchYawRoll = Vector3d.Zero;
+            _ship.BodyFlapAllocationAxisWeights = null;
             Phase = Flight14DescentPhase.DescentReached;
             return;
         }
 
+        // Below the hypersonic regime the belly-flop trim holds the flaps near their stops; a
+        // torque-space allocation then gives up roll first (its inertia is about 25 times
+        // smaller than pitch) and the roll limit-cycles. Solve the flaps in angular
+        // acceleration instead, as the catch glide and burn do.
+        _ship.BodyFlapAllocationAxisWeights = Phase == Flight14DescentPhase.AerodynamicDescent
+            ? AngularAccelerationAllocationWeights(_ship) : null;
         _ship.PitchYawRoll = ComputeGuidanceCommand(_ship, _body, _definition, state,
             controlIntervalSeconds, ref _reference, ref _priorLift);
+    }
+
+    /// <summary>Flap allocation weights that solve in angular acceleration (inverse inertia, pitch = 1).</summary>
+    private static Vector3d? AngularAccelerationAllocationWeights(Vessel ship)
+    {
+        var inertia = ship.GetMassProperties().InertiaBody;
+        return inertia.M11 > 0.0 && inertia.M22 > 0.0 && inertia.M33 > 0.0
+            ? new Vector3d(1.0, inertia.M11 / inertia.M22, inertia.M11 / inertia.M33)
+            : null;
     }
 
     /// <summary>
@@ -275,6 +291,7 @@ public sealed class Flight14DescentController : IPhysicsStepController
     {
         _ship.Throttle = 0;
         _ship.PitchYawRoll = Vector3d.Zero;
+        _ship.BodyFlapAllocationAxisWeights = null;
         Phase = Flight14DescentPhase.Blocked;
         BlockReason = reason;
     }
