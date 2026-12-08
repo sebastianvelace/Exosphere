@@ -21,17 +21,18 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double MaximumTiltAfterVerticalDeg, string Steps, double IgnitionMissM = double.NaN, double IgnitionGlideMps = double.NaN, double MainstageS = double.NaN,
         double MaximumThrowMps = double.NaN, double HoldSpeedRiseMps = double.NaN, double HoldTiltChangeDeg = double.NaN);
 
-    /// <summary>The catch chapter's entry seed, as in <see cref="TowerCatchPhysicalGlideTests"/>.</summary>
-    private const double ChapterUpstreamM = 143_140.0;
-    private const double ChapterNorthM = -50.0;
-
+    /// <summary>
+    /// Flies a fixture capture, or with <c>chapter[:northShiftM]</c> the game's 70 km chapter entry
+    /// (<see cref="Flight15CatchBench.FromGameEntry"/>), optionally shifted north for sweeps.
+    /// </summary>
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
         Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null)
     {
         var definition = TowerCatchBurnTests.Bench.Definition();
         edit?.Invoke(definition);
-        var bench = capture == "chapter"
-            ? Flight15CatchBench.FromChapterEntry(ChapterUpstreamM, ChapterNorthM, definition)
+        var bench = capture.StartsWith("chapter", StringComparison.Ordinal)
+            ? Flight15CatchBench.FromGameEntry(definition, northShiftM: capture.Contains(':')
+                ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0)
             : Flight15CatchBench.Restore(capture, definition);
         bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
         var ship = bench.Ship;
@@ -76,11 +77,11 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 var axisH = axis - up * axis.Dot(up);
                 double lean = axisH.MagnitudeSquared > 1e-9 && horizontal.MagnitudeSquared > 1e-6
                     ? axisH.Normalized.Dot(horizontal.Normalized) : 0.0;
-                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0}");
+                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} roll={TowerCatchBurn.PinRollErrorRad(ship.Orientation, up, ship.CatchTargetRails.ArmAxisWorld) * MathUtils.RAD_TO_DEG:F0} offArms={(offset.MagnitudeSquared > 1 ? System.Math.Acos(System.Math.Abs(offset.Normalized.Dot(ship.CatchTargetRails.ArmAxisWorld.Normalized))) * MathUtils.RAD_TO_DEG : 0):F0} n={b.Burn.EngineSteps.LastOrDefault().EngineCount} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0}");
             }
         };
         if (capture.StartsWith("ignition", StringComparison.Ordinal)) bench.IgniteNow();
-        bench.Run(capture == "chapter" ? 400.0 : 90.0, 1.0 / hz);
+        bench.Run(capture.StartsWith("chapter", StringComparison.Ordinal) ? 400.0 : 90.0, 1.0 / hz);
         var burn = bench.Burn;
         if (burn == null)
             return new FlownBurn(false, "no-ignition", double.NaN, double.NaN, double.NaN, double.NaN,

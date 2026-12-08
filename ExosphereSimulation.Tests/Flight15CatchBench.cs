@@ -136,6 +136,18 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         return bench;
     }
 
+    /// <summary>
+    /// The game's chapter entry: the seed <c>SimulationBridge</c> reads from
+    /// <c>starship_flight15_entry_estimate.json</c>, shifted by the given offsets for sweeps.
+    /// </summary>
+    public static Flight15CatchBench FromGameEntry(TowerCatchBurnDefinition? definition = null,
+        double upstreamShiftM = 0.0, double northShiftM = 0.0, Action<PartCatalog>? catalogEdit = null)
+    {
+        var approach = Flight15Mission.LoadEntryApproach(DataDirectory());
+        return FromChapterEntry(approach.UpstreamDistanceM + upstreamShiftM, approach.NorthOffsetM + northShiftM,
+            definition, catalogEdit);
+    }
+
     /// <summary>Starts the burn now, as when the state was saved at ignition.</summary>
     public void IgniteNow() => Ignite(Universe.CurrentTime);
 
@@ -193,7 +205,10 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         Ship.Throttle = 0.0;
         var steering = _glide.Steer(Ship, _earth, time, Ship.GetCatchTargetPositionAt(time), up, velDir, surfVel,
             altitude, verticalSpeed, _earth.GetSurfaceGravity(), gForce, _liftReference, Definition);
-        _liftReference = steering.LiftReference;
+        // As the EDL director: above 1 km/s the next step's bank side comes from the lift
+        // limited to the entry corridor, not from the raw guidance lift.
+        _liftReference = TowerCatchGlideGuidance.LimitEntryLift(Ship, _earth, steering.LiftReference,
+            _liftReference, up, velDir, surfVel, altitude, verticalSpeed);
         var desired = _attitude.Update(Ship.Orientation, steering.AimAxis, velDir, interval);
         if (PhysicalDescent != null)
         {

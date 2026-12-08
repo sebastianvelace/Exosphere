@@ -218,6 +218,8 @@ public sealed class TowerCatchPhysicalGlide
         if (terminalAttitude) return TerminalAttitudeCommand(ship, body, descent, catchDefinition, flow, wantedHeading, angle,
             controlIntervalSeconds);
         ship.BodyFlapAllocationAxisWeights = null;
+        target = ReverseThroughCradleSide(_reference, target, body.GetGeodeticUp(ship.Position), flow, liftReference,
+            angle, cradlePosition - ship.Position);
         _reference = AttitudeGuidance.SlewQuaternion(_reference, target, controlIntervalSeconds,
             speed <= catchDefinition.GlideTerminalHeadingSpeedMps
                 ? System.Math.Max(descent.ReferenceSlewRateRadPerSecond, catchDefinition.GlideReferenceSlewRateRadPerSecond)
@@ -232,6 +234,34 @@ public sealed class TowerCatchPhysicalGlide
         if (lead > leadLimit) _reference = ship.Orientation.Slerp(_reference, leadLimit / lead).Normalize();
         return Flight14AerodynamicAttitude.ComputeCommand(ship, body, _reference,
             descent.TrimOnsetDynamicPressurePa, descent.TrimFullDynamicPressurePa);
+    }
+
+    /// <summary>
+    /// A lift reversal (the chapter enters lift down and the guidance asks for lift up) is a
+    /// half turn about the flow, whose shortest path is ambiguous: rounding chose the side the
+    /// ship banked through, and at low dynamic pressure the turn takes over a minute, so its
+    /// sideways lift opened about 1.6 km of crossrange to one side or the other (the game and
+    /// the bench, from the same entry, went opposite ways). Entry guidance reverses through
+    /// the target's side: while the reference lift is more than 90° from the request, aim at
+    /// the lift banked 90° toward the cradle, which the reference then reaches by a definite
+    /// path. Returns <paramref name="target"/> unchanged otherwise. <paramref name="toCradle"/> is
+    /// the cradle relative to the ship.
+    /// </summary>
+    public static Quaterniond ReverseThroughCradleSide(Quaterniond reference, Quaterniond target, Vector3d up,
+        Vector3d flow, Vector3d liftReference, double angleOfAttackDegrees, Vector3d toCradle)
+    {
+        var referenceLift = reference.Rotate(Vector3d.Up);
+        referenceLift -= flow * referenceLift.Dot(flow);
+        if (referenceLift.MagnitudeSquared < 1e-12 || referenceLift.Dot(liftReference) >= 0.0) return target;
+        var side = up.Cross(flow);
+        side -= flow * side.Dot(flow);
+        if (side.MagnitudeSquared < 1e-12) return target;
+        side = side.Normalized;
+        double towardCradle = toCradle.Dot(side);
+        double sign = System.Math.Abs(towardCradle) > 1e-3 ? System.Math.Sign(towardCradle)
+            : referenceLift.Dot(side) >= 0.0 ? 1.0 : -1.0;
+        var axis = AerodynamicsModel.ComputeEntryAxisForLift(flow, side * sign, angleOfAttackDegrees);
+        return AerodynamicsModel.ComputeBellyFirstOrientation(axis, flow);
     }
 
     /// <summary>

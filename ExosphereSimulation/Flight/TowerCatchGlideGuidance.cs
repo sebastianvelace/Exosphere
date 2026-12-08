@@ -46,6 +46,45 @@ public sealed class TowerCatchGlideGuidance
     // must not move the ignition point to the far side.
     private double _armSide;
 
+    /// <summary>Speed above which <see cref="LimitEntryLift"/> banks excess lift sideways.</summary>
+    public const double EntryLiftLimitSpeedMps = 1_000.0;
+
+    /// <summary>
+    /// The entry-corridor limit the EDL director applies to the lift reference above
+    /// <see cref="EntryLiftLimitSpeedMps"/>: excess lift is banked sideways before a lifting
+    /// entry turns into a skip, then blended toward lift-up with the aerodynamic authority.
+    /// The result is the lift reference the director carries into the next step's
+    /// <see cref="Steer"/> (its bank side), so every flyer of this law must carry it the same way.
+    /// </summary>
+    public static Vector3d LimitEntryLift(Vessel vessel, CelestialBody body, Vector3d liftReference,
+        Vector3d priorLiftReference, Vector3d up, Vector3d velDir, Vector3d surfVel, double altitude,
+        double verticalSpeed)
+    {
+        double speed = surfVel.Magnitude;
+        if (speed < EntryLiftLimitSpeedMps || liftReference.MagnitudeSquared <= 1e-12) return liftReference;
+        Vector3d liftUp = up - velDir * up.Dot(velDir);
+        Vector3d axis = vessel.Orientation.Rotate(Vector3d.Up).Normalized;
+        double density = body.AtmosphericDensityAt(vessel.Position, altitude);
+        Vector3d drag = AerodynamicsModel.ComputeReentryDrag(density, surfVel,
+            axis, vessel.VehicleLength, vessel.MaximumDiameter,
+            body.AtmosphericTemperatureAt(vessel.Position, altitude), vessel.Parts.AxialDragCoefficient,
+            body.Atmosphere.SoundSpeedConstant);
+        Vector3d lift = AerodynamicsModel.ComputeLift(density, surfVel,
+            axis, vessel.VehicleLength, vessel.MaximumDiameter);
+        double mass = vessel.TotalMass;
+        Vector3d inertial = vessel.Velocity - body.Velocity;
+        Vector3d tangential = inertial - up * inertial.Dot(up);
+        double radius = (vessel.Position - body.Position).Magnitude;
+        double ballistic = -body.GM / (radius * radius)
+            + tangential.MagnitudeSquared / radius + drag.Dot(up) / mass;
+        Vector3d bankSide = EntryCorridorGuidance.ComputeBankSide(velDir, up, priorLiftReference);
+        var limited = EntryCorridorGuidance.LimitLiftForDescent(
+            liftReference, liftUp, bankSide, verticalSpeed, speed, ballistic,
+            lift.Magnitude / mass * liftUp.Magnitude);
+        return EntryCorridorGuidance.BlendForAerodynamicAuthority(
+            limited, liftUp, vessel.GetDynamicPressure(body));
+    }
+
     /// <param name="singleBurnDefinition">Single-burn catch estimate, or null for the powered-descent catch.</param>
     public TowerCatchGlideSteering Steer(Vessel vessel, CelestialBody body, double time, Vector3d catchTargetPosition,
         Vector3d up, Vector3d velDir, Vector3d surfVel, double altitude, double verticalSpeed, double gravity,

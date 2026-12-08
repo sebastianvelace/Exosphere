@@ -630,6 +630,18 @@ public partial class EDLController : Control
                     physicalGlideCommand = _physicalGlide.Command(vessel, body, glideDescent, glideDefinition,
                         steering.LiftReference, catchTargetPosition, delta);
                 }
+                if (_traceCatch && steering.Trace == null && universe.CurrentTime >= _nextGlideTraceEpoch)
+                {
+                    _nextGlideTraceEpoch = universe.CurrentTime + 2.0;
+                    var stateUp = vessel.CatchTargetUpWorld.Normalized;
+                    var relative = vessel.Velocity - vessel.CatchTargetVelocityWorld;
+                    var horizontal = relative - stateUp * relative.Dot(stateUp);
+                    var toTower = catchTargetPosition - vessel.Position;
+                    toTower -= stateUp * toTower.Dot(stateUp);
+                    GD.Print($"GLIDE_STATE alt={_alt:F0} toTower={toTower.Magnitude:F0} vh={horizontal.Magnitude:F1} "
+                        + $"toward={(toTower.Magnitude > 1.0 ? horizontal.Dot(toTower.Normalized) : 0.0):F1} vDown={-relative.Dot(stateUp):F1} "
+                        + $"pyr={vessel.PitchYawRoll.X:F2},{vessel.PitchYawRoll.Y:F2},{vessel.PitchYawRoll.Z:F2} w={vessel.AngularVelocity.Magnitude:F2}");
+                }
                 if (_traceCatch && steering.Trace is { } glide && universe.CurrentTime >= _nextGlideTraceEpoch)
                 {
                     _nextGlideTraceEpoch = universe.CurrentTime + 2.0;
@@ -650,29 +662,10 @@ public partial class EDLController : Control
             // Bank excess lift sideways before a lifting entry turns into a skip.
             // Gravity and atmospheric forces still integrate normally; only the
             // attainable attitude reference is changed, at its existing slew limit.
-            if (speed >= 1_000.0 && _aeroLiftReference.MagnitudeSquared > 1e-12)
+            if (speed >= TowerCatchGlideGuidance.EntryLiftLimitSpeedMps && _aeroLiftReference.MagnitudeSquared > 1e-12)
             {
-                Vector3d liftUp = up - velDir * up.Dot(velDir);
-                Vector3d axis = vessel.Orientation.Rotate(Vector3d.Up).Normalized;
-                double density = body.AtmosphericDensityAt(vessel.Position, _alt);
-                Vector3d drag = AerodynamicsModel.ComputeReentryDrag(density, surfVel,
-                    axis, vessel.VehicleLength, vessel.MaximumDiameter,
-                    body.AtmosphericTemperatureAt(vessel.Position, _alt), vessel.Parts.AxialDragCoefficient,
-                    body.Atmosphere.SoundSpeedConstant);
-                Vector3d lift = AerodynamicsModel.ComputeLift(density, surfVel,
-                    axis, vessel.VehicleLength, vessel.MaximumDiameter);
-                Vector3d inertial = vessel.Velocity - body.Velocity;
-                Vector3d tangential = inertial - up * inertial.Dot(up);
-                double radius = (vessel.Position - body.Position).Magnitude;
-                double ballistic = -body.GM / (radius * radius)
-                    + tangential.MagnitudeSquared / radius + drag.Dot(up) / mass;
-                Vector3d bankSide = EntryCorridorGuidance.ComputeBankSide(
-                    velDir, up, priorLiftReference);
-                var limited = EntryCorridorGuidance.LimitLiftForDescent(
-                    _aeroLiftReference, liftUp, bankSide, _vUp, speed, ballistic,
-                    lift.Magnitude / mass * liftUp.Magnitude);
-                _aeroLiftReference = EntryCorridorGuidance.BlendForAerodynamicAuthority(
-                    limited, liftUp, vessel.GetDynamicPressure(body));
+                _aeroLiftReference = TowerCatchGlideGuidance.LimitEntryLift(vessel, body, _aeroLiftReference,
+                    priorLiftReference, up, velDir, surfVel, _alt, _vUp);
                 aimAxis = AerodynamicsModel.ComputeEntryAxisForLift(velDir, _aeroLiftReference);
             }
         }

@@ -575,6 +575,44 @@ noted. The measurement history is in
   - *Next.* Find why the game and bench entries differ by 3.2 km. Then close the cross-track
     onto the arm line in the high-speed glide (above 10 km, where lift still has authority),
     and re-seed the chapter for an approach from the west along the arms.
+- **The 3.2 km game/bench entry offset was a lift reversal of arbitrary sense (2026-12-08).**
+  - *Finding.* The chapter enters lift down and the guidance asks for lift up from the first
+    step: a 180° bank about the flow, whose shortest path is ambiguous. At 200–4,000 Pa the
+    flaps take over a minute to roll the ship (the reference sits on its 6° lead limit the whole
+    time), and the side it rolls through is set by rounding. From the same 70 km entry the game
+    rolled toward the cradle (axis −0.23 across track at 40 km) and the bench away from it
+    (+0.23); the sideways lift of the slow roll opened about ±1.6 km of crossrange. Flown from
+    the game's own 40 km state the bench ignites 371 m from the cradle, against 380 m in game.
+    The bench's other reimplementation (the entry-corridor lift limit the director carries above
+    1 km/s) was checked and made no difference; it is now one shared method,
+    `TowerCatchGlideGuidance.LimitEntryLift`.
+  - *Change.* The physical glide reverses through the cradle's side
+    (`TowerCatchPhysicalGlide.ReverseThroughCradleSide`): while its reference lift is more than
+    90° from the request it aims at the lift banked 90° toward the cradle. The game and bench
+    now agree from the game's seed (143.14 km upstream, 3.10 km north): ignition 378–385 m
+    out at 50/60/120 Hz in both, and the bench reads that seed (`FromGameEntry`) instead of its
+    own −50 m. In game the catch now comes at +35.2 / 36.1 / 33.9 s (was 40.6 / 49.1 / 60.6),
+    `limitExceeded=False`.
+  - *Cross-track above 10 km has no handle.* Between 25 and 10 km the belly flop flies
+    76–85° angle of attack, where the hull makes almost no lift: banking harder on the
+    crossrange (a 300 m authority instead of 1.5 km) moved the 12.5 km arrival by under a
+    metre, radial or along-arms. The crossrange is closed by the terminal glide's drift, below
+    160 m/s. The radial ignition point lies on the ship–cradle line, so it has no crossrange.
+  - *Remaining time.* On the bench from the game's seed the approach is already within 1–4°
+    of the arm axis and the roll error stays under 3° through the braking. The time goes to
+    (a) a high, gentle braking: `brakingDecelerationMps2` 7 lights at 1.55 km and 122 m/s,
+    where 10–10.5 lights at 1.2–1.24 km with a 13–14 m/s² peak and 3→2 at 9.5–10.3 s, inside
+    the flown 10.6–13.9 m/s² and 10–12 s, and (b) the last metres: on one Raptor at the
+    cradle the roll error jumps from 0 to about 28° as the pins reach the arms 2–4 m off, and
+    the ship climbs back to the 3 m hold and rolls back at about 2°/s, 15–25 s in all. Not
+    adopted yet: the braking change alone leaves the burn at 27–48 s until the contact roll is
+    understood.
+  - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
+    (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
+    minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
+    upstream: under 10 m). The test case is skipped with that reason. The dispersion test now
+    disperses about a fixed state 300 m short of the cradle at rest, not about wherever the
+    seed arrives.
 
 ### 8. Catch pin station
 
