@@ -644,6 +644,12 @@ noted. The measurement history is in
     remaining gap goes back to the flip throw (about 60 m/s; on the flown flips the speed does
     not rise) and to the mass properties that set it. A step-response identification would
     need a command-injection hook in `TowerCatchBurn`.
+  - *Retrograde lean after the flip (same day).* On the bench chapter (10.5 m/s² braking,
+    50/60/120 Hz), aiming the flip at the retrograde (`flipAimsRetrograde`) brakes the throw,
+    but the 380–560 m leads stop short in a missed approach. The 250–330 m leads catch in
+    22.9–53.6 s. Adding retrograde predictor steering (`retrogradeSteeringMaximumDegrees`
+    20–30) gives 27.8–74 s. Every run still steps to one engine near 19 s and crawls over the
+    cradle on it. Not adopted.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
