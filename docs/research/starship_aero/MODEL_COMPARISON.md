@@ -616,6 +616,21 @@ noted. The measurement history is in
     out-thrust the ~180 t ship, so the current terminal phase must hover on one; Flight 15 ran
     one engine for 1.35 s in a continuous descent. Matching it needs a terminal phase that
     nulls the lateral throw on two engines while still descending, without the 3 m hold.
+  - *Side-channel trials (2026-12-08, bench chapter, 50/60/120 Hz).* The overshoot is not a
+    planning error: the side plan's horizon is already shorter than the no-overshoot bound
+    3d/v, so capping it there changes nothing. The planner under-delivers: on three engines it
+    commands about 7 m/s² and the ship brakes at about 5 m/s². Re-identifying the plant is the
+    next step, because `lateralPlantByEngines` was fitted on the 215 t bench and the catch ship
+    weighs about 180 t. Lowering the gain K by hand (0.6 and 0.8) makes the burn 31–59 s. A
+    feedback stopping law (v²/2d toward the cradle, with cross-track damping) reaches the
+    cradle at about 14 s, as flown, at 60 Hz (25.2–25.9 s). At 50 and 120 Hz it gives 33–67 s:
+    the tilt still brakes after arrival and throws the ship back at up to 12 m/s. Adding a
+    lead, or a flown speed schedule below the gate (gain 0.5–1/s, above the ~0.3 rad/s that the
+    reversal zero allows), diverges. A shorter minimum horizon (2.5–4 T_z) diverges on one
+    engine. Holding three engines while the throw exceeds 25 m/s moves 3→2 from 7.2 s to
+    10.3–10.5 s, close to the flown 11 s. It is not adopted: at 120 Hz the burn grows from
+    29.6 s to 36.5 s. None of these beats the shipped profile, which runs 29.4–29.7 s at all
+    three rates on the bench.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m

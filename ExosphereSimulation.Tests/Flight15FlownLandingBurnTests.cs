@@ -40,7 +40,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double ignitionSpeed = double.NaN, speedRise = 0.0, peak = 0.0;
         double pitchUp = double.NaN, vertical = double.NaN, verticalClearance = double.NaN, tiltAfter = 0.0;
         double ignitionTilt = double.NaN, lastSpeed = double.NaN, lastTime = double.NaN, maximumThrow = 0.0;
-        double holdRise = 0.0, holdTilt = 0.0;
+        double holdRise = 0.0, holdTilt = 0.0, lastTrace = double.NegativeInfinity;
         bench.OnControlStep = b =>
         {
             if (b.Burn == null) return;
@@ -68,8 +68,9 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             if (!double.IsNaN(lastSpeed) && t > 0.5 && b.Universe.CurrentTime > lastTime)
                 peak = System.Math.Max(peak, (lastSpeed - speed) / (b.Universe.CurrentTime - lastTime));
             lastSpeed = speed; lastTime = b.Universe.CurrentTime;
-            if (trace != null && (int)(t * 4.0) != (int)((t - 1.0 / hz) * 4.0))
+            if (trace != null && t - lastTrace >= 0.25)
             {
+                lastTrace = t;
                 var horizontal = relative - up * relative.Dot(up);
                 var offset = ship.Position - ship.GetCatchTargetPositionAt(b.Universe.CurrentTime);
                 offset -= up * offset.Dot(up);
@@ -77,7 +78,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 var axisH = axis - up * axis.Dot(up);
                 double lean = axisH.MagnitudeSquared > 1e-9 && horizontal.MagnitudeSquared > 1e-6
                     ? axisH.Normalized.Dot(horizontal.Normalized) : 0.0;
-                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} roll={TowerCatchBurn.PinRollErrorRad(ship.Orientation, up, ship.CatchTargetRails.ArmAxisWorld) * MathUtils.RAD_TO_DEG:F0} offArms={(offset.MagnitudeSquared > 1 ? System.Math.Acos(System.Math.Abs(offset.Normalized.Dot(ship.CatchTargetRails.ArmAxisWorld.Normalized))) * MathUtils.RAD_TO_DEG : 0):F0} n={b.Burn.EngineSteps.LastOrDefault().EngineCount} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0}");
+                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} roll={TowerCatchBurn.PinRollErrorRad(ship.Orientation, up, ship.CatchTargetRails.ArmAxisWorld) * MathUtils.RAD_TO_DEG:F0} offArms={(offset.MagnitudeSquared > 1 ? System.Math.Acos(System.Math.Abs(offset.Normalized.Dot(ship.CatchTargetRails.ArmAxisWorld.Normalized))) * MathUtils.RAD_TO_DEG : 0):F0} n={b.Burn.EngineSteps.LastOrDefault().EngineCount} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0} ttg={b.Burn.LastTimeToGoS:F1} cmd={b.Burn.LastHorizontalAccelerationCommand.Magnitude:F1}");
             }
         };
         if (capture.StartsWith("ignition", StringComparison.Ordinal)) bench.IgniteNow();
