@@ -606,7 +606,16 @@ noted. The measurement history is in
     cradle the roll error jumps from 0 to about 28° as the pins reach the arms 2–4 m off, and
     the ship climbs back to the 3 m hold and rolls back at about 2°/s, 15–25 s in all. Not
     adopted yet: the braking change alone leaves the burn at 27–48 s until the contact roll is
-    understood.
+    understood. With 10.5 m/s² and a 340 m lead the bench burn is 28.3 / 27.2 / 70.3 s at
+    50 / 60 / 120 Hz, with 13.7–23.7 m/s² peaks, so it is not robust. The flip throw (61 m/s)
+    crosses the cradle still at about 41 m/s and runs 40–60 m past it; a longer lead (400–490 m)
+    lengthens the burn (29–34 s). The existing engine holds (`twoEngineHoldAllowsHover`,
+    `twoEngineMaximumLateralSpeedMps`, `threeEngineHoldUntilRollAligned`,
+    `singleEngineMaximumTiltDegrees`) give 29–32 s; adding `lateralAuthorityMps2` 1.5 never
+    finishes. A tighter `alignedMissM` (1.5 m) gives 40–82 s. Two Raptors at their 40 % floor
+    out-thrust the ~180 t ship, so the current terminal phase must hover on one; Flight 15 ran
+    one engine for 1.35 s in a continuous descent. Matching it needs a terminal phase that
+    nulls the lateral throw on two engines while still descending, without the 3 m hold.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
