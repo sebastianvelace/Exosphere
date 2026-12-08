@@ -333,5 +333,720 @@
       }
     }
   },
-  "result": "The engines light while the ship is still in the belly flop, in sequence about 0.5 s apart, and run with short low-thrust plumes for about 4 s; the pitch-up itself takes about 2 s at about 25 deg/s and ends about 5.5 s after first light. On Flight 15 (SpaceX telemetry) the ship falls at about 100 m/s, lights at about 1.1 km, is vertical at about 0.6 km, overshoots into a 25-30 degree retrograde lean held for about 4 s to kill the horizontal speed toward the tower, steps 3->2 engines at about 0.3 km and 50 m/s, steps 2->1 at the catch, and shuts down 18.6 s after first light after covering about 1 km. Ocean landings (IFT-4..6, Flight 13) show the same order of events and a 17-19 s burn."
+  "result": "The engines light while the ship is still in the belly flop, in sequence about 0.5 s apart, and run with short low-thrust plumes for about 4 s; the pitch-up itself takes about 2 s at about 25 deg/s and ends about 5.5 s after first light. On Flight 15 (SpaceX telemetry) the ship falls at about 100 m/s, lights at about 1.1 km, is vertical at about 0.6 km, overshoots into a 25-30 degree retrograde lean held for about 4 s to kill the horizontal speed toward the tower, steps 3->2 engines at about 0.3 km and 50 m/s, steps 2->1 at the catch, and shuts down 18.6 s after first light after covering about 1 km. Ocean landings (IFT-4..6, Flight 13) show the same order of events and a 17-19 s burn.",
+  "webcast_telemetry": {
+    "method": "SpaceX webcast overlays (full-broadcast re-uploads) read at 2-4 frames per second straight from the stream. Times are the overlay T+ clock unless stated. Speed is total speed in km/h; altitude is shown to 0.1 km (1 km on IFT-4/6). The engine icon shows the three centre sea-level Raptors lit in white; the attitude icon is the ship outline against the horizon. 'L' is the first engine light.",
+    "confidence": "primary overlay values; times +-0.25 s; icon angles +-10 degrees",
+    "flights": {
+      "IFT-4": {
+        "url": "https://www.youtube.com/watch?v=OZVR2SNjyug",
+        "title": "FULL SpaceX Starship Flight 4 Broadcast re-upload (TheSpaceEngineer)",
+        "engine_icon": "not lit on this overlay; engine times unknown",
+        "belly_flop_speed_kmh": {
+          "T+01:05:15": 400,
+          "T+01:05:29": 367,
+          "T+01:05:33": 368,
+          "T+01:05:36": 359
+        },
+        "attitude_icon": {
+          "rotation_start": "T+01:05:38.5",
+          "vertical": "T+01:05:41.75",
+          "rotation_s": 3.25,
+          "after_vertical": "about 10 degrees lean held to at least T+01:05:52"
+        },
+        "speed_kmh_from_flip_start": [
+          [
+            "T+01:05:38",
+            348
+          ],
+          [
+            "T+01:05:39",
+            344
+          ],
+          [
+            "T+01:05:40",
+            329
+          ],
+          [
+            "T+01:05:41",
+            313
+          ],
+          [
+            "T+01:05:42",
+            270
+          ],
+          [
+            "T+01:05:43",
+            218
+          ],
+          [
+            "T+01:05:44",
+            177
+          ],
+          [
+            "T+01:05:45",
+            144
+          ],
+          [
+            "T+01:05:46",
+            108
+          ],
+          [
+            "T+01:05:47",
+            71
+          ],
+          [
+            "T+01:05:48",
+            42
+          ],
+          [
+            "T+01:05:50",
+            39
+          ],
+          [
+            "T+01:05:52",
+            28
+          ],
+          [
+            "T+01:05:54",
+            20
+          ],
+          [
+            "T+01:05:56",
+            5
+          ],
+          [
+            "T+01:05:56.5",
+            2
+          ]
+        ],
+        "notes": "Speed falls through the flip; no rise."
+      },
+      "IFT-6": {
+        "url": "https://www.youtube.com/watch?v=ZW_vcTfKFk8",
+        "title": "FULL SpaceX Starship Flight 6 Broadcast re-upload (TheSpaceEngineer)",
+        "belly_flop_terminal_speed_kmh": 303,
+        "engines": {
+          "first": "T+01:05:09.25",
+          "second": "T+01:05:10.0",
+          "third": "T+01:05:10.25",
+          "three_to_two": "T+01:05:19.25",
+          "two_still_lit_at": "T+01:05:29.5"
+        },
+        "attitude_icon": {
+          "rotation_start": "T+01:05:11.25",
+          "vertical": "T+01:05:14.0",
+          "after_vertical": "about 20 degree lean T+01:05:14.5-19, vertical again about T+01:05:21"
+        },
+        "speed_kmh": [
+          [
+            "T+01:05:09",
+            302
+          ],
+          [
+            "T+01:05:10",
+            304
+          ],
+          [
+            "T+01:05:10.5",
+            310
+          ],
+          [
+            "T+01:05:11",
+            321
+          ],
+          [
+            "T+01:05:11.5",
+            331
+          ],
+          [
+            "T+01:05:12",
+            336
+          ],
+          [
+            "T+01:05:13",
+            324
+          ],
+          [
+            "T+01:05:14",
+            291
+          ],
+          [
+            "T+01:05:15",
+            247
+          ],
+          [
+            "T+01:05:16",
+            197
+          ],
+          [
+            "T+01:05:17",
+            151
+          ],
+          [
+            "T+01:05:18",
+            115
+          ],
+          [
+            "T+01:05:19",
+            78
+          ],
+          [
+            "T+01:05:20",
+            66
+          ],
+          [
+            "T+01:05:22",
+            54
+          ],
+          [
+            "T+01:05:24",
+            41
+          ],
+          [
+            "T+01:05:26",
+            29
+          ],
+          [
+            "T+01:05:28",
+            17
+          ],
+          [
+            "T+01:05:29.5",
+            7
+          ]
+        ],
+        "derived": {
+          "speed_at_L_mps": 84,
+          "speed_rise_during_flip_mps": 9.4,
+          "L_to_rotation_start_s": 2.0,
+          "L_to_vertical_s": 4.75,
+          "peak_deceleration_mps2": 13.9,
+          "three_to_two_after_L_s": 10.0,
+          "speed_at_three_to_two_mps": 20,
+          "altitude_at_L": "below 0.5 km (whole-km readout at 0 from T+01:05:04)"
+        }
+      },
+      "Flight 10": {
+        "url": "https://www.youtube.com/watch?v=TQRekjtwWFc",
+        "title": "FULL Starship Flight 10 broadcast re-upload (TheSpaceEngineer)",
+        "engine_icon": "not lit on this overlay; engine times unknown",
+        "speed_kmh": [
+          [
+            "T+01:06:11",
+            306
+          ],
+          [
+            "T+01:06:14",
+            300
+          ],
+          [
+            "T+01:06:16",
+            306
+          ],
+          [
+            "T+01:06:17",
+            302
+          ],
+          [
+            "T+01:06:18",
+            292
+          ],
+          [
+            "T+01:06:19",
+            272
+          ],
+          [
+            "T+01:06:20",
+            239
+          ],
+          [
+            "T+01:06:21",
+            199
+          ],
+          [
+            "T+01:06:22",
+            168
+          ],
+          [
+            "T+01:06:23",
+            144
+          ],
+          [
+            "T+01:06:24",
+            121
+          ],
+          [
+            "T+01:06:25",
+            97
+          ],
+          [
+            "T+01:06:26",
+            77
+          ]
+        ],
+        "attitude_icon": {
+          "rotation_start": "T+01:06:16.5",
+          "vertical": "T+01:06:18.75",
+          "after_vertical": "about 20 degree lean T+01:06:20-23, vertical by T+01:06:24"
+        },
+        "altitude_km_at_rotation_start": 0.7,
+        "derived": {
+          "speed_rise_before_flip_mps": 1.7,
+          "peak_deceleration_mps2": 11.4
+        },
+        "notes": "The overlay clock freezes at T+01:06:27 for about 3 s; later readings are unreliable."
+      },
+      "Flight 11": {
+        "url": "https://www.youtube.com/watch?v=MpLY1zdHM58",
+        "title": "FULL Starship Flight 11 broadcast re-upload (TheSpaceEngineer)",
+        "engines": {
+          "first": "T+01:05:54.0",
+          "three_lit": "T+01:05:54.5",
+          "three_to_two": "T+01:06:05.75",
+          "two_to_zero": "T+01:06:11.25"
+        },
+        "attitude_icon": {
+          "rotation_start": "T+01:05:57",
+          "vertical": "T+01:05:59",
+          "after_vertical": "about 20 degree lean T+01:06:00-03, vertical by T+01:06:05"
+        },
+        "speed_kmh": [
+          [
+            "T+01:05:55",
+            337
+          ],
+          [
+            "T+01:05:56",
+            339
+          ],
+          [
+            "T+01:05:57",
+            336
+          ],
+          [
+            "T+01:05:58",
+            323
+          ],
+          [
+            "T+01:05:59",
+            305
+          ],
+          [
+            "T+01:06:00",
+            276
+          ],
+          [
+            "T+01:06:01",
+            240
+          ],
+          [
+            "T+01:06:02",
+            202
+          ],
+          [
+            "T+01:06:03",
+            168
+          ],
+          [
+            "T+01:06:04",
+            137
+          ],
+          [
+            "T+01:06:05",
+            107
+          ],
+          [
+            "T+01:06:06",
+            72
+          ],
+          [
+            "T+01:06:08",
+            56
+          ],
+          [
+            "T+01:06:10",
+            34
+          ],
+          [
+            "T+01:06:11",
+            22
+          ],
+          [
+            "T+01:06:12",
+            15
+          ]
+        ],
+        "altitude_km": {
+          "L": 1.0,
+          "vertical": 0.6,
+          "water": "T+01:06:10"
+        },
+        "derived": {
+          "speed_at_L_mps": 94,
+          "speed_rise_during_flip_mps": 0.6,
+          "L_to_rotation_start_s": 3.0,
+          "L_to_vertical_s": 5.0,
+          "peak_deceleration_mps2": 10.6,
+          "burn_s": 17.25,
+          "single_engine_phase": "none (two engines shut down together)"
+        }
+      },
+      "Flight 12": {
+        "url": "https://www.youtube.com/watch?v=mRi55GyADv8",
+        "title": "FULL BROADCAST Starship Flight 12 (TheSpaceEngineer)",
+        "engines": {
+          "first": "T+01:06:07",
+          "second": "T+01:06:08",
+          "third": "not lit on the icon",
+          "two_to_one": "T+01:06:17.5",
+          "off": "about T+01:06:27 (overlay clock frozen; from video time)"
+        },
+        "attitude_icon": {
+          "rotation_start": "T+01:06:10.5",
+          "vertical": "about T+01:06:12.5",
+          "after_vertical": "lean T+01:06:13-17, vertical by T+01:06:20"
+        },
+        "speed_kmh": [
+          [
+            "T+01:06:07",
+            366
+          ],
+          [
+            "T+01:06:08",
+            362
+          ],
+          [
+            "T+01:06:09",
+            361
+          ],
+          [
+            "T+01:06:10",
+            359
+          ],
+          [
+            "T+01:06:11",
+            352
+          ],
+          [
+            "T+01:06:12",
+            337
+          ],
+          [
+            "T+01:06:13",
+            305
+          ],
+          [
+            "T+01:06:14",
+            259
+          ],
+          [
+            "T+01:06:15",
+            210
+          ],
+          [
+            "T+01:06:16",
+            167
+          ],
+          [
+            "T+01:06:17",
+            128
+          ],
+          [
+            "T+01:06:18",
+            92
+          ],
+          [
+            "T+01:06:19",
+            66
+          ],
+          [
+            "T+01:06:20",
+            52
+          ],
+          [
+            "T+01:06:21",
+            40
+          ],
+          [
+            "T+01:06:22",
+            31
+          ],
+          [
+            "T+01:06:23",
+            24
+          ],
+          [
+            "T+01:06:24",
+            18
+          ]
+        ],
+        "belly_flop": {
+          "T+01:05:36": [
+            463,
+            4.5
+          ],
+          "T+01:06:07": [
+            366,
+            1.0
+          ]
+        },
+        "derived": {
+          "speed_at_L_mps": 102,
+          "altitude_at_L_km": 0.95,
+          "speed_rise_during_flip_mps": 0,
+          "L_to_rotation_start_s": 3.5,
+          "L_to_vertical_s": 5.5,
+          "peak_deceleration_mps2": 13.6
+        },
+        "notes": "First Starship V3 flight. The engine icon shows only two centre engines lit, then one; whether the third was planned off or failed is not stated on the overlay."
+      },
+      "Flight 13": {
+        "url": "https://www.youtube.com/watch?v=EEYoPh9U3Kg",
+        "title": "FULL BROADCAST Starship's 13th Flight Test (TheSpaceEngineer)",
+        "engines": {
+          "first": "T+01:05:03.0",
+          "second": "T+01:05:04.0",
+          "third": "T+01:05:04.5",
+          "three_to_two": "T+01:05:13.5",
+          "two_to_one": "T+01:05:20.75",
+          "off": "T+01:05:23.25"
+        },
+        "attitude_icon": {
+          "rotation_start": "T+01:05:06.75",
+          "vertical": "T+01:05:09"
+        },
+        "speed_kmh": [
+          [
+            "T+01:04:50",
+            394
+          ],
+          [
+            "T+01:05:00",
+            374
+          ],
+          [
+            "T+01:05:03",
+            366
+          ],
+          [
+            "T+01:05:04",
+            364
+          ],
+          [
+            "T+01:05:05",
+            363
+          ],
+          [
+            "T+01:05:06",
+            364
+          ],
+          [
+            "T+01:05:07",
+            357
+          ],
+          [
+            "T+01:05:08",
+            341
+          ],
+          [
+            "T+01:05:09",
+            315
+          ],
+          [
+            "T+01:05:10",
+            276
+          ],
+          [
+            "T+01:05:11",
+            232
+          ],
+          [
+            "T+01:05:12",
+            191
+          ],
+          [
+            "T+01:05:13",
+            154
+          ],
+          [
+            "T+01:05:14",
+            119
+          ],
+          [
+            "T+01:05:15",
+            90
+          ],
+          [
+            "T+01:05:16",
+            72
+          ],
+          [
+            "T+01:05:17",
+            61
+          ],
+          [
+            "T+01:05:18",
+            50
+          ],
+          [
+            "T+01:05:19",
+            39
+          ],
+          [
+            "T+01:05:20",
+            30
+          ],
+          [
+            "T+01:05:21",
+            22
+          ],
+          [
+            "T+01:05:22",
+            14
+          ]
+        ],
+        "altitude_km": {
+          "T+01:04:50": 2.5,
+          "L": 1.1,
+          "T+01:05:09": 0.6,
+          "T+01:05:13": 0.3,
+          "water": "T+01:05:20.5"
+        },
+        "derived": {
+          "speed_at_L_mps": 101,
+          "speed_rise_during_flip_mps": 0.3,
+          "L_to_rotation_start_s": 3.75,
+          "L_to_vertical_s": 6.0,
+          "peak_deceleration_mps2": 12.2,
+          "three_to_two_after_L_s": 10.5,
+          "speed_at_three_to_two_mps": 35,
+          "burn_s": 20.25,
+          "single_engine_s": 2.5
+        }
+      },
+      "Flight 14": {
+        "url": "https://www.youtube.com/watch?v=Waj6lmBHpGw",
+        "title": "FULL BROADCAST Starship Flight 14 (TheSpaceEngineer)",
+        "engines": {
+          "first": "T+03:08:13",
+          "three_lit": "T+03:08:14",
+          "three_to_two": "about T+03:08:25",
+          "two_still_lit_at": "T+03:08:30"
+        },
+        "attitude_icon": {
+          "rotation_start": "T+03:08:16",
+          "vertical": "T+03:08:18"
+        },
+        "speed_kmh": [
+          [
+            "T+03:07:10",
+            537
+          ],
+          [
+            "T+03:07:30",
+            463
+          ],
+          [
+            "T+03:07:50",
+            403
+          ],
+          [
+            "T+03:08:10",
+            364
+          ],
+          [
+            "T+03:08:13",
+            360
+          ],
+          [
+            "T+03:08:14",
+            361
+          ],
+          [
+            "T+03:08:15",
+            363
+          ],
+          [
+            "T+03:08:16",
+            359
+          ],
+          [
+            "T+03:08:17",
+            346
+          ],
+          [
+            "T+03:08:18",
+            319
+          ],
+          [
+            "T+03:08:19",
+            280
+          ],
+          [
+            "T+03:08:20",
+            236
+          ],
+          [
+            "T+03:08:21",
+            192
+          ],
+          [
+            "T+03:08:22",
+            148
+          ],
+          [
+            "T+03:08:23",
+            106
+          ],
+          [
+            "T+03:08:24",
+            74
+          ],
+          [
+            "T+03:08:25",
+            57
+          ],
+          [
+            "T+03:08:26",
+            47
+          ],
+          [
+            "T+03:08:28",
+            33
+          ],
+          [
+            "T+03:08:30",
+            18
+          ],
+          [
+            "T+03:08:31",
+            12
+          ]
+        ],
+        "altitude_km": {
+          "T+03:07:10": 8.2,
+          "L": 1.0,
+          "vertical": 0.5
+        },
+        "derived": {
+          "speed_at_L_mps": 100,
+          "speed_rise_during_flip_mps": 0.8,
+          "L_to_rotation_start_s": 3.0,
+          "L_to_vertical_s": 5.0,
+          "peak_deceleration_mps2": 12.2
+        },
+        "notes": "Overlay sampled at 1 Hz. The feed cuts to the splash at about T+03:08:31."
+      }
+    },
+    "evolution": [
+      "Light point: every flight with a 0.1 km altitude readout (Flights 11-15) lights the first engine at 0.9-1.1 km and 94-102 m/s. IFT-6 lit out of an 84 m/s belly flop with the whole-km readout already at 0 km, i.e. below 0.5 km.",
+      "Start sequence: the three centre engines light 0.25-0.5 s apart (IFT-6, Flights 11, 13, 14, 15); Flight 12 lit two.",
+      "Pre-light before the pitch-up grew from 2.0 s (IFT-6) to 3.0-3.75 s (Flights 11-15), and the speed rise during the flip fell from 9.4 m/s (IFT-6) to under 1 m/s (Flights 11-14).",
+      "The pitch-up itself takes 2-3.25 s on the icon (25-40 deg/s); first light to vertical is 4.75-6 s on every flight.",
+      "After vertical the icon leans 10-20 degrees for 3-5 s, then returns to vertical; on Flight 15 the drone shows 25-30 degrees apparent toward the tower.",
+      "Peak deceleration 10.6-13.9 m/s^2 in the 2-4 s after vertical; burns last 17-20 s.",
+      "Engine-count schedule: 3->2 about 10-12 s after first light at 20-50 m/s (IFT-6, Flights 11, 13, 15); 2->1 for the last 1.4-2.5 s (Flights 13, 15) or 2->0 (Flight 11)."
+    ]
+  }
 }

@@ -401,6 +401,35 @@ noted. The measurement history is in
     lean authority the 15° gimbal gives. Gate the result against the rows of this table: light
     at about 1 km, vertical within about 6 s, three engines down to about 0.3 km, and a burn of
     about 19 s.
+- **Seven flights on the SpaceX overlays (2026-12-08, `webcast_telemetry` in the same
+  dataset).**
+
+  | | IFT-6 | F11 | F12 (V3) | F13 | F14 | F15 (catch) |
+  |---|---|---|---|---|---|---|
+  | Speed at first light (m/s) | 84 | 94 | 102 | 101 | 100 | about 100 |
+  | Altitude at first light (km) | < 0.5 | 1.0 | 0.95 | 1.1 | 1.0 | 1.1 |
+  | Light → pitch-up start (s) | 2.0 | 3.0 | 3.5 | 3.75 | 3.0 | about 3.3 |
+  | Light → vertical (s) | 4.75 | 5.0 | 5.5 | 6.0 | 5.0 | 5.5 |
+  | Speed rise in the flip (m/s) | 9.4 | 0.6 | 0 | 0.3 | 0.8 | — |
+  | Peak deceleration (m/s²) | 13.9 | 10.6 | 13.6 | 12.2 | 12.2 | — |
+  | 3→2 after light (s) | 10.0 | 11.75 | (2 lit) | 10.5 | about 12 | 11.0 |
+  | Burn (s) | > 20 | 17.25 | about 20 | 20.25 | > 18 | 18.6 |
+
+  - *Evolution.* The engines now light about 1 km up, 3–4 s before the pitch-up starts, and
+    the pitch-up adds no speed. IFT-6 lit lower, only 2 s ahead, and still threw about 9 m/s.
+    Holding the low-thrust light longer before rotating is what removed the throw. Only
+    secondary sources give the low-thrust phase's throttle: 40 % minimum.
+  - *Model gap.* The model lights and rotates together, then throws 33–67 m/s (item 7b bench).
+    The flown sequence is: three engines lit at about 1 km with the axis still across the fall;
+    3–4 s of low thrust; a 2–3 s rotation; a 10–20° post-vertical lean; three engines to about
+    10 s; then two.
+  - *Candidate gates* (all flights above):
+    - first light at 0.9–1.1 km and 94–102 m/s;
+    - vertical 4.75–6 s after first light;
+    - speed rise ≤ 1 m/s through the flip;
+    - peak deceleration 10–14 m/s²;
+    - 3→2 at 10–12 s;
+    - burn 17–21 s.
 
 ### 8. Catch pin station
 

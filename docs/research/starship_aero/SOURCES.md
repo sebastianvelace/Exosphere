@@ -328,6 +328,46 @@ Other telemetry sources checked:
 - **Data:** [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json), clips
   `flight15_*` and `flight12_tracking`.
 
+### Landing burns on the SpaceX webcast overlays, IFT-4 to Flight 14 (2026-12-08)
+
+- **Where:** full SpaceX broadcast re-uploads by TheSpaceEngineer, read straight from the
+  stream at 2–4 frames per second:
+  - IFT-4: <https://www.youtube.com/watch?v=OZVR2SNjyug>
+  - IFT-6: <https://www.youtube.com/watch?v=ZW_vcTfKFk8>
+  - Flight 10: <https://www.youtube.com/watch?v=TQRekjtwWFc>
+  - Flight 11: <https://www.youtube.com/watch?v=MpLY1zdHM58>
+  - Flight 12: <https://www.youtube.com/watch?v=mRi55GyADv8>
+  - Flight 13: <https://www.youtube.com/watch?v=EEYoPh9U3Kg>
+  - Flight 14: <https://www.youtube.com/watch?v=Waj6lmBHpGw>
+
+  The IFT-5 overlay was not read: it is a night landing and the extraction failed.
+- **Confidence:** `primary` overlay values, read by eye. Times are good to ±0.25 s and icon
+  angles to ±10°. On IFT-4 and Flight 10 the engine icon does not light.
+- **Supports:**
+  - Light point: on Flights 11–15 the first engine lights at 0.9–1.1 km and 94–102 m/s. IFT-6
+    lit below 0.5 km, out of an 84 m/s belly flop.
+  - Engine start: the three centre engines light 0.25–0.5 s apart. Flight 12 lit only two.
+  - Pitch-up: it starts 2.0 s after first light on IFT-6 and 3.0–3.75 s after on Flights
+    11–15. The rotation itself takes 2–3.25 s, and the ship is vertical 4.75–6 s after first
+    light.
+  - Speed rise through the flip: 9.4 m/s on IFT-6, under 1 m/s on Flights 11–14. On IFT-4 the
+    speed only falls.
+  - After vertical: a lean of 10–20° (icon) for 3–5 s, then vertical again.
+  - Deceleration: it peaks at 10.6–13.9 m/s² in the 2–4 s after vertical. Burns last 17–20 s.
+  - Engine count: 3→2 about 10–12 s after first light, at 20–50 m/s. Then either 2→1 for the
+    last 1.4–2.5 s (Flights 13 and 15) or 2→0 (Flight 11).
+- **Does not support:** throttle settings, the gimbal angles, or the true pitch angle. The icon
+  is a rendered 3-D outline whose projection changes with heading.
+- **Use:**
+  - the catch-burn light point and the pre-light time;
+  - the flip rotation rate;
+  - the post-vertical lean;
+  - the deceleration envelope;
+  - the engine-count schedule;
+  - candidate gates.
+- **Data:** [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json),
+  section `webcast_telemetry`.
+
 ### Super Heavy descent (same OCR extracts)
 
 - **Where:** `data/ift_terminal_descent/ift*_full_flight_1hz.csv`, booster columns;
