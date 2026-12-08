@@ -701,6 +701,38 @@ noted. The measurement history is in
     tail is a terminal planner that respects the thrust bounds of each engine count, keeps
     lateral authority through 3→2 (8.5 → 5.7 m/s² at the floor) and fits the ~20 t header
     budget (about 18 s of burn).
+  - *Tail read off the Flight 15 overlay altitude (same day).* The SpaceX overlay crossings
+    (`landing_flip_video_timing.json`, `flight15_spacex_telemetry`) give descent rates of 67,
+    56, 45 and 22 m/s between 0.55, 0.45, 0.35, 0.25 and 0.15 km. With the sim's catch pins at
+    69 m above grade and the overlay reading about 0.14 km at the catch, Flight 15 stepped
+    3→2 about 150-165 m above the pins at 45-50 m/s, and two Raptors (about 45 % throttle)
+    braked about 6.5-7 m/s² onto the pins. Against this, at 148 t with a 33 % floor, the model
+    matches the flown rates to about 9.4 s and then brakes too hard: 33 m/s against 45 m/s
+    between 0.35 and 0.25 km. Three Raptors at that floor, leaning 30° with drag, cannot
+    descend as fast as Flight 15 did.
+    - A 28 % floor, a terminal segment from 150 m at 6.5 m/s², and a hold on three engines
+      while v²/2d exceeds 0.6 of two engines' side authority (`twoEngineLateralStoppingFraction`)
+      catch at 50, 60 and 120 Hz for leads of 420-480 m (11 of 12 runs).
+    - In those runs 3→2 comes at 11.3-12.5 s (flown 11.0), 2→1 at 18.1-18.6 s (flown 17.25),
+      vertical at 5.6-5.7 s (flown 5.5), and the peak deceleration is 12.8-16.3 m/s²
+      (flown 10.6-13.9). The stopping law is not needed.
+    - Without the hold, 3→2 comes at 9.1-9.4 s.
+    - Pinned by `CandidateAt148TonnesSchedulesTheEnginesAsFlown`; not adopted.
+
+    The last engine still runs for 8-12 s against the flown 1.4 s, so the burn lasts 27-31 s.
+    The 3-engine braking overshoots the cradle (throw about 62 m/s at 30° of lean), and the
+    ship ends up hovering 10 m up and 15-20 m along the arms. One Raptor then creeps it in
+    on the lateral planner's 9 s horizon.
+
+    Two dead ends from these trials:
+    - Aiming the flip at the retrograde direction makes the runs nearly rate-independent but
+      overshoots the lean to 40°. It stops the side speed 28 m short, and the leaned ship,
+      already on two engines, then slides about 100 m away.
+    - Holding three engines until the axis is within 8-15° of vertical, a time-optimal flip
+      (authority 0.5-0.7) and braking attitude gains of 3.5-5 are all worse.
+
+    The 28 % floor is below the about 33 % of the secondary sources. It is a calibration
+    against the overlay, not a published value.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m

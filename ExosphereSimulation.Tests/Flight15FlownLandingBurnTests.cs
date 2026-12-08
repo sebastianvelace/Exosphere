@@ -161,4 +161,48 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         var stepped = Steps(true);
         Assert.All(stepped.Zip(stepped.Skip(1)).Where(pair => pair.Second > 0), pair => Assert.Equal(1, pair.First - pair.Second));
     }
+
+    /// <summary>
+    /// The 148 t candidate read off the Flight 15 overlay altitude crossings: three Raptors to
+    /// about 0.3 km and 45-50 m/s, two Raptors braking about 6.5 m/s² onto the pins. It holds
+    /// three engines while two could not stop the side speed (v²/2d above 0.6 of their side
+    /// authority) and needs a 28 % Raptor floor; at 33 % three engines cannot descend as fast
+    /// as Flight 15 did between 9 and 11 s. The schedule lands on the flown one: 3→2 near 11 s
+    /// (flown 11.0), 2→1 near 18 s (flown 17.25). The last engine still runs for 8-12 s
+    /// (flown 1.4 s) while the ship creeps along the arms, so the burn lasts 27-31 s.
+    /// </summary>
+    [Fact]
+    public void CandidateAt148TonnesSchedulesTheEnginesAsFlown()
+    {
+        var flown = Fly("chapter:2000:-6370", 60.0, d =>
+            {
+                d.IgnitionLeadM = 450.0;
+                d.BrakingDecelerationMps2 = 10.5;
+                d.TerminalProfileClearanceM = 150.0;
+                d.TerminalDecelerationMps2 = 6.5;
+                d.MaximumTiltDegrees = 30.0;
+                d.TwoEngineLateralStoppingFraction = 0.6;
+                d.EngineStepDownOneAtATime = true;
+            },
+            ship =>
+            {
+                foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0))
+                { part.LiquidFuel = 0.0; part.Oxidizer = 0.0; }
+            },
+            catalogEdit: catalog =>
+            {
+                foreach (var part in catalog.Parts.Values.Where(p => p.Id.Contains("starship", StringComparison.Ordinal)
+                    && p.Id.Contains("engine", StringComparison.Ordinal)))
+                    part.MinThrottle = 0.28;
+            },
+            alignArms: true);
+        output.WriteLine(flown.ToString());
+        Assert.True(flown.Caught, flown.Outcome);
+        Assert.InRange(flown.IgnitionClearanceM, 900.0, 1100.0);
+        Assert.InRange(flown.VerticalS, 4.5, 6.5);
+        Assert.InRange(flown.ThreeToTwoS, 10.0, 13.0);
+        double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(twoToOne, 16.5, 19.5);
+    }
 }

@@ -283,6 +283,14 @@ public sealed class TowerCatchBurnDefinition
     /// <summary>Horizontal speed (m/s) above which the burn keeps its third engine while descending. Zero: no hold.</summary>
     [JsonPropertyName("twoEngineMaximumLateralSpeedMps")] public double TwoEngineMaximumLateralSpeedMps { get; set; }
     /// <summary>
+    /// Keep the third engine while the closing speed toward the cradle needs a side braking
+    /// v²/2d above this fraction of what two Raptors can give (the vertical need times the tan
+    /// of the braking tilt limit). Flight 15 went to two engines once the throw was nearly
+    /// spent; two at their floor give about 5.8 m/s² of side acceleration, three about 8.5.
+    /// Zero: no hold.
+    /// </summary>
+    [JsonPropertyName("twoEngineLateralStoppingFraction")] public double TwoEngineLateralStoppingFraction { get; set; }
+    /// <summary>
     /// Braking side guidance as an approach-velocity schedule: velocity gain (1/s; zero keeps the
     /// planner), the share of the tilt-cone side acceleration the stopping curve plans on, the
     /// position gain of its linear zone (1/s) and its speed cap (m/s).

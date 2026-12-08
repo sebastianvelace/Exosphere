@@ -63,6 +63,19 @@ public sealed class TowerCatchTerminalGuidanceTests
     }
 
     [Fact]
+    public void StoppingDecelerationCountsTheWholeSideSpeedEvenPastTheCradle()
+    {
+        // 47 m short, closing at 26 m/s: 26²/(2·47) = 7.19 m/s², above two Raptors' ~5.8.
+        Assert.Equal(26.0 * 26.0 / 94.0,
+            TowerCatchTerminalGuidance.StoppingDecelerationMps2(new Vector3d(47, 0, 0), new Vector3d(-26, 0, 0)), 9);
+        // Past the cradle and sliding away the need does not vanish: it is at least as large.
+        Assert.Equal(26.0 * 26.0 / 94.0,
+            TowerCatchTerminalGuidance.StoppingDecelerationMps2(new Vector3d(-47, 0, 0), new Vector3d(-26, 0, 0)), 9);
+        // Over the cradle the distance is floored at 1 m.
+        Assert.Equal(2.0, TowerCatchTerminalGuidance.StoppingDecelerationMps2(Vector3d.Zero, new Vector3d(0, 0, 2)), 9);
+    }
+
+    [Fact]
     public void StoppingCommandLeavesThePlanWhenNotClosingCloseInOrAlreadyBrakingHarder()
     {
         var plan = new Vector3d(-1.0, 0.0, 0.0);

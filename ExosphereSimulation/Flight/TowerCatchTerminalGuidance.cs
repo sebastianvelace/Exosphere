@@ -31,6 +31,14 @@ public static class TowerCatchTerminalGuidance
     }
 
     /// <summary>
+    /// Side deceleration (m/s²) that stops the whole horizontal speed within the distance to
+    /// the cradle, |v|²/2d. A ship sliding away from the cradle, or across it, needs at least
+    /// this to turn back, so the measure does not drop to zero once the cradle is passed.
+    /// </summary>
+    public static double StoppingDecelerationMps2(Vector3d offset, Vector3d velocity) =>
+        velocity.MagnitudeSquared / (2.0 * System.Math.Max(1.0, offset.Magnitude));
+
+    /// <summary>
     /// Side acceleration (m/s²) that stops a ship closing on the cradle over it: along the
     /// ship–cradle line, <c>margin·v²/(2d)</c> against the closing speed, and across it,
     /// damping at <paramref name="crossGainPerSecond"/>. Returns <paramref name="plan"/> when

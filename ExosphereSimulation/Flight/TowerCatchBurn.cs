@@ -399,6 +399,18 @@ public sealed class TowerCatchBurn
                 selected = 3;
                 _engines.SelectEngineCount(3);
             }
+            // Nor while two engines could not stop the closing speed before the cradle: their side
+            // acceleration is the vertical need times the tan of the tilt limit, and a ship that
+            // steps down closing faster than that overshoots the arms.
+            if (_engineCount == 3 && selected < 3 && _definition.TwoEngineLateralStoppingFraction > 0.0
+                && verticalSpeed < -0.5
+                && TowerCatchTerminalGuidance.StoppingDecelerationMps2(horizontalOffset, horizontalVelocity)
+                    > _definition.TwoEngineLateralStoppingFraction * System.Math.Max(gravity, verticalAcceleration)
+                        * System.Math.Tan(_definition.MaximumTiltDegrees * MathUtils.DEG_TO_RAD))
+            {
+                selected = 3;
+                _engines.SelectEngineCount(3);
+            }
             // Roll onto the arms on three engines, whose differential gimbal leaves no side force.
             if (_engineCount == 3 && selected < 3 && _definition.ThreeEngineHoldUntilRollAligned
                 && _ship.CatchTargetRails.IsDefined && verticalSpeed < -0.5
