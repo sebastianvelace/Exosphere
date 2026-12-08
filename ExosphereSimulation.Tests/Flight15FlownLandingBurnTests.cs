@@ -26,7 +26,8 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     /// (<see cref="Flight15CatchBench.FromGameEntry"/>), optionally shifted north for sweeps.
     /// </summary>
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
-        Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null)
+        Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null,
+        Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null)
     {
         var definition = TowerCatchBurnTests.Bench.Definition();
         edit?.Invoke(definition);
@@ -35,8 +36,9 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 upstreamShiftM: capture.Split(':').Length > 2
                     ? double.Parse(capture.Split(':')[2], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
                 northShiftM: capture.Contains(':')
-                    ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0)
-            : Flight15CatchBench.Restore(capture, definition);
+                    ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
+                catalogEdit: catalogEdit)
+            : Flight15CatchBench.Restore(capture, definition, catalogEdit);
         bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
         var ship = bench.Ship;
         shipEdit?.Invoke(ship);

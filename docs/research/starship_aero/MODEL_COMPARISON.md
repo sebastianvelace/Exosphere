@@ -664,6 +664,14 @@ noted. The measurement history is in
     about 170–195 t. The 10.6–13.9 m/s² peak deceleration implies about 140 t. Choosing
     between them needs the landing mass or the Raptor 3 minimum throttle. The bench `Fly`
     accepts `chapter:north:upstream` for these seeds.
+  - *A 33 % Raptor floor (same day).* Secondary sources say the Raptor's low end stayed near
+    90 tf while its rated thrust rose. That would put the Raptor 3 floor near 33 %, about
+    86 tf on the model's 2.55 MN sea-level engine, against 104 tf at 40 %. On the bench at
+    215 t it gives 30.3–48.7 s (40 %: 29.4–29.7 s). At 148 t it lights at 971–1,274 m and
+    105–107 m/s, close to the flown values, but still throws 67–69 m/s and runs the headers
+    dry at about 33 s (one 120 Hz run catches at 32.9 s). The floor alone does not close the
+    timeline. The 148 t burn still has to be redesigned around the flip throw and roll. Not
+    adopted. The bench `Fly` takes a `catalogEdit` for these trials.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
