@@ -61,14 +61,15 @@ public sealed class TowerCatchGlideGuidance
         double verticalSpeed)
     {
         double speed = surfVel.Magnitude;
-        if (speed < EntryLiftLimitSpeedMps || liftReference.MagnitudeSquared <= 1e-12) return liftReference;
+        if (speed < EntryLiftLimitSpeedMps || liftReference.MagnitudeSquared <= 1e-12
+            || body.Atmosphere is not { } atmosphere) return liftReference;
         Vector3d liftUp = up - velDir * up.Dot(velDir);
         Vector3d axis = vessel.Orientation.Rotate(Vector3d.Up).Normalized;
         double density = body.AtmosphericDensityAt(vessel.Position, altitude);
         Vector3d drag = AerodynamicsModel.ComputeReentryDrag(density, surfVel,
             axis, vessel.VehicleLength, vessel.MaximumDiameter,
             body.AtmosphericTemperatureAt(vessel.Position, altitude), vessel.Parts.AxialDragCoefficient,
-            body.Atmosphere.SoundSpeedConstant);
+            atmosphere.SoundSpeedConstant);
         Vector3d lift = AerodynamicsModel.ComputeLift(density, surfVel,
             axis, vessel.VehicleLength, vessel.MaximumDiameter);
         double mass = vessel.TotalMass;
