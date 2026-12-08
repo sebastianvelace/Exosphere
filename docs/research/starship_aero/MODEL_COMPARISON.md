@@ -631,6 +631,19 @@ noted. The measurement history is in
     10.3–10.5 s, close to the flown 11 s. It is not adopted: at 120 Hz the burn grows from
     29.6 s to 36.5 s. None of these beats the shipped profile, which runs 29.4–29.7 s at all
     three rates on the bench.
+  - *Closed-loop plant fit (2026-12-08).* The command and the measured side acceleration were
+    logged per step on four chapter runs and fitted to `K(1 − T_z s)/(T²s² + 2ζTs + 1)`.
+    During braking the ship weighs 190–208 t, not 180 t. Only the two-engine segments fit
+    usefully: K ≈ 1.3, no reversal delay, T ≈ 0.7 s, ζ ≈ 0.5, with residual 1.2 of 2.0 m/s².
+    The three-engine segments start in the flip transient and the one-engine segments are too
+    short, so both fits are meaningless. Flown on the bench, a two-engine plant of
+    (1.2, 1.0 s, 0.8 s, 0.7) gives 23.6–25.3 s at the nominal entry. With ±150 m entries it
+    gives 25.6–49.5 s, and with the 7 m/s² braking 55–68 s. Its neighbours, and its
+    combinations with the three-engine hold or a re-fit three-engine plant, scatter from 23 to
+    75 s. The catch time is chaotic in these parameters, so no fitted plant is adopted. The
+    remaining gap goes back to the flip throw (about 60 m/s; on the flown flips the speed does
+    not rise) and to the mass properties that set it. A step-response identification would
+    need a command-injection hook in `TowerCatchBurn`.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
