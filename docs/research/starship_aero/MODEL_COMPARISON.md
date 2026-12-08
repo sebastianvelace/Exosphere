@@ -656,8 +656,11 @@ noted. The measurement history is in
     toward it. The burn as tuned for 215 t then fails in three ways:
     - the engines sit at their 40 % floor throughout, and the ship stops 505 m up;
     - the flip throws 75 m/s, and the ship passes the cradle at 7 s;
-    - the flip rolls the ship −63° (about 10° at 215 t), and the roll is never corrected,
-      because roll alignment waits for tilt below 10° and clearance below 150 m.
+    - the fittings end the flip 63° off the arms. This is the approach geometry, not a roll
+      kick: the shifted seed arrives about 60° off the arm axis, while the 215 t seed arrives
+      within a few degrees of it, and a flip roll-damping gain of 2–12 changes nothing. Roll
+      alignment waits for tilt below 10° and clearance below 150 m, so the ship never reaches
+      it.
 
     The headers run dry at 33.8 s. The flown timeline does not fix the mass either. A gentle
     three-engine phase (3→2 at 11 s, still about 50 m/s at 0.3 km) at a 40 % floor implies
