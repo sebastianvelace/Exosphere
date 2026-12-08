@@ -35,6 +35,7 @@ public sealed class TowerCatchBurn
     private bool _hasPreviousHorizontalVelocity;
     private const double LateralAccelerationFilterS = 0.5;
     private bool _settlingOnPins;
+    private Vector3d _ignitionAxis;
 
     private TowerCatchLateralPlanner? _lateralPlanner;
     private int _lateralPlannerEngines;
@@ -53,6 +54,10 @@ public sealed class TowerCatchBurn
     public TowerCatchCutoffDecision LastCutoffDecision { get; private set; }
     public double MaximumHorizontalMissM { get; private set; }
     public double MaximumAngularRateRadPerSecond { get; private set; }
+    /// <summary>Seconds from ignition to the end of the engines' low-thrust start hold.</summary>
+    public double StartHoldEndS { get; private set; } = double.NaN;
+    /// <summary>Seconds from ignition to the held engines' release to mainstage.</summary>
+    public double MainstageS { get; private set; } = double.NaN;
     /// <summary>Seconds from ignition to the end of the flip.</summary>
     public double FlipCompletedS { get; private set; } = double.NaN;
     /// <summary>Horizontal datum offset from the cradle at the end of the flip, in the cradle frame.</summary>
@@ -109,6 +114,28 @@ public sealed class TowerCatchBurn
             IgnitionClearanceM = UprightPinClearanceM(_ship, universe.CurrentTime);
             IgnitionDescentSpeedMps = -(_ship.Velocity - _ship.CatchTargetVelocityWorld).Dot(_ship.CatchTargetUpWorld.Normalized);
             RecordEngines(universe, 3);
+            _ignitionAxis = _ship.Orientation.Rotate(Vector3d.Up).Normalized;
+            // With a release tilt the engines hold until the controller sends them to mainstage.
+            _engines.StartHoldSeconds = _definition.IgnitionHoldSeconds <= 0.0 ? 0.0
+                : _definition.IgnitionHoldReleaseTiltDegrees > 0.0 ? double.PositiveInfinity
+                : _definition.IgnitionHoldSeconds;
+            _engines.StartHoldThrottle = _definition.IgnitionHoldThrottle;
+        }
+        // The belly-flop part of the start: the engines light and hold, the attitude waits.
+        bool startHold = Phase == TowerCatchBurnPhase.Flip && _definition.IgnitionHoldSeconds > 0.0
+            && _engines.AnyEngineBefore(3, _definition.IgnitionHoldSeconds);
+        if (!startHold && _definition.IgnitionHoldSeconds > 0.0 && double.IsNaN(StartHoldEndS))
+            StartHoldEndS = ElapsedS(universe);
+        if (!startHold && _engines.StartHoldSeconds > 0.0)
+        {
+            double tiltNow = System.Math.Acos(System.Math.Clamp(_ship.Orientation.Rotate(Vector3d.Up).Normalized
+                .Dot(_ship.CatchTargetUpWorld.Normalized), -1.0, 1.0)) * MathUtils.RAD_TO_DEG;
+            if (Phase != TowerCatchBurnPhase.Flip || _definition.IgnitionHoldReleaseTiltDegrees <= 0.0
+                || tiltNow <= _definition.IgnitionHoldReleaseTiltDegrees)
+            {
+                _engines.StartHoldSeconds = 0.0;
+                MainstageS = ElapsedS(universe);
+            }
         }
 
         if (Phase == TowerCatchBurnPhase.Cutoff)
@@ -497,6 +524,9 @@ public sealed class TowerCatchBurn
             _thrustTrim += (offAxis - _thrustTrim) * blend;
             aim = (aim - _thrustTrim).Normalized;
         }
+        // During the start hold the ship stays in the belly flop: the Raptors light at a low
+        // chamber pressure along the still horizontal axis and the pitch-up waits for the ramp.
+        if (startHold) aim = _ignitionAxis;
         LastAimWorld = aim;
         LastHorizontalAccelerationCommand = horizontalAcceleration;
         _ship.SASEnabled = false;
@@ -513,7 +543,7 @@ public sealed class TowerCatchBurn
                 ? new Vector3d(1.0, _definition.BurnAllocationRollPriority * inertia.M11 / inertia.M22, inertia.M11 / inertia.M33)
                 : null;
         }
-        if (Phase == TowerCatchBurnPhase.Flip && _definition.FlipPlannedAuthorityFraction > 0.0)
+        if (Phase == TowerCatchBurnPhase.Flip && !startHold && _definition.FlipPlannedAuthorityFraction > 0.0)
             _ship.PitchYawRoll = AttitudeGuidance.ComputeTimeOptimalAxisPointingCommand(_ship.Orientation, Vector3d.Up,
                 // The gimbals are asked for the command's share of their own envelope; the flaps,
                 // fading as the axis rises, add theirs on top. Plan and scale on the gimbals.
@@ -566,7 +596,9 @@ public sealed class TowerCatchBurn
                 flipThrottle = System.Math.Max(flipThrottle, System.Math.Min(1.0,
                     verticalAcceleration * _ship.TotalMass / System.Math.Max(0.2, cosTilt)
                         / System.Math.Max(1, _engines.GetFullThrottleThrustMagnitude(pressure))));
+            if (startHold) flipThrottle = _engines.Definition.MinThrottle;
             _ship.Throttle = _engines.ApplyThrottleFloor(flipThrottle);
+            if (startHold) return;
             // The time-optimal flip ends once it has stopped turning near the braking aim; the
             // plain loop hands over 15° short of it, still turning.
             bool flipDone = _definition.FlipPlannedAuthorityFraction > 0.0

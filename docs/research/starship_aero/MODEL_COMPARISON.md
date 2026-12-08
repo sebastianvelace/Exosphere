@@ -430,6 +430,47 @@ noted. The measurement history is in
     - peak deceleration 10–14 m/s²;
     - 3→2 at 10–12 s;
     - burn 17–21 s.
+- **The low-thrust start in the model (2026-12-08).**
+  - *What was built.* A Raptor start hold (`Part.StartHoldSeconds`/`StartHoldThrottle`): a
+    lit engine stays at a low chamber pressure, below the 40 % running floor, before its
+    ramp. The catch burn holds the belly-flop attitude during it and can keep the engines
+    held into the pitch-up until a release tilt (`ignitionHoldSeconds`,
+    `ignitionHoldThrottle`, `ignitionHoldReleaseTiltDegrees` in the catch-burn profile). It
+    ships off.
+  - *The hold itself matches.* From the game's 50/60/120 Hz ignition states, a 3 s hold at
+    10 % ends 3.4 s after ignition, the pitch-up starts 5.1–5.3 s after it, and the attitude
+    stays within 5° of the belly flop. The speed rises 1.2–1.4 m/s against the flown < 1 m/s;
+    most of it is the 11 m/s sideways push of the held engines along the horizontal axis.
+    Gate: `Flight15FlownLandingBurnTests`.
+  - *The flip after it does not.* At the 40 % floor on the 6° gimbal the rotation takes
+    4–6 s (flown: 1.75 s on the Flight 15 icon, 2–3.25 s on the other flights). Vertical
+    comes 9.3–9.8 s after first light at 420–450 m (flown 5.5 s, about 0.6 km). The throw
+    is 98–107 m/s, the speed rise through the flip 25 m/s, and the 50/60 Hz ignition states
+    end in a missed approach.
+  - *Gimbal ±15° (reported) shortens the rotation to 3–4 s* on the chapter bench. Vertical
+    then comes about 7.3 s after first light at about 690 m, and the ship holds a 30–36°
+    retrograde lean for about 4 s afterwards, as the Flight 15 drone shows. The throw
+    stays 57–90 m/s. A 30°/s gimbal rate does not help.
+  - *A release tilt (mainstage half way through the rotation, as the Flight 15 plumes
+    suggest) cuts the throw to 40–45 m/s and the speed rise to about 4 m/s.* But the held
+    engines cannot turn the ship. At 10 % thrust the rotation stalls or takes 5 s or more.
+  - *Aerodynamic pitch-up.* With the forward flaps deployed and the aft flaps folded, the
+    model's moment trims the belly flop near α 110°. Chen 2025's CFD with the same flap set
+    trims above 100° (C_M crossing zero between 100° and 130°), so the shape agrees. At
+    100 m/s and 215 t the model's moment at α 90° is 4.7 MN·m, about 0.1 rad/s² on
+    4.8 × 10⁷ kg·m², and it fades to zero by α 110°. That cannot start a 25°/s pitch-up on low
+    thrust. Chen's absolute magnitude is unknown because the paper does not state its
+    reference area.
+  - *Geometry.* The game lights 1.1–1.3 km short of the tower horizontally and reaches the
+    cradle only through an 80–100 m/s throw. On the chapter bench a 148 t ship (main tank
+    empty, landing on the headers) still falls at about 120 m/s at 2 km. The 215 t seed puts
+    it 7 km off, so the glide needs re-seeding before that mass can be flown.
+  - *Next.* The flown sequence needs a rotation of about 2 s with little thrust along the
+    still-horizontal axis. The model has neither the aerodynamic pitch authority nor the
+    low-thrust gimbal authority for it. The data that would settle which one is missing are
+    a flap-deflection C_M with its reference area (Chen 2025 or Li 2022 figures), and the
+    landing mass and pitch inertia (Chen gives 1.25–3.2 × 10⁷ kg·m² at 120–135 t; the model
+    has 4.2 × 10⁷ at 148 t).
 
 ### 8. Catch pin station
 

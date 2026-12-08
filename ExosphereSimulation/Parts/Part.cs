@@ -209,6 +209,30 @@ public class Part
         }
     }
 
+    /// <summary>
+    /// Seconds an engine that has just lit holds at <see cref="StartHoldThrottle"/> before it
+    /// ramps to the command. Zero (the default) starts straight into the ramp. A controller
+    /// sets it for a start whose transient it models (the landing-burn start); it is runtime
+    /// state, not part data, and is not saved.
+    /// </summary>
+    public double StartHoldSeconds { get; set; }
+    /// <summary>Throttle fraction the engine holds during <see cref="StartHoldSeconds"/>.</summary>
+    public double StartHoldThrottle { get; set; }
+
+    /// <summary>True while any of the first engines is still inside its start hold or has not reached it.</summary>
+    public bool AnyEngineInStartHold(int engineCount) =>
+        StartHoldSeconds > 0.0 && AnyEngineBefore(engineCount, StartHoldSeconds);
+
+    /// <summary>
+    /// True while any of the first <paramref name="engineCount"/> engines has not yet spent
+    /// <paramref name="rampSeconds"/> in its ramp (including engines still in their start sequence).
+    /// </summary>
+    public bool AnyEngineBefore(int engineCount, double rampSeconds) =>
+        _engineStates.Take(engineCount).Any(e =>
+            e.State is EngineLifecycleState.Off or EngineLifecycleState.Chill or EngineLifecycleState.SpinPrime
+                or EngineLifecycleState.Ignition
+            || (e.State == EngineLifecycleState.Ramp && e.StateElapsedSeconds < rampSeconds));
+
     public void AdvanceEngineRuntime(double commandedThrottle, double dt)
     {
         double effectiveCommandedThrottle = FuelDepleted ? 0.0 : commandedThrottle;
@@ -566,12 +590,17 @@ public class Part
                 }
                 break;
             case EngineLifecycleState.Ramp:
+                // A start hold keeps the lit engine at a low chamber pressure before the main
+                // ramp, as the Raptor landing starts do (short split plumes for 3-4 s on the
+                // webcast overlays before the ship pitches up). The hold sits below the
+                // throttle floor: it is part of the start transient, not a throttle setting.
+                bool holding = StartHoldSeconds > 0.0 && state.StateElapsedSeconds < StartHoldSeconds;
                 MoveThrottle(
                     state,
-                    command,
+                    holding ? System.Math.Min(command, StartHoldThrottle) : command,
                     System.Math.Max(Definition.EngineStartupSeconds, 1e-6),
                     dt);
-                if (System.Math.Abs(state.ActualThrottle - command) <= 1e-6)
+                if (!holding && System.Math.Abs(state.ActualThrottle - command) <= 1e-6)
                     Transition(state, EngineLifecycleState.Running);
                 break;
             case EngineLifecycleState.Running:

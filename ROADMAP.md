@@ -40,7 +40,10 @@ Base tecnica cerrada en `main`:
   and since 2026-12-06 it flies the physical terminal glide on the flaps (no written
   attitude), armed below 4 km, from a recalibrated seed: the ship lights 380 m short and
   catches in 38–56 s against Flight 15's 18 s. The flip throw (about 50 m/s against almost
-  none flown) and the single-engine roll wait remain. The powered handoff into the catch
+  none flown) and the single-engine roll wait remain. The flown landing burns (webcast
+  overlays, Flights 11–15) light in the belly flop and hold low thrust for 3–4 s before a
+  2–3 s rotation; the model has that start hold (shipped off) but not the authority to rotate
+  in 2 s without throwing the ship (MODEL_COMPARISON item 7b). The powered handoff into the catch
   corridor, in-game continuous mission, and booster diversion remain open.
   The V3 forward flaps now follow measured photogrammetry (on the ogive, hinge leaning
   18.8°), and the descent trim limiter tests the angle-of-attack moment; the model

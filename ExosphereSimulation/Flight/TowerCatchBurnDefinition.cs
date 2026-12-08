@@ -40,6 +40,20 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("glideVelocityGainPerSecond")] public double GlideVelocityGainPerSecond { get; set; }
     /// <summary>Time the flip and spool take before the braking profile holds (s).</summary>
     [JsonPropertyName("flipLeadSeconds")] public double FlipLeadSeconds { get; set; }
+    /// <summary>
+    /// Seconds the lit Raptors hold at a low chamber pressure before they ramp and the ship
+    /// pitches up (s). Flights 11-15 pitch up 3.0-3.75 s after the first engine lights, with
+    /// under 1 m/s of speed rise. Zero lights straight into the ramp and the flip.
+    /// </summary>
+    [JsonPropertyName("ignitionHoldSeconds")] public double IgnitionHoldSeconds { get; set; }
+    /// <summary>Throttle fraction of the start hold, below the running floor.</summary>
+    [JsonPropertyName("ignitionHoldThrottle")] public double IgnitionHoldThrottle { get; set; }
+    /// <summary>
+    /// Tilt from the vertical below which the held engines go to mainstage (deg). The pitch-up
+    /// starts on the held engines; on Flight 15 the long plumes appear about half way through
+    /// the rotation. Zero releases the hold with the pitch-up.
+    /// </summary>
+    [JsonPropertyName("ignitionHoldReleaseTiltDegrees")] public double IgnitionHoldReleaseTiltDegrees { get; set; }
     /// <summary>Angle of attack the physical catch glide settles to below the descent's terminal speed (deg).</summary>
     [JsonPropertyName("glideTerminalAngleOfAttackDegrees")] public double GlideTerminalAngleOfAttackDegrees { get; set; } = 83.0;
     /// <summary>Speed below which the physical catch glide points its nose along the line to the cradle (m/s).</summary>
@@ -352,6 +366,9 @@ public sealed class TowerCatchBurnDefinition
             || string.IsNullOrWhiteSpace(Assumptions) || positive.Any(v => !double.IsFinite(v) || v <= 0.0)
             || BrakingFlapCommandScale < 0.0 || BrakingFlapCommandScale > 1.0 || !double.IsFinite(BrakingFlapCommandScale)
             || FlipRollDampingGain < 0.0 || !double.IsFinite(FlipRollDampingGain)
+            || IgnitionHoldSeconds < 0.0 || !double.IsFinite(IgnitionHoldSeconds)
+            || IgnitionHoldThrottle < 0.0 || IgnitionHoldThrottle > 1.0 || !double.IsFinite(IgnitionHoldThrottle)
+            || IgnitionHoldReleaseTiltDegrees < 0.0 || IgnitionHoldReleaseTiltDegrees >= 90.0 || !double.IsFinite(IgnitionHoldReleaseTiltDegrees)
             || RollAlignedToleranceDegrees < 0.0 || RollAlignedToleranceDegrees >= 90.0
             || GlideTerminalAngleOfAttackDegrees <= 0.0 || GlideTerminalAngleOfAttackDegrees > 90.0
             || GlideLiftPerDegreeMps2 <= 0.0 || GlideDriftPerDegreeMps <= 0.0

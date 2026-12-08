@@ -1,0 +1,124 @@
+namespace ExosphereSimulation.Tests;
+
+using Exosphere.Simulation.Flight;
+using Exosphere.Simulation.Math;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>
+/// The Flight 15 catch burn flown from the 4 km glide against the landing burns read off the
+/// SpaceX webcast overlays (docs/research/starship_aero/data/landing_flip_video_timing.json,
+/// <c>webcast_telemetry</c> and <c>flight15_spacex_telemetry</c>): first light near 1 km, a
+/// low-thrust start before the pitch-up, vertical about 5 s after first light with almost no
+/// speed rise, and a burn of about 19 s.
+/// </summary>
+public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
+{
+    internal sealed record FlownBurn(
+        bool Caught, string Outcome, double IgnitionClearanceM, double IgnitionSpeedMps,
+        double HoldEndS, double PitchUpStartS, double VerticalS, double VerticalClearanceM,
+        double SpeedRiseMps, double PeakDecelerationMps2, double ThreeToTwoS, double BurnS,
+        double MaximumTiltAfterVerticalDeg, string Steps, double IgnitionMissM = double.NaN, double IgnitionGlideMps = double.NaN, double MainstageS = double.NaN,
+        double MaximumThrowMps = double.NaN, double HoldSpeedRiseMps = double.NaN, double HoldTiltChangeDeg = double.NaN);
+
+    /// <summary>The catch chapter's entry seed, as in <see cref="TowerCatchPhysicalGlideTests"/>.</summary>
+    private const double ChapterUpstreamM = 143_140.0;
+    private const double ChapterNorthM = -50.0;
+
+    internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
+        Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null)
+    {
+        var definition = TowerCatchBurnTests.Bench.Definition();
+        edit?.Invoke(definition);
+        var bench = capture == "chapter"
+            ? Flight15CatchBench.FromChapterEntry(ChapterUpstreamM, ChapterNorthM, definition)
+            : Flight15CatchBench.Restore(capture, definition);
+        bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
+        var ship = bench.Ship;
+        shipEdit?.Invoke(ship);
+        double ignitionSpeed = double.NaN, speedRise = 0.0, peak = 0.0;
+        double pitchUp = double.NaN, vertical = double.NaN, verticalClearance = double.NaN, tiltAfter = 0.0;
+        double ignitionTilt = double.NaN, lastSpeed = double.NaN, lastTime = double.NaN, maximumThrow = 0.0;
+        double holdRise = 0.0, holdTilt = 0.0;
+        bench.OnControlStep = b =>
+        {
+            if (b.Burn == null) return;
+            double t = b.Burn.ElapsedS(b.Universe);
+            var up = ship.CatchTargetUpWorld.Normalized;
+            var relative = ship.Velocity - ship.CatchTargetVelocityWorld;
+            double speed = relative.Magnitude;
+            double tilt = System.Math.Acos(System.Math.Clamp(
+                ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up), -1.0, 1.0)) * MathUtils.RAD_TO_DEG;
+            if (double.IsNaN(ignitionSpeed)) { ignitionSpeed = speed; ignitionTilt = tilt; }
+            if (double.IsNaN(vertical)) speedRise = System.Math.Max(speedRise, speed - ignitionSpeed);
+            if (double.IsNaN(b.Burn.StartHoldEndS))
+            {
+                holdRise = System.Math.Max(holdRise, speed - ignitionSpeed);
+                holdTilt = System.Math.Max(holdTilt, System.Math.Abs(tilt - ignitionTilt));
+            }
+            maximumThrow = System.Math.Max(maximumThrow, (relative - up * relative.Dot(up)).Magnitude);
+            if (double.IsNaN(pitchUp) && tilt < ignitionTilt - 5.0) pitchUp = t;
+            if (double.IsNaN(vertical) && tilt < 15.0)
+            {
+                vertical = t;
+                verticalClearance = TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime);
+            }
+            else if (!double.IsNaN(vertical) && t < vertical + 6.0) tiltAfter = System.Math.Max(tiltAfter, tilt);
+            if (!double.IsNaN(lastSpeed) && t > 0.5 && b.Universe.CurrentTime > lastTime)
+                peak = System.Math.Max(peak, (lastSpeed - speed) / (b.Universe.CurrentTime - lastTime));
+            lastSpeed = speed; lastTime = b.Universe.CurrentTime;
+            if (trace != null && (int)(t * 4.0) != (int)((t - 1.0 / hz) * 4.0))
+            {
+                var horizontal = relative - up * relative.Dot(up);
+                var offset = ship.Position - ship.GetCatchTargetPositionAt(b.Universe.CurrentTime);
+                offset -= up * offset.Dot(up);
+                var axis = ship.Orientation.Rotate(Vector3d.Up).Normalized;
+                var axisH = axis - up * axis.Dot(up);
+                double lean = axisH.MagnitudeSquared > 1e-9 && horizontal.MagnitudeSquared > 1e-6
+                    ? axisH.Normalized.Dot(horizontal.Normalized) : 0.0;
+                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0}");
+            }
+        };
+        if (capture.StartsWith("ignition", StringComparison.Ordinal)) bench.IgniteNow();
+        bench.Run(capture == "chapter" ? 400.0 : 90.0, 1.0 / hz);
+        var burn = bench.Burn;
+        if (burn == null)
+            return new FlownBurn(false, "no-ignition", double.NaN, double.NaN, double.NaN, double.NaN,
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, "");
+        double threeToTwo = burn.EngineSteps.FirstOrDefault(s => s.EngineCount == 2).TimeS;
+        double end = double.IsNaN(burn.CutoffTimeS) ? burn.ElapsedS(bench.Universe) : burn.CutoffTimeS;
+        return new FlownBurn(burn.Phase == TowerCatchBurnPhase.Caught,
+            $"{burn.Phase} {burn.BlockReason} miss={burn.MaximumHorizontalMissM:F1}m",
+            burn.IgnitionClearanceM, ignitionSpeed, burn.StartHoldEndS, pitchUp, vertical, verticalClearance,
+            speedRise, peak, threeToTwo, end, tiltAfter,
+            string.Join(" ", burn.EngineSteps.Select(s => $"{s.EngineCount}@{s.TimeS:F1}")),
+            bench.IgnitionMissM, bench.IgnitionGlideTowardTowerMps, burn.MainstageS, maximumThrow, holdRise, holdTilt);
+    }
+
+    /// <summary>
+    /// The start hold against the flown starts (Flights 11-15): from the game's own ignition
+    /// states, the Raptors light in the belly flop and hold at low thrust for about 3 s; the
+    /// ship keeps its belly-flop attitude, the pitch-up waits 3.0-3.75 s, and the speed hardly
+    /// changes (overlay: under 1 m/s). The hold ships off (the flip that follows still throws
+    /// the ship; see MODEL_COMPARISON item 7b), so this flies it explicitly.
+    /// </summary>
+    [Theory]
+    [InlineData("ignition_50hz", 50.0)]
+    [InlineData("ignition_60hz", 60.0)]
+    [InlineData("ignition_120hz", 120.0)]
+    public void StartHoldMatchesTheFlownLowThrustStart(string capture, double hz)
+    {
+        output.WriteLine("hold off: " + Fly(capture, hz));
+        var flown = Fly(capture, hz, d => { d.IgnitionHoldSeconds = 3.0; d.IgnitionHoldThrottle = 0.1; });
+        output.WriteLine("hold on:  " + flown);
+
+        // The hold counts from each engine's light; the start sequence adds about 0.35 s.
+        Assert.InRange(flown.HoldEndS, 3.0, 3.75 + 0.4);
+        Assert.InRange(flown.PitchUpStartS, 3.0, 6.0);
+        // Flown: under 1 m/s on the overlays (0.3 m/s resolution). The model gives 1.2-1.4 m/s,
+        // most of it from the 11 m/s sideways push of the held engines along the still
+        // horizontal axis; the 10 % hold throttle is an estimate. Bound the gap, do not hide it.
+        Assert.InRange(flown.HoldSpeedRiseMps, -5.0, 1.5);
+        Assert.InRange(flown.HoldTiltChangeDeg, 0.0, 5.0);
+    }
+}

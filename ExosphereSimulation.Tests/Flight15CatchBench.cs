@@ -159,7 +159,10 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
             var cradleUp = Ship.CatchTargetUpWorld.Normalized;
             double clearance = TowerCatchBurn.UprightPinClearanceM(Ship, time);
             double descent = -(Ship.Velocity - Ship.CatchTargetVelocityWorld).Dot(cradleUp);
-            if (!GlideOnly && Definition.ShouldIgnite(clearance, descent)) Ignite(time);
+            // As the game's EDL: the ignition rule is armed only below the arm altitude.
+            bool armed = Definition.IgnitionArmAltitudeM <= 0.0
+                || _earth.GetAltitude(Ship.Position) < Definition.IgnitionArmAltitudeM;
+            if (!GlideOnly && armed && Definition.ShouldIgnite(clearance, descent)) Ignite(time);
         }
         if (Burn != null)
             Burn.Advance(universe, controlIntervalSeconds);
