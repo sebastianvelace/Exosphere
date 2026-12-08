@@ -179,6 +179,22 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("lateralMinimumHorizonPerZeroTime")] public double LateralMinimumHorizonPerZeroTime { get; set; }
 
     public double LateralMinimumHorizonS(int litEngines) => LateralMinimumHorizonPerZeroTime * LateralPlant(litEngines).ZeroTimeS;
+    /// <summary>
+    /// Above the terminal gate, brake the closing speed toward the cradle with at least the
+    /// constant deceleration that stops it there, <c>margin·v²/(2d)</c>, and damp the speed
+    /// across the line at <see cref="LateralStoppingCrossGainPerSecond"/>. Unlike the plan,
+    /// which trusts the identified side-channel gain, this demand grows whenever the ship falls
+    /// behind it. Flight 15 brakes its flip throw this way, holding a 25–30° retrograde lean
+    /// on three Raptors for about 4 s. Zero leaves the plan alone.
+    /// </summary>
+    [JsonPropertyName("lateralStoppingMargin")] public double LateralStoppingMargin { get; set; }
+    /// <summary>Damping (1/s) of the side speed across the ship–cradle line under the stopping law.</summary>
+    [JsonPropertyName("lateralStoppingCrossGainPerSecond")] public double LateralStoppingCrossGainPerSecond { get; set; } = 0.5;
+    /// <summary>
+    /// Shut the Raptors down one at a time (3→2→1), as every flown landing burn does, instead of
+    /// letting the selection skip a step when the demand falls below two engines' floor.
+    /// </summary>
+    [JsonPropertyName("engineStepDownOneAtATime")] public bool EngineStepDownOneAtATime { get; set; }
     /// <summary>Weight of command changes against command size in the side-acceleration plan (s²).</summary>
     [JsonPropertyName("lateralPlanSmoothingS2")] public double LateralPlanSmoothingS2 { get; set; }
 

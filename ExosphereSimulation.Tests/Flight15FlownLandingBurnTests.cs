@@ -129,4 +129,36 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(flown.HoldSpeedRiseMps, -5.0, 1.5);
         Assert.InRange(flown.HoldTiltChangeDeg, 0.0, 5.0);
     }
+
+    /// <summary>
+    /// A 148 t ship (main tanks empty, landing on the headers) whose three Raptors are held while
+    /// the throw exceeds 25 m/s: on release the demand is below two engines' floor, and the
+    /// selection skips from three straight to one. With <c>engineStepDownOneAtATime</c> it
+    /// steps 3→2→1, as every flown landing burn does.
+    /// </summary>
+    [Fact]
+    public void EnginesStepDownOneAtATimeWhenAsked()
+    {
+        int[] Steps(bool oneAtATime)
+        {
+            var flown = Fly("chapter:2000:-6370", 60.0, d =>
+                {
+                    d.IgnitionLeadM = 600.0;
+                    d.BrakingDecelerationMps2 = 10.5;
+                    d.TwoEngineMaximumLateralSpeedMps = 25.0;
+                    d.EngineStepDownOneAtATime = oneAtATime;
+                },
+                ship =>
+                {
+                    foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0))
+                    { part.LiquidFuel = 0.0; part.Oxidizer = 0.0; }
+                });
+            output.WriteLine($"oneAtATime={oneAtATime}: {flown.Steps}");
+            return flown.Steps.Split(' ').Select(s => int.Parse(s.Split('@')[0], System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        }
+        var skipping = Steps(false);
+        Assert.Contains(skipping.Zip(skipping.Skip(1)), pair => pair.First - pair.Second > 1 && pair.Second > 0);
+        var stepped = Steps(true);
+        Assert.All(stepped.Zip(stepped.Skip(1)).Where(pair => pair.Second > 0), pair => Assert.Equal(1, pair.First - pair.Second));
+    }
 }

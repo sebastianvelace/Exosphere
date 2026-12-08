@@ -302,6 +302,10 @@ public sealed class TowerCatchBurn
             homing = (wantedVelocity - horizontalVelocity) * _definition.LateralScheduleGainPerSecond;
             if (homing.Magnitude > lateralAuthority) homing = homing.Normalized * lateralAuthority;
         }
+        if (Phase == TowerCatchBurnPhase.Braking && _definition.LateralStoppingMargin > 0.0
+            && clearance > _definition.TerminalProfileClearanceM)
+            homing = TowerCatchTerminalGuidance.StoppingCommand(horizontalOffset, horizontalVelocity, homing,
+                _definition.LateralStoppingMargin, _definition.LateralStoppingCrossGainPerSecond);
         // The flip turns the ship in its pitch plane, where the body flaps add their authority
         // to the gimbals. A side command out of that plane would make it flip partly in yaw on
         // the gimbals alone: a nose 18° off the tower line stretched the flip from about 6 s
@@ -403,6 +407,11 @@ public sealed class TowerCatchBurn
             {
                 selected = 3;
                 _engines.SelectEngineCount(3);
+            }
+            if (_definition.EngineStepDownOneAtATime && selected < _engineCount - 1)
+            {
+                selected = _engineCount - 1;
+                _engines.SelectEngineCount(selected);
             }
             if (selected != _engineCount)
                 RecordEngines(universe, selected);

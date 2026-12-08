@@ -693,6 +693,14 @@ noted. The measurement history is in
     The flown three-engine phase brakes less than three Raptors at a 33–40 % floor do at
     148 t. Matching it needs either a heavier ship (about 170–195 t, inconsistent with the
     flown belly-flop speed under the current drag law) or a lower effective floor.
+
+    The stopping law and the one-at-a-time engine steps from these trials are now burn
+    options, off by default (`lateralStoppingMargin`, `lateralStoppingCrossGainPerSecond`,
+    `engineStepDownOneAtATime`), with unit tests and a bench test. The step rule only stops a
+    skip inside one frame: 2→1 can still follow on the next frame. The open item for the
+    tail is a terminal planner that respects the thrust bounds of each engine count, keeps
+    lateral authority through 3→2 (8.5 → 5.7 m/s² at the floor) and fits the ~20 t header
+    budget (about 18 s of burn).
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m

@@ -31,6 +31,25 @@ public static class TowerCatchTerminalGuidance
     }
 
     /// <summary>
+    /// Side acceleration (m/s²) that stops a ship closing on the cradle over it: along the
+    /// ship–cradle line, <c>margin·v²/(2d)</c> against the closing speed, and across it,
+    /// damping at <paramref name="crossGainPerSecond"/>. Returns <paramref name="plan"/> when
+    /// the ship is within 5 m, not closing, or when the plan already brakes harder.
+    /// </summary>
+    public static Vector3d StoppingCommand(Vector3d offset, Vector3d velocity, Vector3d plan,
+        double margin, double crossGainPerSecond)
+    {
+        double distance = offset.Magnitude;
+        if (distance <= 5.0) return plan;
+        var radial = offset / distance;
+        double closing = -velocity.Dot(radial);
+        if (closing <= 0.0) return plan;
+        var across = velocity + radial * closing;
+        var stopping = radial * (margin * closing * closing / (2.0 * distance)) - across * crossGainPerSecond;
+        return stopping.Dot(radial) > plan.Dot(radial) ? stopping : plan;
+    }
+
+    /// <summary>
     /// Shortest time (s) to bring a horizontal offset and velocity to rest over the cradle with
     /// a bang-bang side acceleration of <paramref name="authorityMps2"/>: the radial channel
     /// stops any motion away, then accelerates and brakes over the distance left (or past it
