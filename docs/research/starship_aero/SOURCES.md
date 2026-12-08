@@ -288,6 +288,46 @@ Other telemetry sources checked:
 - **Use:** the landing-relight thrust history and the flip timing of the catch burn.
 - **Data:** [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json).
 
+### Flight 15 ship catch on the SpaceX telemetry overlay and two cameras (2026-12-08)
+
+- **Where:**
+  - Webcast replay with the SpaceX overlay: <https://www.youtube.com/watch?v=KqGPHd7XAbs>.
+    The overlay gives altitude (0.1 km), an attitude icon, an engine status icon (lit engines
+    turn white) and an arm status icon.
+  - Drone view: <https://www.youtube.com/watch?v=kbJBJOHk33g>. The drone is static and the tower
+    is in frame.
+  - Tower-top camera looking up: <https://www.youtube.com/watch?v=AAt__NfP9No>.
+  - Flight 12 close-up tracking shot: <https://www.youtube.com/watch?v=CoDh-NY2jS8>.
+- **Confidence:**
+  - Overlay values are `primary`, read at 4 frames per second. Crossing times are good to about
+    ±0.15 s and segment speeds to about ±10 %.
+  - Video attitude angles are `secondary`: apparent, ±5°.
+- **Supports** (Flight 15, times from first engine light):
+  - Before the burn, the belly flop falls at about 100 m/s between 3.5 and 1 km.
+  - The three centre engines light in sequence, about 0.5 s apart, at about 1.1 km. The ship is
+    still in the belly-flop pose, and the plumes are short and split for about 4 s.
+  - The pitch-up takes about 2 s on the attitude icon (about 25°/s mean, the same rate as the
+    Flight 12 tracking shot). The ship is vertical 5.5 s after first light, at about 0.6 km.
+    Both the drone and the tower camera agree.
+  - The drone shows the pitch-up overshooting into a retrograde lean of 25–30° (apparent). The
+    ship holds it for about 4 s, which brakes the horizontal motion toward the tower, then
+    straightens over about 3 s.
+  - Mean descent rate: 0.95→0.55 km at about 89 m/s; 0.55→0.35 km at about 60 m/s;
+    0.35→0.25 km at 45 m/s; 0.25→0.15 km at 22 m/s.
+  - The burn steps from three engines to two at L+11.0 s (about 0.3 km, about 50 m/s), and from
+    two to one at L+17.25 s, 0.25 s before the arms report the catch.
+  - All engines are off at L+18.6 s. The ship covers about 1 km from first light to the catch.
+- **Does not support:** speed during the burn (the speed gauge is replaced by the flap icon below
+  about 500 km/h), nor the true pitch angle.
+- **Use:**
+  - ignition altitude and speed of the catch burn;
+  - flip duration and rate;
+  - the retrograde-lean braking phase;
+  - the engine-count schedule;
+  - the burn duration.
+- **Data:** [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json), clips
+  `flight15_*` and `flight12_tracking`.
+
 ### Super Heavy descent (same OCR extracts)
 
 - **Where:** `data/ift_terminal_descent/ift*_full_flight_1hz.csv`, booster columns;

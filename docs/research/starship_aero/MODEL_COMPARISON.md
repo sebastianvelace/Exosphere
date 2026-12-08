@@ -374,6 +374,33 @@ noted. The measurement history is in
   - The ramp moves the model toward the data but is not enough on its own. The video does
     not give the true pitch angle, because the camera looks steeply up. A side view with the
     horizon in frame through the whole flip is still needed. Not adopted.
+- **Flight 15 telemetry overlay and side views (2026-12-08,
+  [data/landing_flip_video_timing.json](data/landing_flip_video_timing.json), clips
+  `flight15_*`).** These are the first primary terminal numbers for a tower catch, and they
+  correct two assumptions above.
+
+  | Quantity | Flight 15 (overlay) | Model (single burn, 2026-11-24 trace) |
+  |---|---|---|
+  | Descent rate before light | about 100 m/s (3.5→1 km) | about 115 m/s |
+  | Altitude at first light | about 1.1 km (about 1 km above the catch) | about 1,425 m of pin clearance |
+  | First light → vertical | 5.5 s (rotation itself about 2 s, about 25°/s) | about 6 s |
+  | After vertical | 25–30° retrograde lean (apparent) held about 4 s, then straightens | tilt saturates at 10–15° |
+  | Engines | 3 lit about 0.5 s apart; 3→2 at L+11 s (about 0.3 km, about 50 m/s); 2→1 at L+17.25 s; off at L+18.6 s | 3→2→1; one engine only within 2.5 m |
+  | Path / duration | about 1 km in 18.6 s | about 1.4 km in about 38 s |
+
+  - *The catch is not the ocean profile.* The IFT ocean burns cover about 550 m. The catch
+    burn covers about 1 km from about 1.1 km. The "throw ≤ 20 m/s" bound above came from the
+    550 m path and does not hold for the catch.
+  - *The flown flip has a throw, and it is braked by a lean.* The drone shows the ship
+    overshooting vertical into a 25–30° retrograde lean. It holds that lean on full plumes for
+    about 4 s, then straightens onto the tower. The model cannot hold more than 10–15° (item 5),
+    and that, not the throw itself, is the missing piece.
+  - *Engine schedule.* The step to two engines comes at about 0.3 km and 50 m/s, well before the
+    model's step. The single engine runs for only the last 1.4 s.
+  - *Next model step:* fly a timed flip (about 2 s) to a commanded retrograde lean, with the
+    lean authority the 15° gimbal gives. Gate the result against the rows of this table: light
+    at about 1 km, vertical within about 6 s, three engines down to about 0.3 km, and a burn of
+    about 19 s.
 
 ### 8. Catch pin station
 
@@ -406,7 +433,8 @@ noted. The measurement history is in
   full text of Zhang 2021).
 - The reference area of the Chen 2025 coefficients.
 - Starship V3 landing mass and centre of mass. Only estimates exist (75–155 t dry).
-- Any primary terminal telemetry beyond the Flight 14 broadcast and timelines.
+- Any primary terminal telemetry beyond the Flight 14 broadcast, the Flight 15 overlay
+  (altitude at 0.1 km, engine and attitude icons, no speed below about 500 km/h) and timelines.
 
 ## Candidate gates
 

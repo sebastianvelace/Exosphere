@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "subject": "Starship ship landing flip and burn timing measured frame by frame on public videos",
-  "accessed_date": "2026-12-07",
+  "accessed_date": "2026-12-08",
   "confidence": "secondary (frame timing on public re-uploads of SpaceX footage; attitude angles are apparent, not corrected for camera geometry)",
   "method": "Frames extracted with ffmpeg at 1 and 4 frames per second; times are seconds from the start of each clip. Ignition is the first visible light at the engine skirt; full thrust is the first frame with a long plume; vertical is the first frame with the axis within a few degrees of the image vertical near level horizon. Apparent angles early in each clip are distorted by the camera looking steeply up and are not used.",
   "clips": [
@@ -12,7 +12,10 @@
       "frame_rate": 24,
       "events_clip_s": {
         "ignition_first_light": 2.5,
-        "short_plumes_low_thrust": [2.75, 7.5],
+        "short_plumes_low_thrust": [
+          2.75,
+          7.5
+        ],
         "long_plumes_full_thrust": 7.75,
         "axis_vertical": 12.6,
         "plume_end": 19.5
@@ -30,14 +33,305 @@
         "water_contact": 19.0
       },
       "notes": "Fish-eye buoy camera looking up; the apparent attitude before about 9 s is dominated by perspective. Ignition to water contact is about 17 s, consistent with the IFT-6 telemetry (14.5 s from the first sharp deceleration to below 30 km/h)."
+    },
+    {
+      "id": "flight12_tracking",
+      "url": "https://www.youtube.com/watch?v=CoDh-NY2jS8",
+      "title": "SpaceX Starship V3 flip and landing burn seen in amazing close-up from Indian Ocean (VideoFromSpace re-upload of SpaceX footage)",
+      "frame_rate": 30,
+      "events_clip_s": {
+        "ignition_glow": 2.0,
+        "ignition_flash": 2.5,
+        "short_plumes_low_thrust": [
+          2.75,
+          4.75
+        ],
+        "cut": 6.0
+      },
+      "apparent_tilt_from_vertical_deg_second_segment": [
+        [
+          6.25,
+          50
+        ],
+        [
+          6.5,
+          35
+        ],
+        [
+          7.0,
+          20
+        ],
+        [
+          7.5,
+          15
+        ],
+        [
+          8.0,
+          3
+        ],
+        [
+          8.25,
+          0
+        ]
+      ],
+      "notes": "Two edited segments. The second segment is a tracking shot with the horizon in frame; it shows the last 50 degrees of the pitch-up in about 2 s (about 25 deg/s mean)."
+    },
+    {
+      "id": "flight15_spacex_telemetry",
+      "url": "https://www.youtube.com/watch?v=KqGPHd7XAbs",
+      "title": "Starship Flight 15 webcast replay with the SpaceX telemetry overlay (altitude, attitude icon, engine status icon, arm status icon)",
+      "frame_rate": 30,
+      "confidence": "primary overlay values read at 4 frames per second; altitude is displayed to 0.1 km, so crossing times carry about +-0.15 s and segment speeds about +-10 percent",
+      "time_base": "clip seconds; first engine light L = 829.5 s = T+22:32:09.5",
+      "altitude_display_crossings_clip_s": [
+        [
+          806.4,
+          3.45
+        ],
+        [
+          811.1,
+          2.95
+        ],
+        [
+          816.9,
+          2.45
+        ],
+        [
+          821.1,
+          1.95
+        ],
+        [
+          825.9,
+          1.45
+        ],
+        [
+          830.1,
+          1.05
+        ],
+        [
+          831.2,
+          0.95
+        ],
+        [
+          833.4,
+          0.75
+        ],
+        [
+          835.6,
+          0.55
+        ],
+        [
+          837.1,
+          0.45
+        ],
+        [
+          838.9,
+          0.35
+        ],
+        [
+          841.1,
+          0.25
+        ],
+        [
+          845.6,
+          0.15
+        ]
+      ],
+      "derived_mean_descent_rate_mps": {
+        "3.45_to_0.95_km_unpowered_belly_flop": 101,
+        "0.95_to_0.75_km": 87,
+        "0.75_to_0.55_km": 91,
+        "0.55_to_0.45_km": 67,
+        "0.45_to_0.35_km": 56,
+        "0.35_to_0.25_km": 45,
+        "0.25_to_0.15_km": 22
+      },
+      "engine_status_clip_s": {
+        "first_engine": 829.5,
+        "second_engine": 830.125,
+        "third_engine": 830.625,
+        "three_to_two": 840.5,
+        "two_to_one": 846.75,
+        "all_off": 848.125
+      },
+      "attitude_icon_clip_s": {
+        "belly_flop_until": 832.5,
+        "rotation": [
+          832.75,
+          834.5
+        ],
+        "vertical_from": 835.0
+      },
+      "arm_status_icon_clip_s": {
+        "closing_start": 842.0,
+        "closed_catch": 847.0
+      },
+      "derived": {
+        "ignition_altitude_km": 1.1,
+        "vertical_speed_at_ignition_mps": 100,
+        "first_light_to_vertical_s": 5.5,
+        "first_light_to_cutoff_s": 18.6,
+        "engines": "staggered start about 0.5 s apart; three engines for 11.0 s, two for 6.25 s, one for 1.4 s",
+        "path_first_light_to_catch_m": 1000
+      },
+      "notes": "The engine icon shows the three centre sea-level Raptors lighting in sequence while the attitude icon is still in the belly-flop pose; the pitch-up to vertical takes about 2 s on the icon and completes 5.5 s after first light at about 0.6 km. The 3->2 step comes at about 0.3 km and 50 m/s; the 2->1 step comes 0.25 s before the arms report the catch; all engines are off about 1 s after the catch."
+    },
+    {
+      "id": "flight15_drone",
+      "url": "https://www.youtube.com/watch?v=kbJBJOHk33g",
+      "title": "Starship Flight 15 ship catch, SpaceX drone footage (re-upload)",
+      "frame_rate": 59.94,
+      "events_clip_s": {
+        "ship_enters_frame_lit": 2.25,
+        "axis_vertical_crossing": 5.25,
+        "retrograde_lean_hold": [
+          5.75,
+          9.5
+        ],
+        "axis_vertical_again": 12.5,
+        "at_tower": 12.5
+      },
+      "apparent_tilt_from_vertical_deg": [
+        [
+          2.5,
+          55
+        ],
+        [
+          2.75,
+          50
+        ],
+        [
+          3.0,
+          45
+        ],
+        [
+          3.25,
+          40
+        ],
+        [
+          3.5,
+          35
+        ],
+        [
+          3.75,
+          30
+        ],
+        [
+          4.0,
+          22
+        ],
+        [
+          4.25,
+          18
+        ],
+        [
+          4.5,
+          12
+        ],
+        [
+          4.75,
+          7
+        ],
+        [
+          5.0,
+          2
+        ],
+        [
+          5.25,
+          0
+        ],
+        [
+          5.5,
+          -5
+        ],
+        [
+          5.75,
+          -12
+        ],
+        [
+          6.0,
+          -20
+        ],
+        [
+          6.5,
+          -25
+        ],
+        [
+          7.0,
+          -30
+        ],
+        [
+          8.0,
+          -30
+        ],
+        [
+          9.0,
+          -25
+        ],
+        [
+          10.0,
+          -22
+        ],
+        [
+          11.0,
+          -15
+        ],
+        [
+          11.5,
+          -10
+        ],
+        [
+          12.0,
+          -5
+        ],
+        [
+          12.5,
+          0
+        ]
+      ],
+      "notes": "Static drone with the tower in frame; positive tilt leans the nose toward the direction of travel, negative leans it back. Angles are apparent (projection on the image plane, +-5 degrees). The ship enters the frame already lit and part way through the pitch-up; the pitch-up overshoots vertical into a retrograde lean of about 25-30 degrees held for about 4 s with long plumes, which brakes the horizontal motion toward the tower, then the ship straightens over about 3 s onto the tower. Plumes are short and split (two streaks) until about 4.25 s and long from about 4.75 s."
+    },
+    {
+      "id": "flight15_tower_cam",
+      "url": "https://www.youtube.com/watch?v=AAt__NfP9No",
+      "title": "Starship Flight 15 ship catch seen from the tower top camera (re-upload of SpaceX footage)",
+      "frame_rate": 24,
+      "events_clip_s": {
+        "ignition_first_light": 6.25,
+        "short_split_plumes_low_thrust": [
+          6.75,
+          10.5
+        ],
+        "engines_end_on_flip_complete": 11.75,
+        "long_plume_from": 11.75,
+        "ship_passes_camera": [
+          18.0,
+          20.0
+        ],
+        "ship_arrested_by_arms": 20.5,
+        "last_visible_exhaust": 24.25
+      },
+      "notes": "Camera on the tower looking up. First light to end-on view (vertical) is 5.5 s, matching the telemetry; the low-thrust phase shows two short separate pink plumes. First light to arrest is about 14.3 s on this clip."
     }
   ],
   "related_primary": {
     "spacex_timelines_via_wikipedia": {
-      "IFT-4": {"landing_flip": "+01:05:36", "landing_burn": "+01:05:39", "splashdown": "+01:05:56"},
-      "IFT-5": {"landing_flip": "+01:05:15", "landing_burn": "+01:05:20", "splashdown": "+01:05:40"},
-      "IFT-6": {"landing_flip": "+01:04:56", "landing_burn": "+01:05:01", "splashdown": "+01:05:24"}
+      "IFT-4": {
+        "landing_flip": "+01:05:36",
+        "landing_burn": "+01:05:39",
+        "splashdown": "+01:05:56"
+      },
+      "IFT-5": {
+        "landing_flip": "+01:05:15",
+        "landing_burn": "+01:05:20",
+        "splashdown": "+01:05:40"
+      },
+      "IFT-6": {
+        "landing_flip": "+01:04:56",
+        "landing_burn": "+01:05:01",
+        "splashdown": "+01:05:24"
+      }
     }
   },
-  "result": "The engines light while the ship is still in the belly flop and run at visibly low thrust for about 5 s (short plumes) before the long full-thrust plumes appear; SpaceX's timelines put the landing flip 3-5 s before the landing burn. The axis reaches vertical about 10 s after first light and the burn lasts about 17 s in total."
+  "result": "The engines light while the ship is still in the belly flop, in sequence about 0.5 s apart, and run with short low-thrust plumes for about 4 s; the pitch-up itself takes about 2 s at about 25 deg/s and ends about 5.5 s after first light. On Flight 15 (SpaceX telemetry) the ship falls at about 100 m/s, lights at about 1.1 km, is vertical at about 0.6 km, overshoots into a 25-30 degree retrograde lean held for about 4 s to kill the horizontal speed toward the tower, steps 3->2 engines at about 0.3 km and 50 m/s, steps 2->1 at the catch, and shuts down 18.6 s after first light after covering about 1 km. Ocean landings (IFT-4..6, Flight 13) show the same order of events and a 17-19 s burn."
 }
