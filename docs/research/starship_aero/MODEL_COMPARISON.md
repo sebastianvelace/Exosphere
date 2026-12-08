@@ -675,6 +675,24 @@ noted. The measurement history is in
     dry at about 33 s (one 120 Hz run catches at 32.9 s). The floor alone does not close the
     timeline. The 148 t burn still has to be redesigned around the flip throw and roll. Not
     adopted. The bench `Fly` takes a `catalogEdit` for these trials.
+  - *Burn redesign at 148 t (same day, not adopted).* These runs commit to 148 t, the mass
+    whose belly flop falls at the flown 100 m/s, and turn the arms onto the approach at
+    ignition (bench `alignArms`), so the burn is studied apart from the glide heading. Glide
+    seeds at 148 t arrive 21–83° off the arms. Lighting happens at 956–996 m and 104–107 m/s,
+    as flown. The trials:
+    - With a 33 % floor, three Raptors held while the throw exceeds 25 m/s, a v²/2d stopping
+      law and one-at-a-time engine steps, the run steps 3→2 at 10.6–13.1 s (flown 11 s) with
+      a 10.5–12.9 m/s² peak (flown 10.6–13.9).
+    - The three-engine phase still brakes the descent harder than flown: about 19 m/s at
+      0.17 km against about 50 m/s at 0.3 km. Two Raptors at their floor cannot descend at
+      148 t, so the ship stops about 140 m up and crawls down on one engine. The headers run
+      dry at 31–34 s.
+    - A 2–3.5 s low-thrust start (10 %) raises the throw to 78–94 m/s and ends in a missed
+      approach, as in the earlier start-hold trials.
+
+    The flown three-engine phase brakes less than three Raptors at a 33–40 % floor do at
+    148 t. Matching it needs either a heavier ship (about 170–195 t, inconsistent with the
+    flown belly-flop speed under the current drag law) or a lower effective floor.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m

@@ -53,6 +53,12 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
     public double IgnitionNoseTowardTower { get; private set; } = double.NaN;
     /// <summary>Optional per-control-step observer, called after the commands are set.</summary>
     public Action<Flight15CatchBench>? OnControlStep { get; set; }
+    /// <summary>
+    /// Turns the arms at ignition so they lie along the approach (the ship–cradle line), as if
+    /// the tower faced the arrival. Lets the burn be studied apart from the glide's heading.
+    /// </summary>
+    public bool AlignArmsWithIgnitionApproach { get; set; }
+    private double _armRotationRad;
 
     private Flight15CatchBench(Universe universe, Vessel ship, CelestialBody earth, LaunchSite site,
         TowerCatchBurnDefinition definition)
@@ -236,6 +242,15 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         var offset = Ship.Position - Ship.GetCatchTargetPositionAt(time);
         offset -= up * offset.Dot(up);
         IgnitionMissM = offset.Magnitude;
+        if (AlignArmsWithIgnitionApproach && offset.MagnitudeSquared > 1e-6)
+        {
+            var arms = Ship.CatchTargetRails.ArmAxisWorld;
+            arms = (arms - up * arms.Dot(up)).Normalized;
+            var toward = offset.Normalized;
+            if (arms.Dot(toward) < 0.0) toward = -toward;
+            _armRotationRad = System.Math.Atan2(arms.Cross(toward).Dot(up), arms.Dot(toward));
+            RefreshCatchTarget(time);
+        }
         IgnitionGlideTowardTowerMps = offset.MagnitudeSquared > 1e-9 ? -relative.Dot(offset.Normalized) : 0.0;
         var axis = Ship.Orientation.Rotate(Vector3d.Up);
         var nose = axis - up * axis.Dot(up);
@@ -252,7 +267,11 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         Ship.CatchTargetUpWorld = _site.GetLocalFrame(_earth, time).Up;
         Ship.CatchTargetVelocityWorld = _earth.Velocity + _earth.GetSurfaceVelocity(cradle);
         Ship.CatchTargetEpochSeconds = time;
-        Ship.CatchTargetRails = spec.GetCatchArmRails(_site, _earth, time);
+        var rails = spec.GetCatchArmRails(_site, _earth, time);
+        if (_armRotationRad != 0.0)
+            rails = rails with { ArmAxisWorld = Quaterniond.FromAxisAngle(Ship.CatchTargetUpWorld.Normalized, _armRotationRad)
+                .Rotate(rails.ArmAxisWorld) };
+        Ship.CatchTargetRails = rails;
     }
 
     private static string DataDirectory()
