@@ -650,6 +650,20 @@ noted. The measurement history is in
     22.9–53.6 s. Adding retrograde predictor steering (`retrogradeSteeringMaximumDegrees`
     20–30) gives 27.8–74 s. Every run still steps to one engine near 19 s and crawls over the
     cradle on it. Not adopted.
+  - *148 t from the current chapter seed (same day, after the lift-reversal fix).* With the
+    main tanks emptied (148 t, landing on the headers), the seed shifted 2,000 m north and
+    6,370 m downstream lights at 1,264 m and 107 m/s, 383 m from the cradle, with no glide
+    toward it. The burn as tuned for 215 t then fails in three ways:
+    - the engines sit at their 40 % floor throughout, and the ship stops 505 m up;
+    - the flip throws 75 m/s, and the ship passes the cradle at 7 s;
+    - the flip rolls the ship −63° (about 10° at 215 t), and the roll is never corrected,
+      because roll alignment waits for tilt below 10° and clearance below 150 m.
+
+    The headers run dry at 33.8 s. The flown timeline does not fix the mass either. A gentle
+    three-engine phase (3→2 at 11 s, still about 50 m/s at 0.3 km) at a 40 % floor implies
+    about 170–195 t. The 10.6–13.9 m/s² peak deceleration implies about 140 t. Choosing
+    between them needs the landing mass or the Raptor 3 minimum throttle. The bench `Fly`
+    accepts `chapter:north:upstream` for these seeds.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m

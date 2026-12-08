@@ -22,7 +22,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double MaximumThrowMps = double.NaN, double HoldSpeedRiseMps = double.NaN, double HoldTiltChangeDeg = double.NaN);
 
     /// <summary>
-    /// Flies a fixture capture, or with <c>chapter[:northShiftM]</c> the game's 70 km chapter entry
+    /// Flies a fixture capture, or with <c>chapter[:northShiftM[:upstreamShiftM]]</c> the game's 70 km chapter entry
     /// (<see cref="Flight15CatchBench.FromGameEntry"/>), optionally shifted north for sweeps.
     /// </summary>
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
@@ -31,8 +31,11 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         var definition = TowerCatchBurnTests.Bench.Definition();
         edit?.Invoke(definition);
         var bench = capture.StartsWith("chapter", StringComparison.Ordinal)
-            ? Flight15CatchBench.FromGameEntry(definition, northShiftM: capture.Contains(':')
-                ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0)
+            ? Flight15CatchBench.FromGameEntry(definition,
+                upstreamShiftM: capture.Split(':').Length > 2
+                    ? double.Parse(capture.Split(':')[2], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
+                northShiftM: capture.Contains(':')
+                    ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0)
             : Flight15CatchBench.Restore(capture, definition);
         bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
         var ship = bench.Ship;
