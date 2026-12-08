@@ -548,6 +548,33 @@ noted. The measurement history is in
     25 times smaller than pitch. The descent now solves the flaps in angular acceleration
     (inverse-inertia weights, as the catch glide and burn already do). The roll stays below
     0.05 rad/s and the flaps stay symmetric (about 45° each) through the subsonic descent.
+- **Where the catch burn's time goes: the roll onto the arms (2026-12-08).**
+  - *In game today* (`flight15catchverify`, single-burn chapter, 215 t at ignition): caught at
+    50, 60 and 120 Hz with `limitExceeded=False`. Engines go 3→2 at +7.2–7.3 s, 2→1 at
+    +25.8–26.3 s and off at +38.2 / 46.9 / 56.0 s, with the catch at +40.6 / 49.1 / 60.6 s.
+    Flight 15 flew 3→2 at +11 s, 2→1 at +17.25 s and caught at 18.6 s.
+  - *The flip itself is not the gap.* On the game's ignition states the pitch rate peaks at
+    22–26°/s, the rate on the Flight 15 attitude icon, and vertical comes 5.1–5.9 s after
+    light (flown 4.75–6 s). A ±15° gimbal or a gimbal rate of 30–100°/s changes neither the
+    rotation nor the 75–90 m/s throw. Bang-bang on three Raptors at the 40 % floor and ±15°
+    gives a 90° rotation of about 2.7 s and a throw of about 38 m/s, close to the roughly
+    40 m/s that the Flight 15 drone's retrograde lean brakes.
+  - *The single-engine hover is the gap.* The ship reaches 28 m above the arms 28 s after light
+    with no drift. It then hovers 3–4 m above them on one Raptor at 62–72 % for about 28 s,
+    rolling at 2.9°/s until its pins face the arms. The glide approaches the cradle radially,
+    50–88° off the east-west arm axis, so the flip plane does not contain the arms. Flight 15
+    returned from the west along the arms and flew its last Raptor alone for 1.4 s.
+  - *Approach along the arms (`glideApproachAlongArms`, off).* The glide's approach axis and the
+    high-speed guidance's ignition point move onto the arm line, on a side of the tower chosen
+    once. On the bench chapter entry the burn falls from 37.3 s to 28.6–29.6 s at 50 and
+    60 Hz, with 3–4 s on one engine instead of 11 s. At 120 Hz the high-speed glide overflies
+    the tower near 13 km, arrives 280–320 m across the arm line, and the terminal glide (drift
+    only along the nose) cannot remove it. In the game, whose entry sits 3.2 km across track from
+    the bench's for a cause not yet identified, all three rates miss (ignition 444–511 m out,
+    nose 20–34° off the tower). Not adopted.
+  - *Next.* Find why the game and bench entries differ by 3.2 km. Then close the cross-track
+    onto the arm line in the high-speed glide (above 10 km, where lift still has authority),
+    and re-seed the chapter for an approach from the west along the arms.
 
 ### 8. Catch pin station
 

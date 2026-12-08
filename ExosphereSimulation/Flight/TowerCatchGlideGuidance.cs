@@ -39,7 +39,12 @@ public sealed class TowerCatchGlideGuidance
     {
         _nextGlidePlanEpoch = 0.0;
         _glidePlan = default;
+        _armSide = 0.0;
     }
+
+    // Side of the tower along the arms the approach comes from, chosen once: an overflight
+    // must not move the ignition point to the far side.
+    private double _armSide;
 
     /// <param name="singleBurnDefinition">Single-burn catch estimate, or null for the powered-descent catch.</param>
     public TowerCatchGlideSteering Steer(Vessel vessel, CelestialBody body, double time, Vector3d catchTargetPosition,
@@ -68,8 +73,13 @@ public sealed class TowerCatchGlideGuidance
             lineOfSight -= cradleUp * lineOfSight.Dot(cradleUp);
             double glideTowardTower = lineOfSight.MagnitudeSquared > 1e-6
                 ? glideHorizontalVelocity.Dot(lineOfSight.Normalized) : 0.0;
-            ignitionPoint = TowerCatchApproachPlanner.IgnitionPoint(catchTargetPosition, cradleUp,
-                vessel.Position, leadDefinition.IgnitionLeadDistanceM(glideTowardTower));
+            double lead = leadDefinition.IgnitionLeadDistanceM(glideTowardTower);
+            ignitionPoint = leadDefinition.GlideApproachAlongArms
+                ? TowerCatchApproachPlanner.IgnitionPointAlongArms(catchTargetPosition, cradleUp,
+                    vessel.Position, vessel.CatchTargetRails.ArmAxisWorld, lead,
+                    _armSide = _armSide != 0.0 ? _armSide : TowerCatchApproachPlanner.ArmSide(
+                        catchTargetPosition, cradleUp, vessel.Position, vessel.CatchTargetRails.ArmAxisWorld))
+                : TowerCatchApproachPlanner.IgnitionPoint(catchTargetPosition, cradleUp, vessel.Position, lead);
             targetOffset = ignitionPoint - vessel.Position;
         }
         // Match the vehicle's surface-velocity frame. The cradle velocity is

@@ -24,6 +24,34 @@ public sealed class TowerCatchApproachPlannerTests
     }
 
     [Fact]
+    public void AlongArmsIgnitionPointLiesOnTheArmLineOnTheShipsSide()
+    {
+        var cradle = new Vector3d(0, 60, 0);
+        var arms = new Vector3d(1, 0, 0);
+        var ship = new Vector3d(-3000, 5000, 400); // west of the tower, 400 m off the arm line
+
+        var point = TowerCatchApproachPlanner.IgnitionPointAlongArms(cradle, Up, ship, arms, 380.0);
+
+        var fromCradle = point - cradle;
+        Assert.Equal(-380.0, fromCradle.X, 9);   // out along the arms, on the ship's (west) side
+        Assert.Equal(0.0, fromCradle.Y, 9);
+        Assert.Equal(0.0, fromCradle.Z, 9);      // on the arm line, not the line of sight
+        Assert.Equal(-1.0, TowerCatchApproachPlanner.ArmSide(cradle, Up, ship, arms));
+    }
+
+    [Fact]
+    public void ALatchedArmSideKeepsTheIgnitionPointAfterAnOverflight()
+    {
+        var cradle = new Vector3d(0, 60, 0);
+        var arms = new Vector3d(1, 0, 0);
+        var pastTheTower = new Vector3d(200, 9000, 0); // overflew to the east
+
+        var point = TowerCatchApproachPlanner.IgnitionPointAlongArms(cradle, Up, pastTheTower, arms, 380.0, side: -1.0);
+
+        Assert.Equal(-380.0, (point - cradle).X, 9);
+    }
+
+    [Fact]
     public void GlideCommandClosesOnTheIgnitionPointAndDampsCrossDrift()
     {
         var definition = TowerCatchBurnTests.Bench.Definition();

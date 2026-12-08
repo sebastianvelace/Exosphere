@@ -26,6 +26,29 @@ public static class TowerCatchApproachPlanner
     }
 
     /// <summary>
+    /// Ignition point on the catch-arm line: the lead distance out from the cradle along the
+    /// arm axis, on the ship's side of the tower, so the flip happens in the arms' plane.
+    /// </summary>
+    public static Vector3d IgnitionPointAlongArms(Vector3d cradleWorld, Vector3d upWorld, Vector3d shipWorld,
+        Vector3d armAxisWorld, double leadM, double side = 0.0)
+    {
+        var up = upWorld.Normalized;
+        var arms = armAxisWorld - up * armAxisWorld.Dot(up);
+        if (arms.MagnitudeSquared < 1e-12) return IgnitionPoint(cradleWorld, upWorld, shipWorld, leadM);
+        arms = arms.Normalized;
+        if (side == 0.0) side = ArmSide(cradleWorld, upWorld, shipWorld, armAxisWorld);
+        return cradleWorld + arms * (System.Math.Sign(side) * leadM);
+    }
+
+    /// <summary>Side of the tower (±1 along the arm axis) the ship is on.</summary>
+    public static double ArmSide(Vector3d cradleWorld, Vector3d upWorld, Vector3d shipWorld, Vector3d armAxisWorld)
+    {
+        var up = upWorld.Normalized;
+        var arms = armAxisWorld - up * armAxisWorld.Dot(up);
+        return (shipWorld - cradleWorld).Dot(arms) < 0.0 ? -1.0 : 1.0;
+    }
+
+    /// <summary>
     /// Horizontal acceleration the glide should produce: track a closing speed toward the
     /// ignition point, bounded by the glide the belly flop can sustain. Of the laws tried in the
     /// game this one reached ignition best aligned (see the Flight 15 capture audit); a timed

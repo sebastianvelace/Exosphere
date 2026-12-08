@@ -23,6 +23,7 @@ public sealed class TowerCatchPhysicalGlide
     private bool _initialized;
     private double _angleOffset;
     private Vector3d _approachAxis;
+    private double _armSide;
     private Vector3d _noseHeading;
 
     public double LastAngleOfAttackDegrees { get; private set; }
@@ -49,7 +50,7 @@ public sealed class TowerCatchPhysicalGlide
     private double _shapedRollRate;
     private Vector3d _heldHeading;
 
-    public void Reset() { _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
+    public void Reset() { _armSide = 0.0; _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
         _angleErrorIntegral = 0.0; _shapedAngle = double.NaN; _shapedAngleRate = 0.0;
         _headingFrame = Vector3d.Zero; _shapedHeading = double.NaN; _shapedHeadingRate = 0.0;
         _shapedRoll = double.NaN; _shapedRollRate = 0.0;
@@ -117,6 +118,18 @@ public sealed class TowerCatchPhysicalGlide
                 _approachAxis = toCradle.Magnitude > catchDefinition.GlideAxisMinimumDistanceM ? bearing
                     : TurnToward(_approachAxis, bearing, up,
                         catchDefinition.GlideAxisTurnRateDegPerS * MathUtils.DEG_TO_RAD * controlIntervalSeconds);
+            }
+            if (catchDefinition.GlideApproachAlongArms && ship.CatchTargetRails.IsDefined)
+            {
+                var arms = ship.CatchTargetRails.ArmAxisWorld - up * ship.CatchTargetRails.ArmAxisWorld.Dot(up);
+                if (arms.MagnitudeSquared > 1e-12)
+                {
+                    // Toward the cradle from the side the ship arrives on, chosen once.
+                    if (_armSide == 0.0)
+                        _armSide = TowerCatchApproachPlanner.ArmSide(cradlePosition, up, ship.Position,
+                            ship.CatchTargetRails.ArmAxisWorld);
+                    _approachAxis = -arms.Normalized * _armSide;
+                }
             }
             _approachAxis = (_approachAxis - up * _approachAxis.Dot(up)).Normalized;
             var across = up.Cross(_approachAxis).Normalized;

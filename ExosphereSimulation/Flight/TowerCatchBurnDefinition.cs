@@ -94,6 +94,14 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("glideMaximumAccelerationMps2")] public double GlideMaximumAccelerationMps2 { get; set; } = 1.5;
     /// <summary>When true the glide's approach axis follows the bearing to the cradle down to the final alignment altitude.</summary>
     [JsonPropertyName("glideRadialApproach")] public bool GlideRadialApproach { get; set; } = true;
+    /// <summary>
+    /// Approach the cradle along the catch arms: the glide's approach axis is the arm axis
+    /// (on the ship's side of the tower) instead of the bearing to the cradle, so the ship
+    /// ignites on the arm line with its nose toward the tower and flips in the arms' plane,
+    /// where its pins (the flip pitch axis) already face the rails. Flight 15 returned from
+    /// the west along the east-west arms.
+    /// </summary>
+    [JsonPropertyName("glideApproachAlongArms")] public bool GlideApproachAlongArms { get; set; }
     /// <summary>Rate at which the approach axis may turn toward the bearing inside the axis minimum distance (deg/s).</summary>
     [JsonPropertyName("glideAxisTurnRateDegPerS")] public double GlideAxisTurnRateDegPerS { get; set; } = 2.0;
     /// <summary>Weight of arriving at rest in the terminal glide guidance: 0 = position only (zero-effort miss), 1 = position and rest.</summary>
