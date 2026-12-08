@@ -733,6 +733,24 @@ noted. The measurement history is in
 
     The 28 % floor is below the about 33 % of the secondary sources. It is a calibration
     against the overlay, not a published value.
+  - *Shortening the single-engine tail (same day, not adopted).* All runs start from the
+    148 t candidate above.
+    - A retrograde-aimed flip with flip attitude damping 7 (instead of 3.5) no longer
+      overshoots the lean. It catches 6 of 6 at 50, 60 and 120 Hz for leads of 380 and 420 m,
+      with 3→2 at 11.2-11.9 s and 2→1 at 17.7-18.2 s. The tail still lasts about 10 s, because
+      the ship still passes the cradle at 35-40 m/s near 10 s and comes back from 60-70 m.
+    - None of these shortens the tail:
+      - keeping the second engine through a hover (`twoEngineHoldAllowsHover`): the headers
+        run dry at 35 s;
+      - a 6 m hold clearance;
+      - lateral horizons of 3-4 T_z: at 3-3.5 T_z the approach is missed, and 4 T_z runs dry;
+      - the approach-velocity schedule (gain 0.6-1, κ 0.3-0.5).
+    - A 2-3 s start hold at 10 % throttle with release at 30-50° of tilt never completes the
+      flip: the ship reaches the ground still tilted, or is lost. The flaps and the gimbals at
+      10 % cannot pitch the ship up within the 2 s seen on the tower camera.
+
+    The flight evidence points at a smaller throw toward the tower than the model's
+    60-62 m/s, or a faster flip on more aerodynamic authority. Both are still open.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
