@@ -407,6 +407,25 @@ Other telemetry sources checked:
 - **Note:** the 36 m arm length in Baidu Baike comes with other implausible figures. Treat
   the catch mechanism's dynamics as unpublished.
 
+### Chen Y. et al. (2023). Online trajectory optimization method for large attitude flip vertical landing of the Starship-like vehicle. Mathematics 11(2):288
+
+- **Where:** https://www.mdpi.com/2227-7390/11/2/288 (read 2026-12-08). The values below come
+  from Table 1, read from an extracted summary, because the table is an image. Verify them
+  against the PDF before using them as numbers.
+- **Confidence:** `peer-reviewed` optimal-control study. The parameters are the authors'
+  assumptions, not SpaceX data.
+- **Supports:**
+  - Initial mass 120 t and dry mass 85 t.
+  - Length 50 m and radius 4.5 m.
+  - Centre of mass at 20 m and centre of pressure at 22.5 m. The centre of mass sits aft of
+    the centre of pressure, so the belly flop is pitch-unstable toward tail-down.
+  - Pitch inertia as a uniform cylinder, J = (1/12)·m·(6r² + l²), which is about
+    2.6 × 10⁷ kg·m² at 120 t.
+  - Thrust 880–2,210 kN, nozzle swing ±20° at 20°/s, and Isp 330 s.
+  - The flip starts at 600 m and 85 m/s down from a 90° pitch.
+- **Use:** the third independent bound, with Chen 2025 and Li 2022, on the landing pitch
+  inertia and centre of mass (MODEL_COMPARISON item 7b, "Mass properties decide the flip").
+
 ### Mass estimates
 
 - **Where:** press and community estimates (Payload Space, New Space Economy, r/spacex).

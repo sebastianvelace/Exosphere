@@ -472,6 +472,53 @@ noted. The measurement history is in
     landing mass and pitch inertia (Chen gives 1.25–3.2 × 10⁷ kg·m² at 120–135 t; the model
     has 4.2 × 10⁷ at 148 t).
 
+- **Mass properties decide the flip (2026-12-08).**
+  - *Three independent CFD/optimal-control models agree; the model sits outside all three.*
+    Pitch inertia: Chen 2025 1.25–3.2 × 10⁷ kg·m² (120–135 t); Chen et al. 2023 (MDPI
+    Mathematics 11(2) 288) a uniform cylinder, (1/12)·m·(6r² + l²) ≈ 2.6 × 10⁷ at 120 t;
+    Li 2022 I_y/I_x = 7 at 140 t, about 2 × 10⁷. The model has 4.2 × 10⁷ at 148 t. Centre of
+    mass: Li 0.58 L and Chen 2025 0.60 L from the nose; Chen 2023 puts it 2.5 m aft of the
+    centre of pressure (l_cg 20 m, l_cp 22.5 m on 50 m). The model has about 0.52 L, ahead of
+    the planform centroid, so its body alone is stable in the belly flop.
+  - *Why it matters.* Three Raptors at the 40 % floor (3.2 MN) on a ±15° gimbal with a 20 m
+    arm give about 1.7 × 10⁷ N·m. On 4.2 × 10⁷ the bang-bang 90° rotation takes at least
+    4 s, so the flip spends about 4 s at the floor and adds about 85 m/s: 35 m/s off the
+    descent and a 75 m/s throw. The flown flip (2–3 s, no speed rise) needs about half that
+    inertia or an aerodynamic pitch-up the forward-centred model cannot produce.
+  - *What that does to the catch at the data-backed 148 t.* With ±15° and a 2 s start hold,
+    the bench timing matches the flown one: pitch-up 3.4 s and vertical 6.2 s after light,
+    at 610 m. But the ship arrives vertical at 68 m/s down with 75 m/s sideways, against
+    about 80–87 m/s down and about 40 m/s sideways flown. Two Raptors at their floor
+    (1.54 g at 148 t) then over-brake the descent: it stops 340 m above the cradle, crawls
+    down on one engine, and runs the 20 t of header propellant dry about 35 s after light.
+    Nothing below the flip fixes this. Tried and rejected on the chapter bench: ignition
+    leads 200–1100 m, braking decelerations 9–12 m/s² (they move the ignition below the
+    flown 0.9–1.1 km), retrograde steering, the approach-velocity schedule, a retrograde
+    flip, and a fixed-final-time (Apollo-form) polynomial braking law. From the post-flip
+    state no plan stays above the two-engine floor.
+  - *Shifting mass aft alone does not work.* Moving 8–15 t of dry mass from the nose to the
+    engine bay (centre of mass 24.9 m) saturates the aft flaps at 90° in the glide, which
+    then oscillates at up to 22°/s and misses by 12–45 km. So the flap and body aerodynamics
+    would have to be re-checked against Li 2022's trims with the papers' centre of mass, not
+    the current one.
+  - *A defect found on the way.* The Flight 12–15 ship carries the 6 t, 3.5 m V3 hot-stage
+    ring (`starship_v3_hotstage_flight12`) below its engines after separation. The
+    separation logic keeps every decoupler on the upper stage, but V3 integrates the ring
+    into the booster. The landing ship is therefore 57.5 m and 6 t heavier at the tail than
+    it should be. It also carries `starship_landing_gear` (3 t), which a caught ship has no
+    use for.
+  - *The 215 t game chapter.* It still catches, but in 46–60 s against the flown 17–21 s.
+    A 2–3 s start hold makes it unreliable: 2 of 3 rates miss at 2 s on 6°, and 4 of 6 runs
+    miss on 15°.
+  - *Next step.* Re-derive the V3 ship mass properties as one change:
+    - move the hot-stage ring to the booster;
+    - drop the landing gear from the catch ship;
+    - set the dry centre of mass and gyration against the published 0.58–0.60 L and the
+      2–3 × 10⁷ kg·m² inertia;
+    - re-check the flap trims against Li 2022 at that centre of mass;
+    - re-run the Flight 12/14 gates;
+    - then re-tune the 148 t catch.
+
 ### 8. Catch pin station
 
 - **Data:** the V3 photogrammetry puts the two catch pins at z 39.0–39.9 m (12.2–13.1 m

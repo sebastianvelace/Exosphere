@@ -43,7 +43,7 @@ Base tecnica cerrada en `main`:
   none flown) and the single-engine roll wait remain. The flown landing burns (webcast
   overlays, Flights 11–15) light in the belly flop and hold low thrust for 3–4 s before a
   2–3 s rotation; the model has that start hold (shipped off) but not the authority to rotate
-  in 2 s without throwing the ship (MODEL_COMPARISON item 7b). The powered handoff into the catch
+  in 2 s without throwing the ship (MODEL_COMPARISON item 7b). Three published models put the landing pitch inertia at 1.25–3.2 × 10⁷ kg·m² and the centre of mass at 0.58–0.60 L from the nose, against the model's 4.2 × 10⁷ and 0.52 L. The ship also carries the booster's hot-stage ring after separation. The next step is to re-derive the V3 ship mass properties, then re-tune the catch at the data-backed 148 t landing mass. The powered handoff into the catch
   corridor, in-game continuous mission, and booster diversion remain open.
   The V3 forward flaps now follow measured photogrammetry (on the ogive, hinge leaning
   18.8°), and the descent trim limiter tests the angle-of-attack moment; the model
