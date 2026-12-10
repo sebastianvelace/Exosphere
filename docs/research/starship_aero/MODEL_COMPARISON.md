@@ -798,6 +798,28 @@ noted. The measurement history is in
       - the time-optimal flip at 50-80 % of the gimbal envelope (it never leaves the flip
         phase, or the vehicle is lost).
 
+    - *Later the same day.*
+      - *Flap area as an upper bound (bench what-if).* Scaling every flap's hull-axis length
+        by 2 and by 3 (area and moment with it) breaks the glide: the ignition point misses by
+        5-11 km. On the burn itself:
+        - with the start hold at 10 % and release at 50° of tilt, the throw falls to 28-30 m/s
+          and the speed rise to 0 m/s, but the pitch-up still starts only at 4.6-4.8 s. At
+          3× the ship is vertical at 9.6 s, against the flown 5-6 s; at 2× it never
+          completes the flip;
+        - without the hold, the throw falls to 44 m/s at 2× and 34 m/s at 3×, with vertical
+          at 6.5 and 5.7 s.
+
+        Even three times the measured flap area cannot give the flown 2-3 s pitch-up on
+        low-thrust engines, so a calibrated flap moment is not a credible fix.
+      - *A tail-first arrival.* Chen et al. 2025 start their flip with 18.8 m/s of horizontal
+        speed. Adding 10-20 m/s away from the tower at ignition leaves the throw near 55 m/s
+        and raises the peak deceleration to 20-53 m/s².
+      - *Sources searched.* A Raptor gimbal of ±15° is widely reported (Everyday Astronaut;
+        spacecraft-models cites a SpaceX clip of a 15° firing). The repo's 6° is an unsourced
+        control-authority estimate, but 15° alone does not close the gap (above). Chen et al.
+        2025 (arXiv 2508.06520) run CFD on the flaps but publish no coefficients; their vehicle
+        values (120-135 t, J 1.25-3.2e7 kg·m², ±10°, 25 % floor, 2.4 s flip) are assumptions.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
