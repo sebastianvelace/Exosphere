@@ -854,6 +854,21 @@ noted. The measurement history is in
       per second) applied only below the terminal gate runs the headers dry in all 18 runs
       (31-33 s). It is worse than the receding-horizon plan.
 
+    - *Gimbal slew rate and terminal gates (tried, no gain).* Raising the Raptor gimbal
+      slew rate from 10 to 20-40°/s changes nothing on either gimbal range: the step to one
+      engine stays at 17.8-17.9 s and cutoff at 28 s. No Raptor slew rate is published; the
+      Raptor moved to electric TVC after Flight 2.
+
+      The single-engine tail is the alignment hold: the ship holds at the hold clearance until
+      the miss is under `alignedMissM`, then closes 10-19 m on one Raptor at no more than
+      2 m/s. None of these shortens it:
+      - a stopping margin of 1.0-1.5;
+      - a terminal gate at 60 or 100 m (against 150);
+      - an aligned miss of 10 m.
+
+      The miss must be nulled while two engines still descend, which needs the faster
+      upright attitude loop recorded above.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
