@@ -922,6 +922,43 @@ noted. The measurement history is in
       with a model-based outer loop, identified like the side plant. A further gain sweep
       on the current PD will not do it.
 
+    - *The two-engine tilt authority is a physical limit; keep three engines longer
+      (2026-12-09).*
+
+      **Measured authority.** Re-identified on the 148 t bench (two Raptors near hover,
+      gimbal 15°), the gimbals give only b ≈ 0.27 rad/s² (15°/s²). Leaning 30° and stopping
+      therefore takes at least 2·√(θ/b) ≈ 2.8 s under any control law.
+
+      **Faster control laws fail.** The bench tried:
+      - pole placement on the measured b (ω 1-2 rad/s, ζ 0.8-1.2);
+      - a fixed PD with kp ×2-4.
+
+      Both oscillate even on the identification bench (fitted ζ 0.1-0.3, side dips of
+      10-35 m/s²), with a 10, 40 or 200°/s gimbal slew. Fed to the burn, the pole placement
+      loses the approach.
+
+      **The flown lean is a three-engine manoeuvre.** The flown 30° lean comes right after
+      vertical, on three Raptors at high thrust (b ≈ 0.5 rad/s², about 2 s), and the third
+      engine stays lit to about 11 s. On the bench the step to two engines came at 8.3 s,
+      and the reversal fell to two engines.
+
+      **Holding the third engine.** With `twoEngineMaximumLateralSpeedMps` 3 (three engines
+      until the side speed is under 3 m/s) and `lateralMinimumHorizonPerZeroTime` 4 (base:
+      gimbal 15°, flip damping 5, lead 300), at 60 and 120 Hz:
+
+      | Event | Bench | Flown |
+      |---|---|---|
+      | 3→2 engines | 13.1-13.5 s | about 11 s |
+      | 2→1 engine | 18.5-18.6 s | 17.25 s |
+      | Catch | 21.6-22.4 s | 18.6 s |
+      | Single-engine tail | about 3.6 s | about 1.4 s |
+      | Peak deceleration | 13.5-13.9 m/s² | 10.6-13.9 m/s² |
+
+      This is the closest timeline yet, but not robust. At 50 Hz a crossrange drift keeps
+      the side speed near 9.5 m/s on three engines and the headers run dry. Leads of 280 and
+      320 m also run dry. Next: make the three-engine braking robust across leads and step
+      rates before adopting it.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
