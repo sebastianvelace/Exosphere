@@ -149,7 +149,7 @@ JSON is the source of physical data. Do not hardcode a constant in game code whe
 
 | Path | Contract |
 |------|----------|
-| `data/bodies/*.json` | An atmosphere must declare `molar_mass`, `surface_gravity`, and `geopotential_radius`. The defaults are Earth's, so omitting them holds an alien column up with Earth gravity and Earth air. Layer `alt_min` and `alt_max` are geopotential metres, the USSA-76 convention. |
+| `data/bodies/*.json` | An atmosphere must declare `molar_mass`, `heat_capacity_ratio` (for non-air gases), `surface_gravity`, and `geopotential_radius`. The defaults are Earth's, so omitting them holds an alien column up with Earth gravity and Earth air. Layer `alt_min` and `alt_max` are geopotential metres, the USSA-76 convention. |
 | `data/parts/*.json` | Part catalog, including the heat-shield flag. |
 | `data/launch_sites/*.json` | `SimulationBridge.LaunchSiteId` picks the pad. Latitude sets the rotational boost the vehicle inherits. Derive the pad frame from `CelestialBody.GetSurfacePosition`. |
 
