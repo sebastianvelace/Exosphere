@@ -1016,6 +1016,9 @@ noted. The measurement history is in
       - leaning the flip aim across the throw toward the cradle line (0.3-3 rad per unit
         sine, capped at 10°) fails at 50 Hz, loses the 60 Hz catch, and at gain 3 never
         completes the flip.
+      - keeping three Raptors while the miss exceeds 3-6 m (with a 5-15 m/s descent
+        floor) breaks every step rate. Three at their floor stop the descent above the
+        arms, then the step drops straight from three to one and the headers run dry.
 
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
