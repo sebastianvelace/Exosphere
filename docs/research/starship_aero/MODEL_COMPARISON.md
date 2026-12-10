@@ -959,6 +959,32 @@ noted. The measurement history is in
       320 m also run dry. Next: make the three-engine braking robust across leads and step
       rates before adopting it.
 
+    - *The three-engine hold is lead-sensitive (2026-12-09).* The best timeline
+      (`twoEngineMaximumLateralSpeedMps` 3, `lateralMinimumHorizonPerZeroTime` 4,
+      lead 300) does not survive a ±20 m change in the ignition lead.
+
+      | Variant | Lead 280 m | Lead 320 m |
+      |---|---|---|
+      | Hold alone | headers run dry | headers run dry |
+      | Plus `twoEngineHoldAllowsHover` | caught at 60/120 Hz: 3→2 at 9.3 s, catch at 24-25 s; 50 Hz dry | dry, or missed approach at 50 Hz (flip throw 104 m/s) |
+      | Plus `twoEngineLateralStoppingFraction` 0.5 | dry | dry, or missed approach at 50 Hz |
+      | Hold threshold 5 m/s (instead of 3) | dry | dry, or missed approach at 50 Hz |
+      | Retrograde predictor-corrector (`retrogradeSteeringMaximumDegrees` 8 or 15) | dry | dry |
+
+      The predictor-corrector fails at all three leads (280, 300 and 320 m) and all three
+      step rates. With it the step to two engines falls back to about 9.4 s.
+
+      Any 20 m of along-track error that the flip throw leaves takes the side channel
+      longer to remove than the headers allow. The flown catch tolerates the same order of
+      error between the arms on two Raptors.
+
+      Two candidates remain. Neither is tried yet:
+      - a lighter catch mass, near the 120-135 t of Chen et al. 2025, which raises both
+        the gimbal authority and the header margin. This depends on the stashed V3 ship
+        mass-budget re-estimate;
+      - an ignition lead closed in the loop on the predicted throw, rather than a fixed
+        lead.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
