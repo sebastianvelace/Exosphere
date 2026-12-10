@@ -1002,6 +1002,21 @@ noted. The measurement history is in
       Raptors at their floor out-lift the 148 t ship, and two lack the tilt authority.
       Robustness has to come from the glide's endpoint accuracy, not the burn.
 
+      Correction (same day): on the bench the glide reaches its aim within about 3 m
+      (ignition 302.6 m short for a 300 m lead), and the ignition states replay the game's
+      saved ignitions. A lead of 280 or 320 m is a different aim point, not a glide error.
+      The real failure is the 50 Hz replay. The flip throw leaves about 3° off the tower
+      line there, which builds roughly 15 m of cross-track by braking (offset 47-62° off
+      the arm axis at 8.6-10.1 s). The upright braking cannot remove that before the headers
+      run dry.
+
+      Neither of these fixes it:
+      - `glideFinalAlignmentSeconds` 10-16 changes nothing, because the replay starts at
+        ignition;
+      - leaning the flip aim across the throw toward the cradle line (0.3-3 rad per unit
+        sine, capped at 10°) fails at 50 Hz, loses the 60 Hz catch, and at gain 3 never
+        completes the flip.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
