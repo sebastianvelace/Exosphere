@@ -849,6 +849,11 @@ noted. The measurement history is in
       The upright two-Raptor loop cannot be made faster with gains: an off-axis pair plus
       crossflow on a finless hull limit it.
 
+    - *Velocity schedule below the gate only (tried, reverted).* On the 15° / damping 5 /
+      300 m base, the approach-velocity schedule (gain 0.4-1.0 per second, position gain 0.3-0.6
+      per second) applied only below the terminal gate runs the headers dry in all 18 runs
+      (31-33 s). It is worse than the receding-horizon plan.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
