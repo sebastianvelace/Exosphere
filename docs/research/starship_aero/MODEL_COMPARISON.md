@@ -985,6 +985,14 @@ noted. The measurement history is in
       - an ignition lead closed in the loop on the predicted throw, rather than a fixed
         lead.
 
+    - *A lighter catch mass breaks the glide first (2026-12-09).* Cutting the V3
+      command-and-tank dry mass by 15 t (to a catch mass near 133 t, inside the
+      120-135 t of Chen et al. 2025) moves the belly-flop arrival by 0.9-2.9 km. The burn
+      ends in a missed approach at every lead (280, 300 and 320 m) and every step rate, with
+      or without the three-engine hold. The glide guidance is calibrated on the ship's
+      ballistic coefficient. A lighter catch mass therefore needs the glide re-gated first,
+      so it is not a burn-only lever.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
