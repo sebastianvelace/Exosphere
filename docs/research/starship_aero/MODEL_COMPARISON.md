@@ -869,6 +869,33 @@ noted. The measurement history is in
       The miss must be nulled while two engines still descend, which needs the faster
       upright attitude loop recorded above.
 
+    - *Where the miss comes from, and terminal-phase trials (2026-12-09).* In the
+      10-11.7 s window the ship is on two engines and upright. Its tilt is 3-8° against the
+      motion, and the thrust-axis side acceleration is about 0. Yet the measured side
+      acceleration is +2 to +3 m/s² toward and past the cradle. The likely cause is the
+      gimbal side force of the attitude correction, which reverses before the tilt can (the
+      right-half-plane zero of the identified plant). The trace did not record gimbal
+      deflection, so this is inferred, not measured. The ship crosses the cradle at
+      7 m/s and drifts out to 19 m, and one Raptor then closes that.
+
+      Re-identifying the side plant at 148 t gives values within 10% of the declared model.
+      On two engines: K 1.16-1.29, T_z 1.52-1.63 s, T 0.90-1.06 s, ζ 0.86-1.13. The gimbal
+      range (6° or 15°) makes no difference, because the control gains are scaled to the
+      same nominal torque. The declared plant is therefore not the error.
+
+      None of these shortens the tail:
+      - a fixed-endpoint terminal phase, with the catch scheduled 6-9 s after the 30 m gate
+        and a shrinking horizon down to 2.5-3.5 s. The ship arrives at the gate already
+        17-19 m off, the short horizon oscillates, and the propellant runs out;
+      - a side-model observer time constant of 0.15-3 s;
+      - a braking flap share of 0-1;
+      - an alignment hold at 12-25 m. The ship hovers there earlier, and the second engine
+        goes earlier;
+      - keeping two engines through the hover (`twoEngineHoldAllowsHover`). Two engines
+        close the 18 m no faster, and the propellant runs out at 34-36 s.
+
+      The miss has to be prevented before the gate, not recovered after it.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
