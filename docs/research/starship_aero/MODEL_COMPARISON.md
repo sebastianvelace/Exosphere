@@ -761,8 +761,47 @@ noted. The measurement history is in
         21-29 m/s² and the tail is unchanged;
       - a higher flip throttle (`flipRotationThrottle`, tried and removed) gives no benefit.
 
-    The flight evidence points at a smaller throw toward the tower than the model's
-    60-62 m/s, or a faster flip on more aerodynamic authority. Both are still open.
+    - *Where the tail comes from (2026-12-09 trace, lead 400 m, 60 Hz).*
+      - The glide reaches ignition 403 m short of the cradle, at 0.3 m/s sideways.
+      - The flip alone throws the ship toward the tower: 61 m/s by 5.7 s.
+      - When the ship is vertical (6.4 s) it is 154 m out. Braking at the 30° cone
+        (about 9 m/s²) needs about 200 m, so the ship passes the cradle at 36 m/s near 9.6 s.
+      - It comes back on two engines and then on one, at under 5 m/s, over about 10 s.
+      - A 500 m lead still crosses the cradle at 20 m/s (13.5 s), and the descent then levels
+        at 10 m about 30 m off.
+      - The vertical schedule and the engine steps match the flight up to 11 s. The extra
+        time is all lateral.
+    - *What the flown overlays require.* Flights 11-14 show under 1 m/s of speed rise
+      through the flip, and the overlay icon leans 10-20° for 3-5 s after vertical. Flight 15's
+      drone shows about 25-30°. A 10-20° lean at the flown vertical deceleration brakes only
+      about 15-40 m/s sideways, so the flown flip throws at most about 40 m/s. With the flown
+      vertical schedule (about 47 m/s at 11 s), 61 m/s cannot be stopped by 11 s inside the
+      flown lean.
+    - *Angular authority budget (148 t, pitch I = 4.2e7 kg·m², centre of mass 27.6 m above
+      the datum).*
+      - The flown pitch-up reaches 25-40°/s within about 1-1.5 s of its start, while the
+        plumes are still short. That needs about 20-30°/s².
+      - The model's three centre Raptors give about f·31°/s² at the 6° gimbal and f·77°/s²
+        at 15°, where f is the throttle fraction. At the 28 % floor that is 9°/s² and
+        22°/s².
+      - The flaps give about 0.1 rad/s² (6°/s²). On the 10 % start hold they stall the
+        pitch-up near 61° of tilt and drive ±30° roll swings.
+      - The model must therefore rotate on mainstage thrust, and thrust along a still-tilted
+        axis is the throw.
+    - Tried on 2026-12-09, none shortening the tail:
+      - a 15° gimbal with flip damping 4-6.5 (throw 54 m/s, vertical 4.1-4.9 s; catches
+        only at 300-350 m, 27.6-33.6 s burns);
+      - a 3 s start hold at 10 %, with and without the 15° gimbal (throw 67-82 m/s, vertical
+        7.7-9.6 s, no catch);
+      - holding until 60-75° of tilt (the flip never completes);
+      - attitude gains 3.3-6.6 (all miss);
+      - the time-optimal flip at 50-80 % of the gimbal envelope (it never leaves the flip
+        phase, or the vehicle is lost).
+
+    The open question is the flip's angular authority, which needs data the repo does not
+    have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
+    sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
+    question above.
   - *Known gap.* From the new seed, 200 m upstream at 60 Hz reaches the terminal take-over
     (11.5 km) with 13 m/s across the approach axis, and the drift law, saturated at the
     minimum angle of attack, misses its ignition point by 119 m (50 Hz: 5 m; 150 and 250 m
