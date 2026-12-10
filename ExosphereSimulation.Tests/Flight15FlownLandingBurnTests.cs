@@ -205,4 +205,42 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             System.Globalization.CultureInfo.InvariantCulture);
         Assert.InRange(twoToOne, 16.5, 19.5);
     }
+    [Theory]
+    [InlineData(50.0)]
+    [InlineData(60.0)]
+    [InlineData(120.0)]
+    public void RetrogradeFlipCandidateAt148TonnesCatchesAtEveryRate(double rateHz)
+    {
+        // The retrograde-aimed flip carries its rotation into the lean (drone footage);
+        // damping 6.5 neither overshoots (3.5 leans to 40 degrees) nor stalls (7).
+        var flown = Fly("chapter:2000:-6370", rateHz, d =>
+            {
+                d.IgnitionLeadM = 400.0;
+                d.BrakingDecelerationMps2 = 10.5;
+                d.TerminalProfileClearanceM = 150.0;
+                d.TerminalDecelerationMps2 = 6.5;
+                d.MaximumTiltDegrees = 30.0;
+                d.TwoEngineLateralStoppingFraction = 0.6;
+                d.EngineStepDownOneAtATime = true;
+                d.FlipAimsRetrograde = true;
+                d.FlipAttitudeDampingGain = 6.5;
+            },
+            ship =>
+            {
+                foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0))
+                { part.LiquidFuel = 0.0; part.Oxidizer = 0.0; }
+            },
+            catalogEdit: catalog =>
+            {
+                foreach (var part in catalog.Parts.Values.Where(p => p.Id.Contains("starship", StringComparison.Ordinal)
+                    && p.Id.Contains("engine", StringComparison.Ordinal)))
+                    part.MinThrottle = 0.28;
+            },
+            alignArms: true);
+        output.WriteLine(flown.ToString());
+        Assert.True(flown.Caught, flown.Outcome);
+        Assert.InRange(flown.IgnitionClearanceM, 900.0, 1100.0);
+        Assert.InRange(flown.VerticalS, 4.5, 6.5);
+        Assert.InRange(flown.ThreeToTwoS, 9.0, 13.0);
+    }
 }

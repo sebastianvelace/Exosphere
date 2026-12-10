@@ -748,6 +748,18 @@ noted. The measurement history is in
     - A 2-3 s start hold at 10 % throttle with release at 30-50° of tilt never completes the
       flip: the ship reaches the ground still tilted, or is lost. The flaps and the gimbals at
       10 % cannot pitch the ship up within the 2 s seen on the tower camera.
+    - *Pinned robust configuration (2026-12-09).* A retrograde-aimed flip with damping 6-6.5
+      catches 18 of 18 runs: leads 360-440 m at 50, 60 and 120 Hz. It has vertical at
+      5.3-5.5 s, 3→2 at 10.0-12.4 s and 2→1 at 17.8-18.0 s. The burn lasts 27.4-30.0 s,
+      against the flown 18.6 s, and the peak deceleration is 14.5-21.5 m/s², against the
+      flown 10.6-13.9. `RetrogradeFlipCandidateAt148TonnesCatchesAtEveryRate` pins lead
+      400 m. The game profile is unchanged.
+    - Three variants do not help:
+      - leads of 480-600 m: none of the 24 runs catches; the headers run dry or the
+        approach is missed;
+      - a 35-40° tilt limit: the catch still holds at 360-400 m, but the peak rises to
+        21-29 m/s² and the tail is unchanged;
+      - a higher flip throttle (`flipRotationThrottle`, tried and removed) gives no benefit.
 
     The flight evidence points at a smaller throw toward the tower than the model's
     60-62 m/s, or a faster flip on more aerodynamic authority. Both are still open.
