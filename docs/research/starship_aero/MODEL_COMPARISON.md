@@ -1043,6 +1043,23 @@ noted. The measurement history is in
         The patch is kept out of the tree until a configuration catches at all three step
         rates.
 
+        *Terminal settle, traced (120 Hz, horizon 4.5).* At 19.2 s the ship is 2 m off at
+        0.8 m/s, but already on one Raptor about 8 m above the arms. The off-axis engine
+        then pushes it sideways to 3.5 m/s before the pins touch. The settle rule needs
+        two pins below 0.5 m/s and 0.05 rad/s for 0.5 s, so it never settles.
+
+        The rails already tolerate the offset, because the closing arms take up about 5.5 m
+        across and 9.5 m along the arm. Neither of these helps:
+        - letting the side plan only stop the ship once the pins are inside the rails
+          (`railVelocityOnlySlackM` 1-2.5 m) changes nothing;
+        - keeping two Raptors to the arms hovers and runs the headers dry. Two at the 28 %
+          floor give 1.37 MN against 1.45 MN of weight, while the headers drain.
+
+        The early step to one engine comes from the alignment hold. The along-track
+        overshoot of about 14 m at 13-16 s triggers the 3 m hold, the descent slows to about
+        1 m/s by 10 m, and the selection drops to one engine at the hover. The root is still
+        that two-engine along-track overshoot.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
