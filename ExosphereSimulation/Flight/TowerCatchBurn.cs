@@ -42,7 +42,6 @@ public sealed class TowerCatchBurn
     private const double LateralObserverTimeConstantS = 1.0;
     /// <summary>Miss, as a multiple of the alignment tolerance, that abandons the settle onto the pins.</summary>
     private const double SettleReleaseFactor = 1.5;
-    private const double ThrustTrimTimeConstantS = 1.0;
 
     public TowerCatchBurnPhase Phase { get; private set; } = TowerCatchBurnPhase.Flip;
     public string? BlockReason { get; private set; }
@@ -510,6 +509,23 @@ public sealed class TowerCatchBurn
                 }
                 aim = retrograde;
             }
+            // The flip throws the ship along its nose heading. A heading a few degrees off the
+            // cradle line (3.6° in the 50 Hz game ignition) leaves 10-15 m of cross-track that
+            // the upright braking cannot remove. While the axis still lies well over, a small
+            // horizontal aim component across the heading turns it (yaw about the vertical)
+            // onto the cradle line before the axis rises.
+            if (_definition.FlipHeadingSteerGain > 0.0 && horizontalOffset.Magnitude > 1.0)
+            {
+                var axisWorld = _ship.Orientation.Rotate(Vector3d.Up).Normalized;
+                var heading = axisWorld - up * axisWorld.Dot(up);
+                if (heading.Magnitude > System.Math.Sin(_definition.FlipHeadingSteerMinimumTiltDegrees * MathUtils.DEG_TO_RAD))
+                {
+                    var nose = heading.Normalized;
+                    var toCradle = -horizontalOffset.Normalized;
+                    var across = toCradle - nose * toCradle.Dot(nose);
+                    aim = (aim + across * _definition.FlipHeadingSteerGain).Normalized;
+                }
+            }
         }
         // Keep the braking close to retrograde while the air is fast: an upright, finless hull
         // turned across the relative wind takes a destabilising crossflow moment the Raptors
@@ -541,7 +557,7 @@ public sealed class TowerCatchBurn
             var axisWorld = _ship.Orientation.Rotate(Vector3d.Up).Normalized;
             var offAxis = _ship.Orientation.Rotate(bodyThrust).Normalized - axisWorld;
             offAxis -= up * offAxis.Dot(up);
-            double blend = System.Math.Min(1.0, interval / ThrustTrimTimeConstantS);
+            double blend = System.Math.Min(1.0, interval / _definition.ThrustTrimTimeConstantS);
             _thrustTrim += (offAxis - _thrustTrim) * blend;
             aim = (aim - _thrustTrim).Normalized;
         }

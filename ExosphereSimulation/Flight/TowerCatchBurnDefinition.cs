@@ -197,6 +197,18 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("engineStepDownOneAtATime")] public bool EngineStepDownOneAtATime { get; set; }
     /// <summary>Weight of command changes against command size in the side-acceleration plan (s²).</summary>
     [JsonPropertyName("lateralPlanSmoothingS2")] public double LateralPlanSmoothingS2 { get; set; }
+    /// <summary>
+    /// Time constant (s) of the learned off-axis thrust trim: how fast the aim absorbs the
+    /// measured sideways component of the engines' thrust (gimbal centring, engine offset).
+    /// </summary>
+    [JsonPropertyName("thrustTrimTimeConstantS")] public double ThrustTrimTimeConstantS { get; set; } = 1.0;
+    /// <summary>
+    /// Gain of the horizontal aim component across the nose heading toward the cradle line
+    /// during the flip, while the axis is tilted more than
+    /// <see cref="FlipHeadingSteerMinimumTiltDegrees"/>. Zero leaves the flip aim alone.
+    /// </summary>
+    [JsonPropertyName("flipHeadingSteerGain")] public double FlipHeadingSteerGain { get; set; }
+    [JsonPropertyName("flipHeadingSteerMinimumTiltDegrees")] public double FlipHeadingSteerMinimumTiltDegrees { get; set; } = 20.0;
 
     public LateralPlantModel LateralPlant(int litEngines)
     {
@@ -400,6 +412,8 @@ public sealed class TowerCatchBurnDefinition
             || FlipRollDampingGain < 0.0 || !double.IsFinite(FlipRollDampingGain)
             || IgnitionHoldSeconds < 0.0 || !double.IsFinite(IgnitionHoldSeconds)
             || IgnitionHoldThrottle < 0.0 || IgnitionHoldThrottle > 1.0 || !double.IsFinite(IgnitionHoldThrottle)
+            || !(FlipHeadingSteerGain >= 0.0) || !double.IsFinite(FlipHeadingSteerGain) || !(FlipHeadingSteerMinimumTiltDegrees >= 0.0)
+            || !(ThrustTrimTimeConstantS > 0.0) || !double.IsFinite(ThrustTrimTimeConstantS)
             || IgnitionHoldReleaseTiltDegrees < 0.0 || IgnitionHoldReleaseTiltDegrees >= 90.0 || !double.IsFinite(IgnitionHoldReleaseTiltDegrees)
             || RollAlignedToleranceDegrees < 0.0 || RollAlignedToleranceDegrees >= 90.0
             || GlideTerminalAngleOfAttackDegrees <= 0.0 || GlideTerminalAngleOfAttackDegrees > 90.0

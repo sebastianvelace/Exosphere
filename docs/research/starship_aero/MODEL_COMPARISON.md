@@ -1060,6 +1060,35 @@ noted. The measurement history is in
         1 m/s by 10 m, and the selection drops to one engine at the hover. The root is still
         that two-engine along-track overshoot.
 
+        *Timeline candidate that catches at every step rate (bench, 148 t, ±15°, 28 % floor).*
+        Three changes close the catch at 50, 60 and 120 Hz:
+        - the flip heading steer (`flipHeadingSteerGain` 1);
+        - a faster learned off-axis thrust trim (`thrustTrimTimeConstantS` 0.15 s instead of
+          1 s), so the two-engine phase stops fighting its own ring-engine side force;
+        - a steeper alignment-hold slope (`holdClearanceGainPerSecond` 1.2 instead of 0.5).
+          The ship no longer creeps at about 1 m/s from 10 m before the last step.
+
+        The other settings are lead 300 m, `twoEngineMaximumLateralSpeedMps` 2 and horizon
+        4 T_z. Results (flown in brackets):
+
+        | Rate | Burn | 3→2 | 2→1 | Single-engine tail | Powered peak |
+        |------|------|-----|-----|--------------------|--------------|
+        | 50 Hz | 19.0 s | 12.8 s | 16.9 s | 2.1 s | 14.1 m/s² |
+        | 60 Hz | 19.2 s | 12.6 s | 16.9 s | 2.3 s | 13.9 m/s² |
+        | 120 Hz | 19.0 s | 12.5 s | 16.9 s | 2.1 s | 13.5 m/s² |
+        | Flown | 18.6 s | ~11 s | 17.25 s | 1.4 s | 10.6-13.9 m/s² |
+
+        The bench used to report peaks of 18-24 m/s². Those were the pins striking the rails,
+        a contact impulse rather than engine braking, so the peak now stops at first pin contact.
+
+        Gates `TimelineCandidateAt148TonnesCatchesAsFlownAtEveryRate`. Still open:
+        - 3→2 comes about 1.5 s late. An earlier step-down (lateral gate 3-6 m/s) brings back
+          the along-track overshoot and stretches the burn to 21-24 s.
+        - The 28 % floor has no source. At the secondary-source 33 % floor, two Raptors
+          out-thrust 148 t and stop the ship about 17 m up, so the burn takes 24-26 s. At 40 %
+          it does not catch.
+        - The game profile still flies the ±6° gimbal at 215 t.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open

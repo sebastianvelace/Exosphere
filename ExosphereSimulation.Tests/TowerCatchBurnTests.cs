@@ -19,6 +19,18 @@ public sealed class TowerCatchBurnTests(ITestOutputHelper output)
     /// braking that follows bring the ship to rest over the cradle.</summary>
     private const double NominalUpstreamM = 380.0;
 
+    [Theory]
+    [InlineData(-0.5, 0.15)]
+    [InlineData(1.0, 0.0)]
+    [InlineData(1.0, double.NaN)]
+    public void BurnEstimateRejectsInvalidHeadingSteerAndThrustTrim(double steerGain, double trimSeconds)
+    {
+        var definition = Bench.Definition();
+        definition.FlipHeadingSteerGain = steerGain;
+        definition.ThrustTrimTimeConstantS = trimSeconds;
+        Assert.Throws<System.IO.InvalidDataException>(definition.Validate);
+    }
+
     [Fact]
     public void SingleBurnIgnitesNearTheFlight14HeightAndOnlyStepsEnginesDown()
     {

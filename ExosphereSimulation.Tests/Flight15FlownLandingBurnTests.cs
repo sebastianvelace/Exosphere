@@ -44,6 +44,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         var ship = bench.Ship;
         shipEdit?.Invoke(ship);
         double ignitionSpeed = double.NaN, speedRise = 0.0, peak = 0.0;
+        bool pinsTouched = false;
         double pitchUp = double.NaN, vertical = double.NaN, verticalClearance = double.NaN, tiltAfter = 0.0;
         double ignitionTilt = double.NaN, lastSpeed = double.NaN, lastTime = double.NaN, maximumThrow = 0.0;
         double holdRise = 0.0, holdTilt = 0.0, lastTrace = double.NegativeInfinity;
@@ -71,7 +72,10 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 verticalClearance = TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime);
             }
             else if (!double.IsNaN(vertical) && t < vertical + 6.0) tiltAfter = System.Math.Max(tiltAfter, tilt);
-            if (!double.IsNaN(lastSpeed) && t > 0.5 && b.Universe.CurrentTime > lastTime)
+            // The flown peak is the powered braking read off the broadcast speed; the pins
+            // striking the rails is a contact impulse, not engine deceleration.
+            pinsTouched |= ship.LastCatchContact is { ContactCount: > 0 };
+            if (!pinsTouched && !double.IsNaN(lastSpeed) && t > 0.5 && b.Universe.CurrentTime > lastTime)
                 peak = System.Math.Max(peak, (lastSpeed - speed) / (b.Universe.CurrentTime - lastTime));
             lastSpeed = speed; lastTime = b.Universe.CurrentTime;
             if (trace != null && t - lastTrace >= 0.25)
@@ -242,5 +246,61 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(flown.IgnitionClearanceM, 900.0, 1100.0);
         Assert.InRange(flown.VerticalS, 4.5, 6.5);
         Assert.InRange(flown.ThreeToTwoS, 9.0, 13.0);
+    }
+    /// <summary>
+    /// The 148 t timeline candidate on the reported ±15° Raptor gimbal: lead 300 m, flip
+    /// heading steer, a 0.15 s thrust trim and a 1.2 /s alignment hold. It catches at every
+    /// step rate with the flown schedule: burn about 19 s (flown 18.6), 3→2 near 12.5 s
+    /// (flown 11), 2→1 near 17 s (flown 17.25), powered peak 13.5-14.1 m/s² (flown
+    /// 10.6-13.9). The last engine still runs about 2.2 s against 1.4 s flown.
+    /// </summary>
+    [Theory]
+    [InlineData(50.0)]
+    [InlineData(60.0)]
+    [InlineData(120.0)]
+    public void TimelineCandidateAt148TonnesCatchesAsFlownAtEveryRate(double rateHz)
+    {
+        var flown = Fly("chapter:2000:-6370", rateHz, d =>
+            {
+                d.IgnitionLeadM = 300.0;
+                d.BrakingDecelerationMps2 = 10.5;
+                d.TerminalProfileClearanceM = 150.0;
+                d.TerminalDecelerationMps2 = 6.5;
+                d.MaximumTiltDegrees = 30.0;
+                d.TwoEngineLateralStoppingFraction = 0.6;
+                d.EngineStepDownOneAtATime = true;
+                d.FlipAimsRetrograde = true;
+                d.FlipAttitudeDampingGain = 5.0;
+                d.FlipHeadingSteerGain = 1.0;
+                d.TwoEngineMaximumLateralSpeedMps = 2.0;
+                d.LateralMinimumHorizonPerZeroTime = 4.0;
+                d.ThrustTrimTimeConstantS = 0.15;
+                d.HoldClearanceGainPerSecond = 1.2;
+            },
+            ship =>
+            {
+                foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0))
+                { part.LiquidFuel = 0.0; part.Oxidizer = 0.0; }
+            },
+            catalogEdit: catalog =>
+            {
+                foreach (var part in catalog.Parts.Values.Where(p => p.Id.Contains("starship", StringComparison.Ordinal)
+                    && p.Id.Contains("engine", StringComparison.Ordinal)))
+                {
+                    part.MinThrottle = 0.28;
+                    if (part.ResolvedEngineModels != null)
+                        foreach (var model in part.ResolvedEngineModels.Values) model.GimbalRangeDeg = 15.0;
+                }
+            },
+            alignArms: true);
+        output.WriteLine(flown.ToString());
+        Assert.True(flown.Caught, flown.Outcome);
+        Assert.InRange(flown.BurnS, 17.5, 20.5);
+        Assert.InRange(flown.ThreeToTwoS, 10.5, 13.5);
+        Assert.InRange(flown.PeakDecelerationMps2, 10.6, 14.5);
+        double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(twoToOne, 16.0, 18.5);
+        Assert.InRange(flown.BurnS - twoToOne, 0.5, 3.0);
     }
 }
