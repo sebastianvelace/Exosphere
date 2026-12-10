@@ -820,6 +820,35 @@ noted. The measurement history is in
         2025 (arXiv 2508.06520) run CFD on the flaps but publish no coefficients; their vehicle
         values (120-135 t, J 1.25-3.2e7 kg·m², ±10°, 25 % floor, 2.4 s flip) are assumptions.
 
+    - *Drone attitude against the model (2026-12-09, `flight15_drone` series).* The Flight 15
+      drone shows 55° to 0° of tilt in 2.75 s (about 20°/s); the model at lead 400 m takes
+      about 3 s for the same span. The mid-flip rate is therefore not the gap. What differs is
+      the overshoot: the drone reaches −20° 1 s after vertical and −30° about 2 s after, holds
+      it about 1 s, and comes back to vertical over 4.5 s. With the 6° gimbal and flip damping
+      6.5 the model is at −14° 1.3 s after vertical.
+    - *Best flown match so far (bench).* A 15° gimbal (the widely reported Raptor range), flip
+      damping 5 and a 300 m lead (60 Hz):
+      - the overshoot leans 27° and nulls the throw by about 11 s (2 m off, about 5 m/s);
+      - the peak deceleration is 13.9 m/s², inside the flown 10.6-13.9.
+
+      Up to 11 s this matches the drone and the overlay; 3→2 comes early, at 8.3 s against 11.
+      Caught at 60 and 120 Hz; at 50 Hz the headers run dry. The tail that remains is upright,
+      on two Raptors:
+      - the lateral plan reverses the tilt as the ship crosses the cradle, and the attitude
+        loop takes about 2 s to follow (aim 16°, tilt stays at 3°), so the ship coasts out
+        to 19 m;
+      - the five-zero-time horizon then closes that 19 m at about 0.5 m/s², and the descent
+        levels at 10 m: cutoff at 28 s.
+    - *Faster upright attitude (tried, reverted).* A separate braking proportional gain of
+      3.3-6.6, against 2.2, applied below the terminal gate, with or without a 3-4.5 s
+      terminal lateral horizon:
+      - at the gate the upright two-engine ship diverges: the throw grows to 75-130 m/s and
+        the ship is lost or misses;
+      - the terminal horizon alone runs the headers dry.
+
+      The upright two-Raptor loop cannot be made faster with gains: an off-axis pair plus
+      crossflow on a finless hull limit it.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
