@@ -896,6 +896,32 @@ noted. The measurement history is in
 
       The miss has to be prevented before the gate, not recovered after it.
 
+    - *The miss is an attitude-bandwidth limit, not a guidance one (2026-12-09).* Trace of
+      the aim against the tilt (gimbal 15°, flip damping 5, lead 300, 60 Hz):
+      - At 8.6-9.9 s the plan commands acceleration toward the cradle (aim 11-15° forward).
+        The ship is braking at about 10 m/s² and would otherwise stop short.
+      - From 10.7 s it commands braking, and the aim ramps to 35° back by 11.7 s.
+      - The ship stays within 0-6° of vertical, leaning forward, for 2 s. Its side
+        acceleration toward the cradle is about 9 m/s², so it crosses the cradle at 16 m/s.
+
+      The attitude law is a plain PD on the pointing error (kp 2.2, kd 6.0, both scaled to
+      the gimbal range). Its slow pole sits near kp/kd ≈ 0.37 rad/s, about 2.7 s, whatever
+      the gimbal authority. The flown drone attitude reaches 30° back about 1.75 s after
+      vertical.
+
+      Trials that make the loop faster all destabilise the burn:
+      - braking damping kd 2.5-4.5: missed approach or vehicle lost;
+      - aim-rate feedforward of 0.5-1.0 of the aim's own turn rate, capped at 10-25°/s:
+        braking leans of 35-105° and missed approaches;
+      - earlier, a larger kp, global or braking-only.
+
+      An offset-tracking cost along the side plan (an LQ term of 0.003-1 /s⁴, so the plan
+      does not carry the ship past the cradle) also changes nothing. The plan is not the
+      limit; the tilt cannot follow it. Closing the tail needs a powered attitude loop that
+      is both faster and stable on the finless upright airframe: a rate-command inner loop
+      with a model-based outer loop, identified like the side plant. A further gain sweep
+      on the current PD will not do it.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
