@@ -993,6 +993,15 @@ noted. The measurement history is in
       ballistic coefficient. A lighter catch mass therefore needs the glide re-gated first,
       so it is not a burn-only lever.
 
+      The stopping law (`lateralStoppingMargin` 1.0 or 1.3) on top of the three-engine
+      hold fails at every lead (280, 300 and 320 m) and every step rate. The headers run
+      dry or the approach is missed, and the step to two engines falls back to 9.1-9.5 s.
+
+      Note that `ignitionLeadM` is also the glide's own aim point (`TowerCatchPhysicalGlide`).
+      A wrong lead is therefore a glide endpoint error. The burn cannot absorb it: three
+      Raptors at their floor out-lift the 148 t ship, and two lack the tilt authority.
+      Robustness has to come from the glide's endpoint accuracy, not the burn.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
