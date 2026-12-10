@@ -1019,6 +1019,29 @@ noted. The measurement history is in
       - keeping three Raptors while the miss exceeds 3-6 m (with a 5-15 m/s descent
         floor) breaks every step rate. Three at their floor stop the descent above the
         arms, then the step drops straight from three to one and the headers run dry.
+      - *Nose-heading steer during the flip (bench patch, not landed).* The 50 Hz game
+        ignition starts with the nose 3.6° off the cradle line (0.3° at 60 Hz). The flip
+        keeps that heading and throws the ship 16 m cross-track. A horizontal aim
+        component across the heading toward the cradle (gain 1, only while the axis is
+        tilted more than 20°) yaws the nose onto the line before it rises. The cross-track
+        then peaks at 7 m and is gone by 12 s, and 60/120 Hz are unchanged.
+
+        The remaining failure is along-track and terminal, and every variant still
+        catches only two of the three step rates:
+
+        | Variant | Catches | Burn |
+        |---|---|---|
+        | `lateralMinimumHorizonPerZeroTime` 4 | 60 and 120 Hz | 21.8-22.1 s |
+        | `lateralMinimumHorizonPerZeroTime` 4.5 | 50 and 60 Hz | 22.0-22.2 s |
+        | Horizon 5, smoothing 2, or the hover hold | at most 2 of 3 | longer |
+        | Tighter two-to-one gates (miss 1.5-3 m, side speed 0.7-1 m/s) | at most 1 of 3 | longer |
+
+        With the tighter gates, two Raptors hovering cannot settle the last 3 m before the
+        headers run dry. The failing 120 Hz run of the 4.5 horizon reaches the arms 3 m
+        off at 3.4 m/s on one Raptor and drifts away.
+
+        The patch is kept out of the tree until a configuration catches at all three step
+        rates.
 
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
