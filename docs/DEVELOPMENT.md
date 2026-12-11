@@ -180,7 +180,7 @@ The default Starship stack uses `decoupler_heavy`, because that stack uses size-
 - RK4 integration, Kepler on-rails propagation, sphere-of-influence selection, patched-conic transitions that do not depend on warp resolution, radial and suborbital guards, and hard-impact destruction.
 - Pressure-corrected engines, mass flow, specific impulse, staging, and stage delta-v. The assembly building exposes one engine part per stage. The sim expands `engine_count` into per-instance lifecycle, gimbal, feed, fuel depletion, and torque.
 - Orientation-dependent drag, reentry heating, progressive part thermal damage, heat-shield orientation, per-piece structural breakup (`Universe.TryStructuralBreakup`), and control-loss authority.
-- Time warp levels: `1, 2, 3, 5, 10, 50, 100, 1000, 10000, 100000`.
+- Time warp levels: `1, 2, 3, 5, 10, 50, 100, 200, 1000, 10000, 100000`.
 - Hohmann planetary transfers and an ephemeris-targeted Earth–Moon Lambert and B-plane planner, with maximum-warp sphere-of-influence regressions.
 - Patched-conic transitions and encounter prediction for on-rails interplanetary coast. Inside on-rails propagation, body state at the epoch or crossing uses `BodyStateAt(body, t)`, not the end-of-tick global position.
 - Automated tests for gravity, RK4, Kepler, radial and suborbital paths, rails impact, engines, heat shield, aero, sphere of influence, the assembly catalog, the 6-DoF parity gates, and the analytic and historical fidelity gates.
