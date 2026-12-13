@@ -360,8 +360,9 @@ fotos (bandas del Titan, franjas de la Agena, roll pattern del Redstone).
 
 ## Prioridad Inmediata
 
-La prioridad inmediata es cerrar la paridad física antes de activar el integrador acoplado en
-vuelos reales. El switch `Universe.Coupled6DofIntegrationEnabled` sigue desactivado por defecto.
+El integrador acoplado ya es el camino de producción: `Universe.Coupled6DofIntegrationEnabled`
+está activado por defecto (paso 30 / F0). El tick legacy queda solo como baseline de
+comparación. El registro debajo conserva la secuencia de paridad y las fases F0–F5.
 
 1. **Paridad legacy vs. coupled 6-DoF**
    - Coast determinista: cerrado con 50 pasos de 20 ms.
