@@ -107,6 +107,7 @@ Rules:
 | `Integrators/` | RK4 and Kepler propagation |
 | `Parts/` | Part definitions, runtime parts, graph, joints |
 | `Physics/` | Aero, thermal, stress |
+| `Environment/` | Opt-in dated ephemeris, orientation, gravity, wind and atmosphere providers |
 | `Systems/` | Life support, power, comms, thermal systems |
 | `Construction/` | Vehicle assembly catalog and assembly model |
 | `Navigation/` | Hohmann transfers and Earth–Moon Lambert planning |
