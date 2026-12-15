@@ -106,6 +106,12 @@ public class Vessel
     public Vector3d? BodyFlapAllocationAxisWeights { get; set; }
 
     /// <summary>
+    /// When set, the flaps of each opposite pair (one hinge station, both sides) take the mean of
+    /// their allocated targets: pitch only, no roll or yaw differential.
+    /// </summary>
+    public bool BodyFlapSymmetricPairs { get; set; }
+
+    /// <summary>
     /// True when the last coupled step's flight control inverted the predicted aerodynamic
     /// moment (distributed model): guidance must not add its own static-moment trim on top.
     /// </summary>
@@ -955,6 +961,20 @@ public class Vessel
 
         if (body?.Atmosphere != null && !BodyFlapsLocked())
             AllocateBodyFlaps(flaps, body, command, invertStaticMoment);
+        if (BodyFlapSymmetricPairs)
+        {
+            // Opposite flaps at one hinge station move together: the pair keeps its pitch moment
+            // and gives up the differential that rolls and yaws the hull.
+            for (int i = 0; i < flaps.Count; i++)
+                for (int j = i + 1; j < flaps.Count; j++)
+                {
+                    if (flaps[i].Side == flaps[j].Side
+                        || System.Math.Abs(flaps[i].HingeLocal.Y - flaps[j].HingeLocal.Y) > 0.5) continue;
+                    double mean = 0.5 * (_bodyFlapTargets[i] + _bodyFlapTargets[j]);
+                    _bodyFlapTargets[i] = System.Math.Clamp(mean, flaps[i].MinDeflectionRad, flaps[i].MaxDeflectionRad);
+                    _bodyFlapTargets[j] = System.Math.Clamp(mean, flaps[j].MinDeflectionRad, flaps[j].MaxDeflectionRad);
+                }
+        }
 
         for (int i = 0; i < flaps.Count; i++)
         {

@@ -421,4 +421,44 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(along, 200.0, 400.0);
         Assert.True(across < 0.25 * along, $"{across:F0} m across the arms at {along:F0} m along");
     }
+
+    /// <summary>
+    /// The candidate flip from the game arrival at the ignition dispersion of the glide gate
+    /// (the aim 1.2 and 1.8 km north and 350 m upstream of the 1.5 km candidate). With the flaps
+    /// following the full flip command, the saturated pitch demand gave them an asymmetric
+    /// pattern whose lagging roll moment limit-cycled the low roll inertia at ±30°/s; from
+    /// 1.8 km and -350 m the ship never turned upright (2026-12-15 sweep). Moving the flaps in
+    /// symmetric pairs during the flip (flipFlapsSymmetric) keeps their pitch authority, drops
+    /// the roll differential and turns it upright in 4.3-6.3 s from every aim (flown ~5.5 s).
+    /// The braking after it still overshoots or runs out of propellant from most aims.
+    /// </summary>
+    [Theory]
+    [InlineData(1_200.0, 0.0)]
+    [InlineData(1_800.0, 0.0)]
+    [InlineData(1_500.0, -350.0)]
+    public void CandidateFlipWithSymmetricFlapsTurnsUprightAcrossTheIgnitionDispersion(double northShiftM, double upstreamShiftM)
+    {
+        var flown = Fly(FormattableString.Invariant($"game:{northShiftM}:{upstreamShiftM}"), 50.0, d =>
+            {
+                d.IgnitionLeadM = 300.0; d.BrakingDecelerationMps2 = 10.5; d.TerminalProfileClearanceM = 150.0;
+                d.TerminalDecelerationMps2 = 6.5; d.MaximumTiltDegrees = 30.0; d.TwoEngineLateralStoppingFraction = 0.6;
+                d.EngineStepDownOneAtATime = true; d.FlipAimsRetrograde = true; d.FlipAttitudeDampingGain = 5.0;
+                d.ThrustTrimTimeConstantS = 0.15; d.HoldClearanceGainPerSecond = 1.2; d.TwoEngineMaximumLateralSpeedMps = 6.0;
+                d.FlipHeadingSteerAlongArms = true; d.FlipHeadingSteerGain = 0.0; d.LateralMinimumHorizonPerZeroTime = 4.5;
+                d.AlignedMissM = 6.0; d.LateralDisturbanceTimeConstantS = 0.5; d.TwoEngineHoldAllowsHover = true;
+                d.GlideApproachAlongArms = true; d.GlideNoseConeDegrees = 60.0; d.GlideTerminalHeadingSpeedMps = 500.0;
+                d.GlideMaximumAccelerationMps2 = 4.0; d.GlideFinalAlignmentAltitudeM = 2_500.0;
+                d.GlideAcrossClosesAtFinalAlignment = true; d.FlipFlapsSymmetric = true;
+            },
+            ship =>
+            {
+                foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0))
+                {
+                    part.LiquidFuel = 0.0;
+                    part.Oxidizer = 0.0;
+                }
+            });
+        output.WriteLine($"{flown.Outcome}: upright at {flown.VerticalS:F2} s, throw {flown.MaximumThrowMps:F1} m/s");
+        Assert.InRange(flown.VerticalS, 4.0, 7.0);
+    }
 }

@@ -1296,9 +1296,43 @@ noted. The measurement history is in
         - keeping the retrograde aim in the nose's plane;
         - settling the glide before ignition.
 
-        A smaller gimbal (10°) removes the roll but not the excess throw. The open item is a flip
-        and braking that tolerate ±50 m and ±10° of ignition dispersion. Until then the game
-        keeps the 215 t profile that catches.
+        A smaller gimbal (10°) removes the roll but not the excess throw.
+
+        *Flip roll traced to the flaps; braking open (2026-12-15).* The roll comes from the flap
+        allocation. The flip saturates pitch on the flaps, and the redistributed pseudo-inverse
+        then gives the four plates an asymmetric (diagonal) pattern. Off the axis and slewing at
+        a finite rate, the plates put a lagging roll moment on an axis with about 1/25 of the
+        transverse inertia. That moment limit-cycles at ±30°/s: the traced flap roll moment ran
+        opposite to the roll command.
+
+        Two fixes were tried:
+        - Neutral flaps for the flip keep the roll at zero, but they lose the flaps' pitch
+          moment, and from 1.8 km and -350 m the ship never turned upright.
+        - `flipFlapsSymmetric` moves each opposite pair together. Each pair takes the mean of
+          its allocated targets, so it keeps the pitch moment and drops the roll and yaw
+          differential. The gimbals hold roll.
+
+        With symmetric pairs and heading steer off, the flip turns upright in 4.3-6.3 s from
+        every aim of the glide dispersion (flown ~5.5 s), throwing 42-59 m/s.
+        `CandidateFlipWithSymmetricFlapsTurnsUprightAcrossTheIgnitionDispersion` gates the
+        three hardest aims.
+
+        The braking after it still fails from most aims: it catches only at 1.5 km +700 m
+        (steer 0) or the 1.5 km seed (steer 1). The main failure was traced from -350 m. The
+        flip ends about 140 m short at 300 m clearance. The fixed-horizon lateral plan (5.6 s
+        floor) then leans toward the tower and accelerates the ship to 42 m/s. Reversing a 16°
+        lean at 13°/s takes about 2.5 s, which carries the ship 100+ m past the cradle. The
+        recovery hovers until the propellant runs out (`engines-unavailable`).
+
+        The existing velocity schedule (`lateralScheduleGainPerSecond` 0.8) and stopping margin
+        (`lateralStoppingMargin` 1.5) both made it worse. They abort on `missed-approach` or run
+        out of propellant at every aim. Holding two engines while the miss exceeds 5 m
+        (`twoEngineHoldAllowsHover`) moves the 2→1 step later but does not fix the overshoot.
+
+        The open item is still a braking plan that absorbs the flip's end state. That means
+        either an ignition point chosen from the predicted end of the flip rather than a fixed
+        lead, or a lateral plan that carries the tilt-reversal lag. Until then the game keeps
+        the 215 t profile that catches.
 
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a

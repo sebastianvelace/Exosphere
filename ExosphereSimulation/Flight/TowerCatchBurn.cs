@@ -625,6 +625,12 @@ public sealed class TowerCatchBurn
         // needs. They follow a reduced share of it.
         if (Phase == TowerCatchBurnPhase.Braking && _definition.BrakingFlapCommandScale < 1.0)
             _ship.FlapCommandOverride = _ship.PitchYawRoll * _definition.BrakingFlapCommandScale;
+        // In the flip the pitch demand saturates the flaps, and the allocator's pattern turns
+        // asymmetric: the plates sit off the axis and move at a finite rate, so they put a lagging
+        // roll moment on the axis with about 1/25 of the transverse inertia, which limit-cycled
+        // at ±30°/s and stalled the flip (2026-12-15 sweep). Symmetric pairs keep the pitch
+        // authority and leave roll to the gimbals.
+        _ship.BodyFlapSymmetricPairs = Phase == TowerCatchBurnPhase.Flip && _definition.FlipFlapsSymmetric;
         if (Phase == TowerCatchBurnPhase.Braking && _ship.CatchTargetRails.IsDefined)
         {
             double rollError = PinRollErrorRad(_ship.Orientation, up, _ship.CatchTargetRails.ArmAxisWorld);
@@ -777,6 +783,7 @@ public sealed class TowerCatchBurn
         _ship.Throttle = 0.0;
         _ship.PitchYawRoll = Vector3d.Zero;
         _ship.FlapCommandOverride = null;
+        _ship.BodyFlapSymmetricPairs = false;
     }
 
     private void RecordEngines(Universe universe, int count) =>

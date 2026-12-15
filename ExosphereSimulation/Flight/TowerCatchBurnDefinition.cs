@@ -212,6 +212,8 @@ public sealed class TowerCatchBurnDefinition
     /// where the nose locks on the approach axis and the across authority ends.
     /// </summary>
     [JsonPropertyName("glideAcrossClosesAtFinalAlignment")] public bool GlideAcrossClosesAtFinalAlignment { get; set; }
+    /// <summary>When set, the flaps move in symmetric pairs during the flip (pitch only, no roll differential).</summary>
+    [JsonPropertyName("flipFlapsSymmetric")] public bool FlipFlapsSymmetric { get; set; }
     /// <summary>
     /// Gain of the horizontal aim component across the nose heading toward the cradle line
     /// during the flip, while the axis is tilted more than
