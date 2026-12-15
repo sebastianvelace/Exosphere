@@ -310,12 +310,14 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     /// The same 148 t candidate against the fixed Starbase arms (no bench arm rotation): the
     /// glide hands over to the terminal guidance at 500 m/s on the arm axis and the flip
     /// steers its nose onto that axis, so the ship reaches ignition 1-4° off the arms with the
-    /// pins in roll. It catches at 50 and 60 Hz; 120 Hz still overshoots along the arms.
+    /// pins in roll. The braking plan cancels an estimate of the persistent side force on the
+    /// hull, and the catch lands on the flown timeline at every rate.
     /// </summary>
     [Theory]
     [InlineData(50.0)]
     [InlineData(60.0)]
-    public void FixedArmCandidateAt148TonnesCatches(double rateHz)
+    [InlineData(120.0)]
+    public void FixedArmCandidateAt148TonnesCatchesAsFlown(double rateHz)
     {
         var flown = Fly("chapter:2000:-6370", rateHz, d =>
             {
@@ -338,6 +340,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 d.GlideApproachAlongArms = true;
                 d.GlideNoseConeDegrees = 60.0;
                 d.GlideTerminalHeadingSpeedMps = 500.0;
+                d.LateralDisturbanceTimeConstantS = 0.5;
             },
             ship =>
             {
@@ -356,7 +359,11 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             });
         output.WriteLine(flown.ToString());
         Assert.True(flown.Caught, flown.Outcome);
-        Assert.InRange(flown.ThreeToTwoS, 10.5, 14.0);
+        Assert.InRange(flown.BurnS, 17.5, 20.5);
+        Assert.InRange(flown.ThreeToTwoS, 10.5, 13.5);
         Assert.InRange(flown.PeakDecelerationMps2, 10.6, 14.5);
+        double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(twoToOne, 16.0, 18.5);
     }
 }

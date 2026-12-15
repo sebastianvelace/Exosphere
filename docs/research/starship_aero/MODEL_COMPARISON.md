@@ -1211,6 +1211,28 @@ noted. The measurement history is in
         braking lateral loop. That loop collapses the tilt near 10 s on every failing run, so
         it, not another knob, is what to redesign next.
 
+        *Side-force estimate in the braking plan (adopted for the candidate).* The braking
+        planner used to fold every measured side acceleration into its internal plant state
+        (`Observe`, 1 s). It then expected the body and flap side force (+6-7 m/s² on the
+        fixed-arm approach) to decay like a plant transient, and commanded toward the cradle
+        while the hull was already closing. With `lateralDisturbanceTimeConstantS` > 0 the
+        residual (measured less model acceleration) is low-passed separately and cancelled in
+        the command.
+
+        Fixed-arm results (148 t, ±15°, 28 % floor; steer gain 3 along the arms, horizon
+        4.5 T_z, disturbance time constant 0.5 s):
+
+        | Rate | Result | Burn | 3→2 | 2→1 | Peak |
+        |------|--------|------|-----|-----|------|
+        | 50 Hz | catch | 19.4 s | 12.8 s | 17.0 s | 12.6 m/s² |
+        | 60 Hz | catch | 19.4 s | 12.0 s | 16.7 s | 13.4 m/s² |
+        | 120 Hz | catch | 18.9 s | 11.7 s | 16.6 s | 13.6 m/s² |
+        | Flown | — | 18.6 s | ~11 s | 17.25 s | 10.6-13.9 m/s² |
+
+        The window is narrow: 0.3 s misses at 120 Hz, 0.7 s and 1 s stretch 50 Hz to 20-28 s,
+        and 2 s misses at 120 Hz. A 30 % floor catches at every rate but in 25-26 s; 33 %
+        misses at 60 Hz. Gate: `FixedArmCandidateAt148TonnesCatchesAsFlown` (50/60/120 Hz).
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open

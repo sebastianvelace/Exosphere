@@ -31,6 +31,17 @@ public sealed class TowerCatchBurnTests(ITestOutputHelper output)
         Assert.Throws<System.IO.InvalidDataException>(definition.Validate);
     }
 
+    [Theory]
+    [InlineData(-0.5)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void BurnEstimateRejectsInvalidLateralDisturbanceTimeConstant(double seconds)
+    {
+        var definition = Bench.Definition();
+        definition.LateralDisturbanceTimeConstantS = seconds;
+        Assert.Throws<System.IO.InvalidDataException>(definition.Validate);
+    }
+
     [Fact]
     public void SingleBurnIgnitesNearTheFlight14HeightAndOnlyStepsEnginesDown()
     {

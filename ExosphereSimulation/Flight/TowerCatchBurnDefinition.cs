@@ -203,6 +203,11 @@ public sealed class TowerCatchBurnDefinition
     /// </summary>
     [JsonPropertyName("thrustTrimTimeConstantS")] public double ThrustTrimTimeConstantS { get; set; } = 1.0;
     /// <summary>
+    /// Time constant (s) of the side-disturbance estimate the braking plan cancels. Zero folds
+    /// unmodelled side force into the plant state instead.
+    /// </summary>
+    [JsonPropertyName("lateralDisturbanceTimeConstantS")] public double LateralDisturbanceTimeConstantS { get; set; }
+    /// <summary>
     /// Gain of the horizontal aim component across the nose heading toward the cradle line
     /// during the flip, while the axis is tilted more than
     /// <see cref="FlipHeadingSteerMinimumTiltDegrees"/>. Zero leaves the flip aim alone.
@@ -416,6 +421,7 @@ public sealed class TowerCatchBurnDefinition
             || IgnitionHoldThrottle < 0.0 || IgnitionHoldThrottle > 1.0 || !double.IsFinite(IgnitionHoldThrottle)
             || !(FlipHeadingSteerGain >= 0.0) || !double.IsFinite(FlipHeadingSteerGain) || !(FlipHeadingSteerMinimumTiltDegrees >= 0.0)
             || !(ThrustTrimTimeConstantS > 0.0) || !double.IsFinite(ThrustTrimTimeConstantS)
+            || !(LateralDisturbanceTimeConstantS >= 0.0) || !double.IsFinite(LateralDisturbanceTimeConstantS)
             || IgnitionHoldReleaseTiltDegrees < 0.0 || IgnitionHoldReleaseTiltDegrees >= 90.0 || !double.IsFinite(IgnitionHoldReleaseTiltDegrees)
             || RollAlignedToleranceDegrees < 0.0 || RollAlignedToleranceDegrees >= 90.0
             || GlideTerminalAngleOfAttackDegrees <= 0.0 || GlideTerminalAngleOfAttackDegrees > 90.0

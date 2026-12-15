@@ -40,6 +40,7 @@ public sealed class TowerCatchBurn
     private TowerCatchLateralPlanner? _lateralPlanner;
     private int _lateralPlannerEngines;
     private const double LateralObserverTimeConstantS = 1.0;
+    private Vector3d _lateralDisturbance;
     /// <summary>Miss, as a multiple of the alignment tolerance, that abandons the settle onto the pins.</summary>
     private const double SettleReleaseFactor = 1.5;
 
@@ -282,6 +283,11 @@ public sealed class TowerCatchBurn
         LastTimeToGoS = lateralHorizon;
         var planner = LateralPlannerFor(lit);
         var homing = planner.Command(horizontalOffset, horizontalVelocity, lateralHorizon);
+        // A persistent side force the plant model does not carry (body lift and flap force on
+        // the descending hull) is estimated apart from the plant state and cancelled, instead of
+        // being folded into a plant state the plan expects to decay.
+        if (Phase == TowerCatchBurnPhase.Braking && _definition.LateralDisturbanceTimeConstantS > 0.0)
+            homing -= _lateralDisturbance / planner.Model.Gain;
         // Approach-velocity schedule: the wanted side velocity toward the cradle never exceeds
         // what the side acceleration available inside the tilt cone can stop in the distance
         // left (κ of it, for the attitude and tilt-reversal lag), and the command closes the
@@ -448,7 +454,16 @@ public sealed class TowerCatchBurn
         if (Phase == TowerCatchBurnPhase.Braking)
         {
             planner.Advance(horizontalAcceleration, interval);
-            planner.Observe(_lateralAcceleration, interval, LateralObserverTimeConstantS);
+            if (_definition.LateralDisturbanceTimeConstantS > 0.0)
+            {
+                var residual = _lateralAcceleration - planner.ModelAcceleration;
+                _lateralDisturbance += (residual - _lateralDisturbance)
+                    * System.Math.Min(1.0, interval / _definition.LateralDisturbanceTimeConstantS);
+            }
+            else
+            {
+                planner.Observe(_lateralAcceleration, interval, LateralObserverTimeConstantS);
+            }
         }
         var thrustAcceleration = up * verticalAcceleration + horizontalAcceleration;
         var aim = thrustAcceleration.MagnitudeSquared > 1e-12 ? thrustAcceleration.Normalized : up;
