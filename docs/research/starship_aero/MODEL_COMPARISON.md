@@ -1141,8 +1141,8 @@ noted. The measurement history is in
 
         On this approach the burn catches only at 50 Hz: 19.0 s, 3→2 at 12.5 s, 2→1 at
         16.9 s, horizon 4.5 T_z.
-        - At 60 Hz the ship gains about 17 m/s sideways near 10 s, with small tilt and 2-4 km
-          of along-track misses avoided. It then overshoots 56 m and misses the approach.
+        - At 60 Hz the ship gains about 17 m/s sideways near 10 s while tilted only 2-7°.
+          It then overshoots 56 m and misses the approach.
         - At 120 Hz the lateral loop limit-cycles ±20 m along the arms on two engines, and
           then on one engine until the headers run dry.
         - Lead 280 catches at 120 Hz in 24 s but loses 60 Hz. Lead 320, removing the flap
