@@ -294,9 +294,21 @@ func _verify_flight15_catch() -> void:
 	mission.connect("PhaseChanged", func(phase: String):
 		observed.append(phase)
 		print("FLIGHT15_CATCH_PHASE " + phase))
+	var hud := root.find_child("FlightBroadcastHUD", true, false)
+	if hud == null or not hud.has_method("RunningShipEngines"):
+		_fail("Flight 15 engine board unavailable")
+		return
+	var sequence: Array[int] = []
 	for _frame in range(54_000):
 		await process_frame
+		var running := int(hud.call("RunningShipEngines"))
+		if (running == 3 or not sequence.is_empty()) and (sequence.is_empty() or running != sequence.back()):
+			sequence.append(running)
+			print("FLIGHT15_HUD_ENGINES ", running)
 		if observed.has("CAUGHT"):
+			if sequence != [3, 2, 1, 0]:
+				_fail("Unexpected Flight 15 engine board sequence " + str(sequence))
+				return
 			print("FLIGHT15_CATCH_VERIFIED")
 			if not output.is_empty():
 				RenderingServer.set_render_loop_enabled(true)

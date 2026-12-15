@@ -286,11 +286,17 @@ public partial class FlightBroadcastHUD : Control
         }
     }
 
+    // The menu verification reads the same chamber-pressure indicators as the display.
+    public int RunningShipEngines() => RunningCount(_rightBoard);
+
+    private int RunningCount(FlightEngineBoard? board) =>
+        board?.Engines.Count(dot => _engines.GetValueOrDefault(dot.Id) == EngineHudIndicatorState.Running) ?? 0;
+
     private void DrawEngineBoard(Vector2 centre, FlightEngineBoard? board)
     {
         DrawArc(centre, 49, 0, Mathf.Tau, 72, Track, 1.7f, true);
         var dots = board?.Engines ?? Array.Empty<FlightEngineDot>();
-        int on = dots.Count(dot => _engines.GetValueOrDefault(dot.Id) == EngineHudIndicatorState.Running);
+        int on = RunningCount(board);
         DrawArc(centre, 55, Mathf.DegToRad(150), Mathf.DegToRad(390), 72, Dim, 2.8f, true);
         if (dots.Count > 0 && on > 0)
             DrawArc(centre, 55, Mathf.DegToRad(150), Mathf.DegToRad(150 + 240f * on / dots.Count), 72, Colors.White, 2.8f, true);

@@ -74,3 +74,9 @@ The menu loads `starship_flight15_v3_2026.json` for the single burn and selects 
 - Retired `SingleBurnCatchesFromTheGameChapterIgnitionState`. Its imposed 215 t ignition geometry and velocity no longer represent the chapter. The matrix flies through ignition.
 - Retired `TheGlideReachesTheIgnitionPointFromPerturbedEntries`, including its skipped case. Its 150 m lead tested an obsolete target. The matrix tests five full arrivals through pin capture.
 - Kept isolated legacy ignition, flip, crossrange and settling fixtures for controller regressions. The historical comparisons and flap response tests use a frozen legacy entry so changing the active seed cannot change their initial conditions. They provide no V3 acceptance evidence.
+
+## Menu verification
+
+Run `CAPTURE_MENU_MODAL=flight15catchverify "$GODOT_BIN" --headless --path . --fixed-fps 60 --script tools/capture_menu.gd` after building the game. Godot 4.6.3 loaded the V3 vehicle with 148000 kg and 0% main tanks. Commands stepped 3→2→1→0 at +0.0, +12.3, +17.1 and +20.7 s. The HUD's running indicators independently reported the same sequence. This checks board state headlessly, without a pixel capture.
+
+At +23.4 s the mission reported CAUGHT with two contacts, zero relights, 133755 kg, 0.414 m peak compression, 1257508 N peak pin load and no limit violation. The menu and isolated 60 Hz bench have different cutoff times (20.7 and 22.68 s). Both meet the primary band. The bench repositions a saved entry about an Earth held at the origin, so these runs do not establish trajectory identity.

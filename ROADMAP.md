@@ -212,8 +212,8 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    cutoff remains open (20.88–22.68 s). The 2→1 stretch passes 14 of 15.
 5. ✅ **Adopt the 148 t V3 chapter.** The game and matrix share the single-burn
    seed and catch profile. [Legacy test decisions](docs/audits/flight15_fixed_arm_control.md#chapter-migration).
-6. **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
-   at the game's rate, with the HUD engine board showing 3→2→1.
+6. ✅ **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
+   at the game's rate. HUD 3→2→1→0, cutoff +20.7 s, held on both pins +23.4 s.
 7. **Provenance.** Every new profile value goes in `data/provenance` with its status. The
    28 % Raptor 3 floor stays "calibrated" until a published source exists; search for one.
 
