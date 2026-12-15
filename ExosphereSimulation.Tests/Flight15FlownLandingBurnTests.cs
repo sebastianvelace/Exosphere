@@ -249,10 +249,12 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     }
     /// <summary>
     /// The 148 t timeline candidate on the reported ±15° Raptor gimbal: lead 300 m, flip
-    /// heading steer, a 0.15 s thrust trim and a 1.2 /s alignment hold. It catches at every
-    /// step rate with the flown schedule: burn about 19 s (flown 18.6), 3→2 near 12.5 s
-    /// (flown 11), 2→1 near 17 s (flown 17.25), powered peak 13.5-14.1 m/s² (flown
-    /// 10.6-13.9). The last engine still runs about 2.2 s against 1.4 s flown.
+    /// heading steer, a 0.15 s thrust trim, a 1.2 /s alignment hold that counts the ship
+    /// aligned within 6 m (the rails take up the rest) and three engines held only above
+    /// 6 m/s of side speed. It catches at every step rate with the flown schedule: burn about
+    /// 19 s (flown 18.6), 3→2 at 10.9-11.9 s (flown about 11), 2→1 near 17 s (flown 17.25),
+    /// powered peak 13.5-14.1 m/s² (flown 10.6-13.9). The last engine runs about 2.1 s
+    /// against 1.4 s flown.
     /// </summary>
     [Theory]
     [InlineData(50.0)]
@@ -272,10 +274,11 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 d.FlipAimsRetrograde = true;
                 d.FlipAttitudeDampingGain = 5.0;
                 d.FlipHeadingSteerGain = 1.0;
-                d.TwoEngineMaximumLateralSpeedMps = 2.0;
+                d.TwoEngineMaximumLateralSpeedMps = 6.0;
                 d.LateralMinimumHorizonPerZeroTime = 4.0;
                 d.ThrustTrimTimeConstantS = 0.15;
                 d.HoldClearanceGainPerSecond = 1.2;
+                d.AlignedMissM = 6.0;
             },
             ship =>
             {
@@ -296,11 +299,11 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         output.WriteLine(flown.ToString());
         Assert.True(flown.Caught, flown.Outcome);
         Assert.InRange(flown.BurnS, 17.5, 20.5);
-        Assert.InRange(flown.ThreeToTwoS, 10.5, 13.5);
+        Assert.InRange(flown.ThreeToTwoS, 10.0, 12.5);
         Assert.InRange(flown.PeakDecelerationMps2, 10.6, 14.5);
         double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
             System.Globalization.CultureInfo.InvariantCulture);
         Assert.InRange(twoToOne, 16.0, 18.5);
-        Assert.InRange(flown.BurnS - twoToOne, 0.5, 3.0);
+        Assert.InRange(flown.BurnS - twoToOne, 0.5, 2.5);
     }
 }
