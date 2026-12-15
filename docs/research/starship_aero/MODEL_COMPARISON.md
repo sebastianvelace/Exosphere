@@ -1089,6 +1089,25 @@ noted. The measurement history is in
           it does not catch.
         - The game profile still flies the ±6° gimbal at 215 t.
 
+        *Refined candidate.* Two more settings move the timeline closer:
+        - `alignedMissM` 6 lets the ship descend while still up to 6 m off, because the rails
+          take up the offset. At 4 m the last engine hovered about 4 m above the arms.
+        - `twoEngineMaximumLateralSpeedMps` 6 holds three engines only while the side speed
+          is above 6 m/s.
+
+        | Rate | Burn | 3→2 | 2→1 | Single-engine tail | Powered peak |
+        |------|------|-----|-----|--------------------|--------------|
+        | 50 Hz | 19.0 s | 11.7 s | 17.0 s | 2.0 s | 14.1 m/s² |
+        | 60 Hz | 19.0 s | 11.9 s | 16.9 s | 2.1 s | 13.9 m/s² |
+        | 120 Hz | 19.1 s | 10.9 s | 16.8 s | 2.3 s | 13.5 m/s² |
+
+        The floor sensitivity is steep:
+        - At 30 % the burn takes 19.2-19.6 s with a 12.1-12.3 m/s² peak, but the 3→2 step
+          spreads from 9.7 to 12.2 s across the step rates.
+        - At 32 % the burn takes 26-27 s.
+        - A secondary-source 33 % of the reported flown 250 tf is about 82 tf, which is 32 %
+          of the model's 2.55 MN engine. The candidate needs about 73-77 tf (28-30 %).
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
