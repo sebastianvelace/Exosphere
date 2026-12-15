@@ -147,13 +147,14 @@ public sealed class TowerCatchBurnTests(ITestOutputHelper output)
         /// </summary>
         public static Bench Create(double upstreamM, double glideMps, double crossrangeM,
             bool noseTowardTower = true, double descentMps = 100.0, double massKg = CatchMassKg,
-            double? ignitionClearanceM = null, double tiltDeg = BellyFlopTiltDeg, double rollDeg = 0.0)
+            double? ignitionClearanceM = null, double tiltDeg = BellyFlopTiltDeg, double rollDeg = 0.0,
+            string vehicleFile = "starship_flight12_v3_2026.json")
         {
             string data = Data();
             var earth = CelestialBody.LoadFromJson(Path.Combine(data, "bodies/earth.json"));
             earth.Position = Vector3d.Zero; earth.Velocity = Vector3d.Zero; earth.OrbitalElements = null;
             var site = LaunchSite.LoadFromJson(Path.Combine(data, "launch_sites/starbase.json"));
-            var ship = VehicleVariantDefinition.LoadFromJson(Path.Combine(data, "vehicles/starship_flight12_v3_2026.json"))
+            var ship = VehicleVariantDefinition.LoadFromJson(Path.Combine(data, "vehicles", vehicleFile))
                 .Build(PartCatalog.LoadFromDirectory(Path.Combine(data, "parts"))).ToVessel("Tower catch bench");
             Assert.NotNull(ship.Stage());
             var tank = ship.Parts.Parts.Single(p => p.Definition.HasVehicleRole("tank"));
@@ -187,7 +188,8 @@ public sealed class TowerCatchBurnTests(ITestOutputHelper output)
             var axis = (up * System.Math.Cos(tilt) + nose * System.Math.Sin(tilt)).Normalized;
             ship.Orientation = Quaterniond.FromAxisAngle(axis, rollDeg * MathUtils.DEG_TO_RAD)
                 * AerodynamicsModel.ComputeBellyFirstOrientation(axis, -up);
-            var burn = new TowerCatchBurn(ship, earth, definition, SeaLevelModel);
+            var burn = new TowerCatchBurn(ship, earth, definition,
+                vehicleFile.Contains("flight15", StringComparison.Ordinal) ? "raptor3-starship-sl-flight15" : SeaLevelModel);
             return new Bench { Universe = universe, Ship = ship, Earth = earth, Site = site, Burn = burn, East = east };
         }
 

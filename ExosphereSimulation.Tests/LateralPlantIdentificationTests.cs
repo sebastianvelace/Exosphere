@@ -23,10 +23,18 @@ public sealed class LateralPlantIdentificationTests(ITestOutputHelper output)
     [InlineData(2, 3.0)]
     [InlineData(3, 1.0)]
     [InlineData(3, 3.0)]
-    public void DeclaredPlantReproducesTheBenchStepResponse(int engines, double amplitude)
+    [InlineData(1, 3.0, true)]
+    [InlineData(2, 3.0, true)]
+    [InlineData(3, 3.0, true)]
+    public void DeclaredPlantReproducesTheBenchStepResponse(int engines, double amplitude, bool flight15Candidate = false)
     {
+        // The Flight 15 candidate (V3, 148 t, 28 % floor, ±15° gimbal) keeps the declared plant:
+        // the gimbal gain scaling holds its loop, and a refit moves no parameter by more than 0.2
+        // (2026-12-15), so the planner does not need a separate plant for it.
         var definition = TowerCatchBurnTests.Bench.Definition();
-        var bench = TowerCatchBurnTests.Bench.Create(380.0, 0.0, 0.0, massKg: engines == 1 ? 190_000.0 : 205_000.0);
+        var bench = flight15Candidate
+            ? TowerCatchBurnTests.Bench.Create(380.0, 0.0, 0.0, massKg: 148_000.0, vehicleFile: "starship_flight15_v3_2026.json")
+            : TowerCatchBurnTests.Bench.Create(380.0, 0.0, 0.0, massKg: engines == 1 ? 190_000.0 : 205_000.0);
         var ship = bench.Ship;
         var up = ship.CatchTargetUpWorld.Normalized;
         var east = bench.East;

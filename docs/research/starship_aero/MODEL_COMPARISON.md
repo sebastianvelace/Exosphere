@@ -1329,6 +1329,29 @@ noted. The measurement history is in
         out of propellant at every aim. Holding two engines while the miss exceeds 5 m
         (`twoEngineHoldAllowsHover`) moves the 2→1 step later but does not fix the overshoot.
 
+        Four more leads were ruled out on 2026-12-15:
+        - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from
+          the tower: below the 2 km aim altitude the ZEM law is a fixed 6 s PD that the belly
+          flop's lag makes oscillate. With `glideMinimumTimeToGoS` 10 every aim lights within
+          2-13 m/s and 219-342 m out, and the braking still fails at all five. An aim altitude
+          of 1.5 km catches the seed and +700 m in 18-21 s but sends 1.2 km 1 km short.
+        - *Plant mismatch.* The declared lateral plant was identified on the 215 t, 6° bench.
+          A refit on the 148 t V3 at 20 and 80 m/s of descent moves no parameter by more than
+          0.4, and `DeclaredPlantReproducesTheBenchStepResponse` now covers the candidate.
+        - *Longer lateral horizon* (`lateralMinimumHorizonPerZeroTime` 6-8): worse.
+        - *Earlier 3→2 step* (two-engine gates relaxed): the step moves to 7-13 s, nearer the
+          flown 10-11 s, but no aim catches.
+
+        A trace from a clean ignition (1.5 km seed, 2.5 m/s, 290 m out) shows how it fails:
+        - the attitude lags the braking aim by 20-30° throughout;
+        - three Raptors sit at the 28 % floor for long stretches (the 148 t ship is
+          over-thrusted);
+        - the offset swings from along the arms to across them;
+        - near 50 m clearance the aim reverses across the cradle, the gimbals saturate, and
+          the hull tips to 49° in crossflow and accelerates away at 70 m/s.
+
+        The braking heuristics were tuned on the 215 t ship and do not carry over.
+
         The open item is still a braking plan that absorbs the flip's end state. That means
         either an ignition point chosen from the predicted end of the flip rather than a fixed
         lead, or a lateral plan that carries the tilt-reversal lag. Until then the game keeps
