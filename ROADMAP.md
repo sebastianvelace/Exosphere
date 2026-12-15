@@ -207,20 +207,20 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
 3. ✅ **Catch from all five aims at 50 Hz.** The V3 drift guidance closes crossrange
    before final alignment. The F6 regression flies all five from 70 km, with the fixed
    rails and header propellant, and checks upright 4.5–6.5 s, peak ≤ 15 m/s², 3→2 at
-   9–14 s, 2→1 and cutoff ≤ 25 s. See the [baseline audit](docs/audits/flight15_fixed_arm_control.md).
-4. ✅ **The same at 60 and 120 Hz.** One profile passes all 15 cases. The tighter
-   cutoff remains open (20.88–22.68 s). The 2→1 stretch passes 14 of 15.
+   9–14 s, 2→1 at 16–18.5 s and cutoff at 17.6–19.6 s.
+4. ✅ **The same at 60 and 120 Hz.** All 15 cases pass the tighter timing bands.
+   The 2→1 step takes 16.96–17.10 s and cutoff takes 17.96–18.86 s.
 5. ✅ **Adopt the 148 t V3 chapter.** The game and matrix share the single-burn
    seed and catch profile. [Legacy test decisions](docs/audits/flight15_fixed_arm_control.md#chapter-migration).
 6. ✅ **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
-   at the game's rate. HUD 3→2→1→0, cutoff +20.7 s, held on both pins +23.4 s.
-7. ✅ **Provenance.** The register covers 96 profile and entry fields including
+   at the game's rate. HUD 3→2→1→0, cutoff +18.0 s, held on both pins +21.1 s.
+7. ✅ **Provenance.** The register covers 188 profile and entry fields including
    switches and matrix elements. The Raptor 3 floor remains a calibration at 28%.
    The 10°/s slew and 148 t entry mass are estimates.
 
-**Stretch still open.** The [dated wind study](docs/audits/flight15_fixed_arm_control.md#dispersion-and-controls)
-caught 2/100 at 60 Hz and neither met cutoff. Target ≥95 catches, all within bands.
-Prioritize wind-aware entry guidance and earlier crossrange correction.
+**Stretch met on the calibration sample.** The [dated wind study](docs/audits/flight15_fixed_arm_control.md#timed-return)
+caught 97/100 at 60 Hz, all within the five bands. The baseline caught 2/100 on the same
+draws. Other weather and independent seeds remain untested.
 
 ## Objetivo anterior (2026-10-21)
 

@@ -24,6 +24,8 @@ public sealed class TowerCatchPhysicalGlide
     private double _angleOffset;
     private Vector3d _approachAxis;
     private double _armSide;
+    private double _entryBank = double.NaN;
+    private double _entryAngleOffset;
     private Vector3d _noseHeading;
 
     public double LastAngleOfAttackDegrees { get; private set; }
@@ -50,7 +52,7 @@ public sealed class TowerCatchPhysicalGlide
     private double _shapedRollRate;
     private Vector3d _heldHeading;
 
-    public void Reset() { _armSide = 0.0; _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
+    public void Reset() { _entryBank = double.NaN; _armSide = 0.0; _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
         _angleErrorIntegral = 0.0; _shapedAngle = double.NaN; _shapedAngleRate = 0.0;
         _headingFrame = Vector3d.Zero; _shapedHeading = double.NaN; _shapedHeadingRate = 0.0;
         _shapedRoll = double.NaN; _shapedRollRate = 0.0;
@@ -69,9 +71,14 @@ public sealed class TowerCatchPhysicalGlide
         double controlIntervalSeconds)
     {
         var surfaceVelocity = ship.GetSurfaceVelocity(body);
-        double speed = surfaceVelocity.Magnitude;
+        var entry = body.Wind == null ? null : catchDefinition.DriftGuidance?.WindEntry;
+        // Aerodynamic references follow the air. Range and closure are ground-relative.
+        var airVelocity = entry == null ? surfaceVelocity : ship.GetAirRelativeVelocity(body);
+        if (entry != null && double.IsNaN(_entryBank))
+            (_entryBank, _entryAngleOffset) = entry.EntryTrim(ship, body.GetGeodeticUp(ship.Position), cradlePosition);
+        double speed = airVelocity.Magnitude;
         if (speed < 1.0) return Vector3d.Zero;
-        var flow = surfaceVelocity / speed;
+        var flow = airVelocity / speed;
         double altitude = body.GetAltitude(ship.Position);
         if (!_initialized) { _reference = ship.Orientation; _initialized = true; }
 
@@ -126,7 +133,8 @@ public sealed class TowerCatchPhysicalGlide
                 {
                     // Toward the cradle from the side the ship arrives on, chosen once.
                     if (_armSide == 0.0)
-                        _armSide = TowerCatchApproachPlanner.ArmSide(cradlePosition, up, ship.Position,
+                        _armSide = TowerCatchApproachPlanner.ArmSide(
+                            cradlePosition - arms.Normalized * (entry?.ArmBiasM ?? 0), up, ship.Position,
                             ship.CatchTargetRails.ArmAxisWorld);
                     _approachAxis = -arms.Normalized * _armSide;
                 }
@@ -140,8 +148,25 @@ public sealed class TowerCatchPhysicalGlide
                 (altitude - catchDefinition.GlideAimAltitudeM) / sink);
             if (catchDefinition.DriftGuidance is { } drift)
             {
+                if (entry != null)
+                {
+                    offset += entry.Drift(ship, body, up, altitude);
+                    if (_armSide > 0)
+                        offset += across * -entry.ReverseAcrossM + _approachAxis * (entry.ReverseLeadM * System.Math.Clamp(
+                            (entry.ReverseBlendAltitudeM - altitude) / entry.ReverseBlendDepthM, 0, 1));
+                    if (altitude < entry.ThrowBlendAltitudeM)
+                    {
+                        double excess = System.Math.Max(0, TowerCatchBurn.FlipFloorMps2(ship) - entry.ThrowFloorMps2);
+                        offset += _approachAxis * (excess * entry.ThrowSensitivityS2 * System.Math.Clamp(
+                            (entry.ThrowBlendAltitudeM - altitude) / entry.ThrowBlendDepthM, 0, 1));
+                    }
+                }
+                // Reverse the sense of the heading turn with the approach axis so
+                // acquisition still removes northward displacement on the far side.
+                bool reverse = entry != null && _armSide > 0;
                 (_noseHeading, angleOffset, LastWantedAcceleration) = drift.Steer(catchDefinition,
-                    offset, horizontal, _approachAxis, across, up, ship.Orientation.Rotate(Vector3d.Up),
+                    offset, horizontal, _approachAxis, reverse ? -across : across, reverse ? -up : up,
+                    ship.Orientation.Rotate(Vector3d.Up),
                     altitude, speed / body.GetGravityAt(ship.Position).Magnitude);
                 liftReference = _noseHeading;
             }
@@ -227,8 +252,17 @@ public sealed class TowerCatchPhysicalGlide
             ? catchDefinition.GlideTerminalAngleOfAttackDegrees + angleOffset
             : descent.EntryAngleOfAttackDegrees + terminalFraction
                 * (catchDefinition.GlideTerminalAngleOfAttackDegrees - descent.EntryAngleOfAttackDegrees);
+        bool banked = entry != null && speed > entry.ReleaseSpeedMps && altitude < entry.ControlAltitudeM;
+        if (banked)
+        {
+            var up = body.GetGeodeticUp(ship.Position);
+            var liftUp = (up - flow * flow.Dot(up)).Normalized;
+            liftReference = Quaterniond.FromAxisAngle(flow, _entryBank * MathUtils.DEG_TO_RAD).Rotate(liftUp);
+            double blend = System.Math.Clamp((entry!.ControlAltitudeM - altitude) / entry.TransitionDepthM, 0, 1);
+            angle = entry.InitialAngleDeg + (descent.EntryAngleOfAttackDegrees + _entryAngleOffset - entry.InitialAngleDeg) * blend;
+        }
         if (identifying && IdentificationAngleOfAttackDegrees is { } heldAngle) angle = heldAngle;
-        angle = Flight14DescentController.TrimFeasibleAngleOfAttack(ship, body, altitude, surfaceVelocity,
+        angle = Flight14DescentController.TrimFeasibleAngleOfAttack(ship, body, altitude, airVelocity,
             liftReference, angle, descent.TrimMarginDegrees * MathUtils.DEG_TO_RAD);
         LastAngleOfAttackDegrees = angle;
         LastAngleOffsetDegrees = angleOffset;
@@ -238,6 +272,17 @@ public sealed class TowerCatchPhysicalGlide
         var target = AerodynamicsModel.ComputeBellyFirstOrientation(axis, flow);
         if (terminalAttitude) return TerminalAttitudeCommand(ship, body, descent, catchDefinition, flow, wantedHeading, angle,
             controlIntervalSeconds);
+        if (banked)
+        {
+            // Weight allocation by angular acceleration instead of raw moment.
+            var inertia = ship.GetMassProperties().InertiaBody;
+            ship.BodyFlapAllocationAxisWeights = new Vector3d(1, inertia.M11 / inertia.M22, inertia.M11 / inertia.M33);
+            _reference = AttitudeGuidance.SlewQuaternion(_reference, target, controlIntervalSeconds, entry!.SlewRateRadPerS);
+            _reference = AerodynamicsModel.ConstrainBellyFirstOrientationToAngle(_reference, flow, angle);
+            var frequency = new Vector3d(entry.HeadingFrequencyRadPerS, entry.RollFrequencyRadPerS, entry.PitchFrequencyRadPerS);
+            return Flight14AerodynamicAttitude.ComputeCommand(ship, body, _reference, descent.TrimOnsetDynamicPressurePa,
+                descent.TrimFullDynamicPressurePa, (frequency, new Vector3d(1, 1, 1)));
+        }
         ship.BodyFlapAllocationAxisWeights = null;
         target = ReverseThroughCradleSide(_reference, target, body.GetGeodeticUp(ship.Position), flow, liftReference,
             angle, cradlePosition - ship.Position);

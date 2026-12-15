@@ -51,7 +51,8 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     /// </summary>
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
         Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null,
-        Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null, bool alignArms = false, TowerCatchBurnDefinition? profile = null)
+        Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null, bool alignArms = false,
+        TowerCatchBurnDefinition? profile = null, Action<Flight15CatchBench>? prepare = null)
     {
         bool shipped = capture.StartsWith("game", StringComparison.Ordinal);
         var definition = profile ?? TowerCatchBurnTests.Bench.Definition();
@@ -73,6 +74,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         bench.AlignArmsWithIgnitionApproach = alignArms;
         var ship = bench.Ship;
         shipEdit?.Invoke(ship);
+        prepare?.Invoke(bench);
         double ignitionSpeed = double.NaN, speedRise = 0.0, peak = 0.0;
         bool pinsTouched = false;
         double pitchUp = double.NaN, vertical = double.NaN, verticalClearance = double.NaN, tiltAfter = 0.0;
@@ -491,14 +493,17 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         var results = shifts.AsParallel().AsOrdered().Select(shift => Fly("game:" + shift, hz,
             profile: Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory()))).ToArray();
         for (int i = 0; i < shifts.Length; i++) output.WriteLine($"{shifts[i]} {results[i]}");
-        Assert.All(results, burn =>
-        {
-            Assert.True(burn.Caught, burn.Outcome);
-            Assert.InRange(burn.VerticalS, 4.5, 6.5);
-            Assert.InRange(burn.PeakDecelerationMps2, 0, 15);
-            Assert.InRange(burn.ThreeToTwoS, 9, 14);
-            Assert.InRange(burn.TwoToOneS, burn.ThreeToTwoS, burn.BurnS);
-            Assert.InRange(burn.BurnS, burn.TwoToOneS, 25);
-        });
+        Assert.All(results, AssertFlownBands);
+    }
+
+    internal static void AssertFlownBands(FlownBurn burn)
+    {
+        Assert.True(burn.Caught, burn.Outcome);
+        // Remove accumulated floating-point drift at exact control ticks (e.g. 4.50 s).
+        Assert.InRange(System.Math.Round(burn.VerticalS, 9), 4.5, 6.5);
+        Assert.InRange(burn.PeakDecelerationMps2, 0, 15);
+        Assert.InRange(burn.ThreeToTwoS, 9, 14);
+        Assert.InRange(burn.TwoToOneS, 16, 18.5);
+        Assert.InRange(burn.BurnS, 17.6, 19.6);
     }
 }

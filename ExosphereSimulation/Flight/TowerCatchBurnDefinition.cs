@@ -412,6 +412,16 @@ public sealed class TowerCatchBurnDefinition
         return h + v * FlipLeadSeconds;
     }
 
+    public bool ShouldIgniteForShip(Vessel ship, double clearanceM, double descentSpeedMps)
+    {
+        // A higher minimum acceleration removes more speed during the flip.
+        // Start that burn lower while keeping the measured clearance unchanged.
+        if (DriftGuidance?.TimedBurn is { } timing)
+            clearanceM += timing.IgnitionSensitivityS2 * System.Math.Max(0,
+                TowerCatchBurn.FlipFloorMps2(ship) - timing.IgnitionFloorMps2);
+        return ShouldIgnite(clearanceM, descentSpeedMps);
+    }
+
     public void Validate()
     {
         DriftGuidance?.Validate(this);

@@ -27,6 +27,8 @@ public sealed class TowerCatchBurn
     private readonly EngineModelDefinition _model;
     private readonly List<TowerCatchEngineStep> _engineSteps = [];
     private readonly Dictionary<string, int> _startsAtIgnition = [];
+    private double _lastDescent = double.NaN;
+    private double _verticalBias;
     private int _engineCount = 3;
     private double _ignitionTime = double.NaN;
     private Vector3d _thrustTrim;
@@ -98,6 +100,13 @@ public sealed class TowerCatchBurn
         var cradle = ship.GetCatchTargetPositionAt(simulationTime);
         return (ship.CenterOfMass - cradle).Dot(up)
             - ship.CenterOfMassOffsetLocal.Y + ship.CatchPinContactHeightAboveDatumM;
+    }
+
+    internal static double FlipFloorMps2(Vessel ship)
+    {
+        var cluster = ship.Parts.Parts.Single(p => p.Definition.HasVehicleRole("ship_engines"));
+        var model = cluster.Definition.ResolvedEngineModels[cluster.EngineStates.First().EngineModelId];
+        return cluster.Definition.MinThrottle * (3 * model.RatedThrustSeaLevelN) / ship.TotalMass;
     }
 
     public void Advance(Universe universe, double interval)
@@ -248,6 +257,23 @@ public sealed class TowerCatchBurn
                 verticalAcceleration = System.Math.Max(verticalAcceleration,
                     gravity + _definition.VerticalDampingPerSecond * (-verticalSpeed - allowed));
         }
+        var timing = _definition.DriftGuidance?.TimedBurn;
+        double time = ElapsedS(universe);
+        double ratedFlip = 3 * _model.RatedThrustSeaLevelN;
+        double floor = _engines.Definition.MinThrottle * ratedFlip / _ship.TotalMass;
+        double blendFloor = timing?.Blend(floor) ?? 0;
+        if (timing != null && Phase == TowerCatchBurnPhase.Braking)
+        {
+            // Estimate the uncommanded vertical acceleration at the centre of mass.
+            // Differencing datum velocity here would count the rotating lever arm.
+            double down = -(_ship.CenterOfMassVelocity - _ship.CatchTargetVelocityWorld).Dot(up);
+            double actual = _ship.Orientation.Rotate(_ship.Parts.GetTotalThrust(pressure)).Dot(up) / _ship.TotalMass;
+            if (double.IsFinite(_lastDescent))
+                _verticalBias += System.Math.Min(1, interval / timing.BiasTimeConstantS)
+                    * ((_lastDescent - down) / interval + gravity - actual - _verticalBias);
+            _lastDescent = down;
+            verticalAcceleration = gravity + timing.Braking(time, down, clearance, _verticalBias);
+        }
         double tiltLimit = Phase == TowerCatchBurnPhase.Flip
             ? _definition.FlipMaximumTiltDegrees : _definition.MaximumTiltDegrees;
         // One off-axis Raptor rolls the ship whenever it gimbals far; it only settles.
@@ -282,7 +308,10 @@ public sealed class TowerCatchBurn
             : _definition.LateralMinimumHorizonS(lit);
         LastTimeToGoS = lateralHorizon;
         var planner = LateralPlannerFor(lit);
-        var homing = planner.Command(horizontalOffset, horizontalVelocity, lateralHorizon);
+        var plannedOffset = horizontalOffset;
+        if (timing != null && Phase == TowerCatchBurnPhase.Braking)
+            plannedOffset += timing.Lead(_ignitionAxis, up, _ship.CatchTargetRails.ArmAxisWorld, blendFloor, time);
+        var homing = planner.Command(plannedOffset, horizontalVelocity, lateralHorizon);
         // A persistent side force the plant model does not carry (body lift and flap force on
         // the descending hull) is estimated apart from the plant state and cancelled, instead of
         // being folded into a plant state the plan expects to decay.
@@ -341,6 +370,25 @@ public sealed class TowerCatchBurn
 
         if (Phase == TowerCatchBurnPhase.Flip)
             _engines.SelectEngineCount(3);
+        else if (timing != null)
+        {
+            // Schedule the earliest step. Retain the current count if the next
+            // one cannot support the thrust and moment needed for the descent.
+            double earliest = _engineCount == 3 ? timing.TwoEngineTime(blendFloor, _model.GimbalRateDegPerS)
+                : timing.SingleEngineTargetS;
+            bool highForOne = _engineCount == 2 && _definition.SingleEngineMaximumClearanceM > 0
+                && clearance > _definition.SingleEngineMaximumClearanceM && verticalSpeed < -0.5;
+            if (_engineCount > 1 && !highForOne && time >= earliest)
+            {
+                int needed = MonotoneLandingEngineSelection.Select(_ship, _body, _engines, _engineCount,
+                    demandAcceleration * _ship.TotalMass, pressure, _model.GimbalRangeDeg,
+                    _definition.ThrottleHeadroom, _definition.ControlAuthorityMargin);
+                int selected = System.Math.Max(needed, _engineCount - 1);
+                _engines.SelectEngineCount(selected);
+                if (selected != _engineCount) RecordEngines(universe, selected);
+                _engineCount = selected;
+            }
+        }
         else
         {
             // Shutdown is irreversible: keep enough engines to stop the current descent in the
@@ -587,12 +635,16 @@ public sealed class TowerCatchBurn
         }
         // During the start hold the ship stays in the belly flop: the Raptors light at a low
         // chamber pressure along the still horizontal axis and the pitch-up waits for the ramp.
+        if (timing != null && Phase == TowerCatchBurnPhase.Flip)
+            aim = timing.PitchAim(_ship, up, aim, time, floor);
         if (startHold) aim = _ignitionAxis;
         LastAimWorld = aim;
         LastHorizontalAccelerationCommand = horizontalAcceleration;
         _ship.SASEnabled = false;
         _ship.PilotRateEnvelopeEnabled = false;
         _ship.FlapCommandOverride = null;
+        double flipDamping = _definition.FlipAttitudeDampingGain
+            + (timing?.Damping(time, floor, _model.GimbalRateDegPerS) ?? 0);
         double gainScale = AttitudeGuidance.GimbalGainScale(_engines, _definition.ControlCalibrationGimbalRangeDeg);
         // The flip saturates pitch on the flaps; a torque-space flap allocation then gives up
         // roll first (its inertia is about 25 times smaller) and the roll limit-cycles at
@@ -615,7 +667,7 @@ public sealed class TowerCatchBurn
         else
         _ship.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(_ship.Orientation, Vector3d.Up,
             aim, _ship.AngularVelocity, gainScale * _definition.ProportionalAttitudeGain,
-            gainScale * (Phase == TowerCatchBurnPhase.Flip ? _definition.FlipAttitudeDampingGain : _definition.AttitudeDampingGain),
+            gainScale * (Phase == TowerCatchBurnPhase.Flip ? flipDamping : _definition.AttitudeDampingGain),
             // An off-axis Raptor rolls the ship; a free roll turns its steady side force around
             // the vertical and the homing then orbits the cradle instead of closing on it.
             rollDampingGain: gainScale * (Phase == TowerCatchBurnPhase.Flip ? _definition.FlipRollDampingGain : _definition.RollDampingGain));
@@ -657,6 +709,8 @@ public sealed class TowerCatchBurn
             // through cos(tilt). Lower down they idle at their floor, where more thrust would
             // only throw the ship sideways.
             double flipThrottle = _engines.Definition.MinThrottle;
+            if (timing != null)
+                flipThrottle = System.Math.Max(flipThrottle, timing.MinimumFlipAccelerationMps2 * _ship.TotalMass / ratedFlip);
             double cosTilt = _ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up);
             if (_definition.FlipThrottleUpTiltDegrees > 0.0
                 && cosTilt >= System.Math.Cos(_definition.FlipThrottleUpTiltDegrees * MathUtils.DEG_TO_RAD))
@@ -688,6 +742,17 @@ public sealed class TowerCatchBurn
         // equals the commanded total once the axis is on the aim.
         double axisUp = System.Math.Max(0.5, _ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up));
         double rated = _engines.GetFullThrottleThrustMagnitude(pressure);
+        if (timing != null)
+        {
+            double limit = timing.ThrustLimitMps2;
+            if (time - FlipCompletedS < timing.BrakeRampEndS)
+            {
+                double progress = System.Math.Clamp((time - FlipCompletedS) / timing.BrakeRampS, 0, 1);
+                limit = System.Math.Min(limit, System.Math.Max(timing.MinimumFlipAccelerationMps2, floor)
+                    + progress * timing.BrakeRampMps2);
+            }
+            verticalAcceleration = System.Math.Min(verticalAcceleration, axisUp * limit);
+        }
         _ship.Throttle = _engines.ApplyThrottleFloor(System.Math.Max(_engines.Definition.MinThrottle,
             verticalAcceleration * _ship.TotalMass / axisUp / System.Math.Max(1, rated)));
     }

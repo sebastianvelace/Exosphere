@@ -442,7 +442,7 @@ public partial class EDLController : Control
             double clearance = TowerCatchBurn.UprightPinClearanceM(vessel, universe.CurrentTime);
             double descent = -(vessel.Velocity - vessel.CatchTargetVelocityWorld).Dot(cradleUp);
             if ((_catchBurnDefinition!.IgnitionArmAltitudeM <= 0.0 || _alt <= _catchBurnDefinition.IgnitionArmAltitudeM)
-                && _catchBurnDefinition.ShouldIgnite(clearance, descent))
+                && _catchBurnDefinition.ShouldIgniteForShip(vessel, clearance, descent))
             {
                 vessel.BodyFlapAllocationAxisWeights = null;
                 _catchBurn = new TowerCatchBurn(vessel, body, _catchBurnDefinition,

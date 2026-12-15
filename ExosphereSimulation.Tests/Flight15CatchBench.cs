@@ -190,7 +190,7 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
             // As the game's EDL: the ignition rule is armed only below the arm altitude.
             bool armed = Definition.IgnitionArmAltitudeM <= 0.0
                 || _earth.GetAltitude(Ship.Position) < Definition.IgnitionArmAltitudeM;
-            if (!GlideOnly && armed && Definition.ShouldIgnite(clearance, descent)) Ignite(time);
+            if (!GlideOnly && armed && Definition.ShouldIgniteForShip(Ship, clearance, descent)) Ignite(time);
         }
         if (Burn != null)
             Burn.Advance(universe, controlIntervalSeconds);

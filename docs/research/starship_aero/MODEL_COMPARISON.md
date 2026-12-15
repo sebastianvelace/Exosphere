@@ -1347,16 +1347,25 @@ noted. The measurement history is in
         310 m/s, 28.5° braking tilt limit and a 3 m/s one-engine lateral gate, all
         [15 approaches](../../audits/flight15_fixed_arm_control.md#common-v3-profile-from-70-km)
         catch at 50/60/120 Hz. Upright takes 4.58–4.72 s, peak is 12.75–14.11 m/s²
-        and 3→2 takes 11.48–12.90 s. Cutoff at 20.88–22.68 s still trails the
+        and 3→2 takes 11.48–12.90 s. Cutoff at 20.88–22.68 s trailed the
         18.6 s reference. One 2→1 takes 18.64 s against the 18.5 s stretch limit. The
         timing gate checks commanded engine steps against the overlay. The low-thrust
         start and small speed rise of the webcast remain separate fidelity gaps.
 
-        The 148 t V3 entry is now active. The headless menu run held both pins at
+        The first 148 t V3 profile held both pins in the headless menu run at
         +23.4 s after cutoff at +20.7 s, with HUD sequence 3→2→1→0. The broader
         [wind and hardware study](../../audits/flight15_fixed_arm_control.md#dispersion-and-controls)
         caught 2/100, both late. With nominal hardware the dated wind alone moved
-        central 60 Hz ignition range from 350 m to 632 m. Wide dispersion remains open.
+        central 60 Hz ignition range from 350 m to 632 m. This was the baseline.
+
+        **Timed V3 revision.** [Updated matrix and raw Monte Carlo](../../audits/flight15_fixed_arm_control.md#timed-return).
+        Air-relative trim, integrated wind transport and an entry bank schedule deliver the
+        fixed-arm approach. Time-to-go braking and thrust-limited flip control close all
+        15 nominal cases. Upright 4.56–4.72 s, peak 13.09–14.17 m/s², 3→2 10.60–10.62 s,
+        2→1 16.96–17.10 s and off 17.96–18.86 s. The menu run cut off at +18.0 s and
+        held both pins at +21.1 s. With the same 100 draws and sounding, 97 caught and all
+        97 met every timing and peak bound. These are in-sample results. The absence of a low-thrust hold
+        at ignition and associated speed rise remain separate from the timing gates.
 
         Four more leads were ruled out on 2026-12-15:
         - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from

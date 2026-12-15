@@ -83,7 +83,7 @@ At +23.4 s the mission reported CAUGHT with two contacts, zero relights, 133755 
 
 ## Dispersion and controls
 
-**Failed stretch gate.** Of [100 trials](flight15_dispersion.csv), two caught and zero met every required band. Trial 48 cut off at 31.56 s with peak 15.91 m/s² and 3→2 at 16.22 s. Trial 94 cut off at 35.12 s. The median horizontal range at ignition was 2213 m. In 81 trials it exceeded 1 km. The matrix delivered 321–364 m. Missing transitions are NaN. The outcome string includes the bench's end-state diagnostic, separate from range at ignition.
+**Pre-revision baseline, failed stretch gate.** Of [100 trials](flight15_dispersion.csv), two caught and zero met every required band. Trial 48 cut off at 31.56 s with peak 15.91 m/s² and 3→2 at 16.22 s. Trial 94 cut off at 35.12 s. The median horizontal range at ignition was 2213 m. In 81 trials it exceeded 1 km. The matrix delivered 321–364 m. Missing transitions are NaN. The outcome string includes the bench's end-state diagnostic, separate from range at ignition.
 
 At 60 Hz, draw independent uniform inputs in row order using .NET 8 `Random(151215)`, each as centre + (2 × NextDouble() − 1) × half width. Draw north label 1500 ± 2000 m, upstream shift 0 ± 2000 m, entry mass 148000 ± 8000 kg, floor 0.285 ± 0.035 and slew 11.5 ± 3.5°/s. The north label is relative to 5100 m. Apply mass differences proportionally to V3 dry parts at full header fill. Scale both minimum-thrust points linearly at fixed Isp and set the part and model minimum. Keep the nominal 3:1 numerical acceleration-to-rate ratio. The acceleration thus varies with slew. This is a sensitivity study, with no probability model for hardware or weather.
 
@@ -91,4 +91,91 @@ Use the [NOAA IGRA Brownsville archive](https://www.ncei.noaa.gov/data/integrate
 
 [Control rows](flight15_controls.csv) 0–9 repeat the first ten draws without the sounding (3 catches versus 0). Rows 10–19 use the same entries with the sounding and nominal mass, floor and slew (1 catch). Row 20 uses the central seed and nominal hardware with wind. It misses after lighting 632 m out versus 350 m without the sounding. The samples isolate sensitivity, without establishing an upper bound on achievable success.
 
-The current residual assumes horizontal velocity decays toward zero. In a steady horizontal wind w, with no lift and constant drag time τ, displacement over T is wT + (v₀ − w)τ(1 − exp(−T/τ)). Even 8 m/s over 40 s with τ = 10 s shifts the prediction by 241 m. The sounding changes direction and reaches 26.1 m/s near 14 km. The next experiment should integrate the wind through the descent and correct crossrange before the 14.5 km tracking transition. Merely changing the last-engine threshold cannot correct a kilometre-scale arrival error.
+The original residual assumed horizontal velocity decays toward zero. In a steady horizontal wind w, with no lift and constant drag time τ, displacement over T is wT + (v₀ − w)τ(1 − exp(−T/τ)). Even 8 m/s over 40 s with τ = 10 s shifts the prediction by 241 m. The sounding changes direction and reaches 26.1 m/s near 14 km. The next experiment should integrate the wind through the descent and correct crossrange before the 14.5 km tracking transition. Merely changing the last-engine threshold cannot correct a kilometre-scale arrival error.
+
+## Timed return
+
+The original matrix and dispersion study above are the baseline. The new F6 gates retain
+the same arms, actuator limits, sampling, event definitions and pin checks. Neither the
+glide nor the burn consumes an aim label, trial index, random seed or frame rate.
+
+### What changed
+
+- Wind changes the relative flow used for trim as well as tower-relative displacement.
+  The wind profile activates a bank and angle-of-attack schedule at 52 km. The initial
+  range estimate includes mass and the loss of downrange from banking. The schedule
+  interpolates the commanded entry angle over 7.5 km and releases below 450 m/s.
+  The terminal controller integrates wind over height with a linear sink estimate and
+  a signed correction to the 1100 m reference level. It retains the velocity × drag-time
+  term for the transient drift. Crossing to the other side of the arms reverses both
+  the axis and turn sense. Reversing only the axis previously steered north and left
+  kilometre-scale crossrange at light.
+- At a high throttle floor the ship removes more sink during its flip and travels farther
+  horizontally. Guidance increases the lead and delays light according to the initial
+  three-engine minimum thrust divided by mass. It derives that thrust from the installed
+  sea-level engine model. The pitch reference uses rate preview and extra damping for
+  high minimum acceleration and slow gimbals.
+- The descent now solves for a cubic clearance curve with zero final height and velocity.
+  For positive downward speed v, clearance h and remaining time T, commanded net upward
+  acceleration is 4v/T − 6h/T². A filtered residual from measured centre-of-mass acceleration,
+  gravity and thrust compensates vertical disturbances. Inside 1.2 s a bounded sink law
+  replaces the cubic. Braking thrust ramps in and has a 21.4 m/s² specific thrust limit.
+  The peak speed derivative in several high-floor trials occurred near +8 s, before
+  engine staging. Moving the first step alone could not remove it.
+- Scheduled engine reductions are requests. The monotone selector checks force and
+  gimbal authority and can retain an engine. The last step also waits for
+  clearance ≤2 m or descent ≤0.5 m/s. Without that check a nominal entry changed
+  to one engine at 3.9 m and 5.0 m/s, despite meeting the time bands. The actual stop still requires the pin
+  predictor to approve the drop. A target time cannot issue cutoff. These are commanded
+  engine counts, not measured chamber flameout times.
+
+### Nominal matrix after the change
+
+| Hz | North:upstream (m) | Range (m) | Clearance (m) | Speed (m/s) | Upright (s) | Peak (m/s²) | 3→2 (s) | 2→1 (s) | Off (s) |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 1500:0 | 347.06 | 1001.38 | 105.05 | 4.72 | 14.00 | 10.60 | 17.00 | 18.00 |
+| 50 | 1200:0 | 346.94 | 993.53 | 104.51 | 4.72 | 14.17 | 10.60 | 16.96 | 17.96 |
+| 50 | 1800:0 | 344.81 | 1005.89 | 105.29 | 4.72 | 13.96 | 10.60 | 17.02 | 18.00 |
+| 50 | 1500:-350 | 341.74 | 1004.63 | 105.29 | 4.72 | 13.99 | 10.60 | 17.00 | 18.68 |
+| 50 | 1500:700 | 351.46 | 993.38 | 104.42 | 4.72 | 14.03 | 10.60 | 16.98 | 18.00 |
+| 60 | 1500:0 | 349.68 | 996.93 | 104.70 | 4.68 | 13.30 | 10.62 | 17.10 | 18.04 |
+| 60 | 1200:0 | 349.66 | 996.64 | 104.64 | 4.56 | 13.09 | 10.62 | 17.10 | 18.06 |
+| 60 | 1800:0 | 349.14 | 997.38 | 104.77 | 4.72 | 14.01 | 10.62 | 17.00 | 17.98 |
+| 60 | 1500:-350 | 346.65 | 1002.14 | 105.11 | 4.70 | 13.91 | 10.62 | 17.02 | 18.74 |
+| 60 | 1500:700 | 363.98 | 990.55 | 104.18 | 4.66 | 13.19 | 10.62 | 17.10 | 18.04 |
+| 120 | 1500:0 | 348.79 | 997.63 | 104.77 | 4.70 | 14.01 | 10.62 | 17.02 | 17.98 |
+| 120 | 1200:0 | 351.85 | 995.33 | 104.58 | 4.62 | 13.12 | 10.62 | 17.10 | 18.04 |
+| 120 | 1800:0 | 348.74 | 1001.05 | 104.97 | 4.70 | 13.91 | 10.62 | 17.02 | 18.00 |
+| 120 | 1500:-350 | 321.11 | 1008.56 | 105.59 | 4.72 | 14.06 | 10.62 | 16.96 | 18.86 |
+| 120 | 1500:700 | 359.81 | 994.28 | 104.50 | 4.70 | 13.92 | 10.62 | 17.02 | 18.02 |
+
+The Godot menu run lit at 995 m upright pin clearance and 104.6 m/s descent. The HUD
+showed 3→2→1→0 at +0.0/+10.6/+17.1/+18.0 s. The ship reached CAUGHT at +21.1 s with
+both contacts, zero relights, peak compression 0.290 m and peak pin load 809560 N.
+The logged flip completion at +6.9 s marks handover to braking. The bench times the
+first crossing below 15° tilt, a different event. The low-thrust start remains a
+separate discrepancy. The model still gains speed during pitch-up.
+
+### Dated dispersion after the change
+
+Run `dotnet test ExosphereSimulation.Tests -c Release --filter FullyQualifiedName~Flight15DispersionTests --logger 'console;verbosity=detailed'`.
+The [100 rows](flight15_timed_dispersion.csv) retain the exact first six columns of the baseline.
+The checked-in wind fixture contains the 244 levels described above. Of 100 entries,
+**97 caught**. All 97 passed the five limits, evaluated before formatting the output.
+
+| Metric | Acceptance | Caught range |
+|---|---:|---:|
+| Upright (s) | 4.5–6.5 | 4.50–4.86 |
+| Peak (m/s²) | ≤15 | 11.64–14.93 |
+| 3→2 (s) | 9–14 | 9.10–10.62 |
+| 2→1 (s) | 16–18.5 | 16.80–17.42 |
+| Off (s) | 17.6–19.6 | 17.96–19.44 |
+
+Rows 7 and 75 ended with engines unavailable before an approved cutoff.
+Row 44 reached cutoff at +18.52 s without reaching CAUGHT. All three count as
+misses. The reported miss in the outcome is the maximum horizontal offset during
+the burn, not the position at failure. The diagnostic does not isolate a cause.
+
+The same 100 draws and one sounding informed calibration. The measured fraction describes
+this fixed 60 Hz regression sample only. Generalization to other seeds and weather remains
+unmeasured. The 50/60/120 Hz matrix uses the chapter atmosphere.

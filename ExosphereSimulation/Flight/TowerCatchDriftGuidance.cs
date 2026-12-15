@@ -20,8 +20,13 @@ public sealed class TowerCatchDriftGuidance
     [JsonPropertyName("fineHeadingAltitudeM")] public double FineHeadingAltitudeM { get; init; }
     [JsonPropertyName("fineHeadingFrequencyRadPerS")] public double FineHeadingFrequencyRadPerS { get; init; }
 
+    [JsonPropertyName("windEntry")] public TowerCatchWindEntry? WindEntry { get; init; }
+    [JsonPropertyName("timedBurn")] public TowerCatchTimedBurn? TimedBurn { get; init; }
+
     internal void Validate(TowerCatchBurnDefinition d)
     {
+        WindEntry?.Validate(d);
+        TimedBurn?.Validate(d);
         double[] positive = [AcquisitionHeadingDeg, TrackingAltitudeM, TurnBlendM, CrossLeadM,
             ExtraLeadM, ClosingGainPerS, CrossGainPerS, MinimumProjection, MaxTailSpeedMps,
             MaxNoseSpeedMps, FineHeadingAltitudeM, FineHeadingFrequencyRadPerS];

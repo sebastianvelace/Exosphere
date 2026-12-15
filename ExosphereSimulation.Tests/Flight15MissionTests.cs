@@ -15,6 +15,8 @@ public sealed class Flight15MissionTests(ITestOutputHelper output)
         var registry = DataProvenanceRegistry.LoadFromDirectory(Path.Combine(data, "provenance"));
         var profile = Flight15Mission.LoadCatchEstimate(data);
         Assert.NotNull(profile.DriftGuidance);
+        Assert.NotNull(profile.DriftGuidance.WindEntry);
+        Assert.NotNull(profile.DriftGuidance.TimedBurn);
         void Check(JsonElement element, string field)
         {
             switch (element.ValueKind)
@@ -42,6 +44,20 @@ public sealed class Flight15MissionTests(ITestOutputHelper output)
             "starship_flight15_entry_estimate.json")));
         Check(burn.RootElement, "");
         Check(entry.RootElement.GetProperty("singleBurn"), "singleBurn");
+    }
+
+    [Theory]
+    [InlineData("timedBurn", "singleEngineTargetS", 8.0)]
+    [InlineData("timedBurn", "biasTimeConstantS", 0.0)]
+    [InlineData("windEntry", "rangeAngleSlopeMPerDeg", 0.0)]
+    [InlineData("windEntry", "releaseSpeedMps", 100.0)]
+    public void FixedArmProfileRejectsInvalidGuidance(string block, string field, double value)
+    {
+        var profile = Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory());
+        var drift = JsonSerializer.SerializeToNode(profile.DriftGuidance)!;
+        drift[block]![field] = value;
+        profile.DriftGuidance = drift.Deserialize<TowerCatchDriftGuidance>();
+        Assert.Throws<InvalidDataException>(profile.Validate);
     }
 
     [Fact]
