@@ -1205,6 +1205,12 @@ noted. The measurement history is in
         - `glideAimAltitudeM` 1500: 8-28° off, and only 120 Hz catches, in 28.7 s;
         - `glideArrivalVelocityWeight` 1: 2-4° off, but the flip then fails at 50 and 60 Hz.
 
+        Keeping a share of the across-arm direction in the arm-axis flip steer (0.25-0.75,
+        gain 2-3) does not help either. 50 Hz catches in 19.0-19.7 s, but 60 and 120 Hz tumble
+        in the flip (lean 121-138°) or miss. The across-arm offset has to be removed by the
+        braking lateral loop. That loop collapses the tilt near 10 s on every failing run, so
+        it, not another knob, is what to redesign next.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
