@@ -1197,6 +1197,14 @@ noted. The measurement history is in
         Leaving the along-arm offset to the rails (`railVelocityOnlySlackM` 1-3) changed
         nothing. Gate: `FixedArmCandidateAt148TonnesCatches` (50 and 60 Hz).
 
+        *Why 120 Hz still misses.* With the flip steered along the arms, the glide's angular
+        error at ignition becomes an across-arm offset the burn must remove: 4° at 303 m is
+        about 21 m at 120 Hz, against 1° (5 m) at 50 Hz. Tightening the glide does not reduce
+        it consistently across rates:
+        - `glideMaximumAccelerationMps2` 2.5: 5-57° off;
+        - `glideAimAltitudeM` 1500: 8-28° off, and only 120 Hz catches, in 28.7 s;
+        - `glideArrivalVelocityWeight` 1: 2-4° off, but the flip then fails at 50 and 60 Hz.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
