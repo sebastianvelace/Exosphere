@@ -1133,6 +1133,25 @@ noted. The measurement history is in
         arm line from these seeds. The 148 t glide has to be planned toward the arm axis from
         higher up, a glide-guidance change that has not been made.
 
+        *Earlier terminal glide hand-over (same day).* Handing the glide to the terminal
+        guidance at 500 m/s (`glideTerminalHeadingSpeedMps`, 160 in the game profile), with
+        `glideApproachAlongArms` and a 60° nose cone, brings the 148 t chapter to ignition on
+        the fixed arm axis: 1-4° off and 303-315 m out at 50, 60 and 120 Hz. At 400 m/s it
+        arrives within 6° at 60 Hz only; at 350 and 600 m/s it does not.
+
+        On this approach the burn catches only at 50 Hz: 19.0 s, 3→2 at 12.5 s, 2→1 at
+        16.9 s, horizon 4.5 T_z.
+        - At 60 Hz the ship gains about 17 m/s sideways near 10 s, with small tilt and 2-4 km
+          of along-track misses avoided. It then overshoots 56 m and misses the approach.
+        - At 120 Hz the lateral loop limit-cycles ±20 m along the arms on two engines, and
+          then on one engine until the headers run dry.
+        - Lead 280 catches at 120 Hz in 24 s but loses 60 Hz. Lead 320, removing the flap
+          share and flip damping 6.5 do not catch.
+
+        The side acceleration at small tilt points to an aerodynamic or flap side force on
+        this approach heading that the identified lateral plant does not contain. That is
+        the next thing to measure.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
