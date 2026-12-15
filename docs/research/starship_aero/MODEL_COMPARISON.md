@@ -1169,6 +1169,13 @@ noted. The measurement history is in
         approach grows to 8-10° during the flip, against 0° on the rotated-arm run. That is
         the remaining structural difference.
 
+        *Earlier roll alignment (not adopted).* The roll alignment (`rollAlignment*`) was
+        widened to act from 20-40° of tilt and 400-600 m clearance, with gain 1-3 and limit
+        0.3-0.6. 50 Hz still catches (19.0-26.3 s), but 60 and 120 Hz miss the approach or
+        lose the vehicle. Rolling the ship while it is still tilted spins the tilt around the
+        vertical and throws it sideways, as the gate's comment warns. The roll error has to be
+        kept out of the flip itself, not corrected after it.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
