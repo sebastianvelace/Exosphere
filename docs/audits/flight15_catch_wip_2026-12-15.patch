@@ -1,0 +1,502 @@
+diff --git a/ExosphereSimulation.Tests/Flight15FlownLandingBurnTests.cs b/ExosphereSimulation.Tests/Flight15FlownLandingBurnTests.cs
+index d9000aed..e8cd69a2 100644
+--- a/ExosphereSimulation.Tests/Flight15FlownLandingBurnTests.cs
++++ b/ExosphereSimulation.Tests/Flight15FlownLandingBurnTests.cs
+@@ -53,10 +53,25 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
+         bool pinsTouched = false;
+         double pitchUp = double.NaN, vertical = double.NaN, verticalClearance = double.NaN, tiltAfter = 0.0;
+         double ignitionTilt = double.NaN, lastSpeed = double.NaN, lastTime = double.NaN, maximumThrow = 0.0;
+-        double holdRise = 0.0, holdTilt = 0.0, lastTrace = double.NegativeInfinity;
++        double holdRise = 0.0, holdTilt = 0.0, lastTrace = double.NegativeInfinity, lastGlideTrace = double.NegativeInfinity;
+         bench.OnControlStep = b =>
+         {
+-            if (b.Burn == null) return;
++            if (b.Burn == null)
++            {
++                var upG = ship.CatchTargetUpWorld.Normalized;
++                var offG = ship.Position - ship.GetCatchTargetPositionAt(b.Universe.CurrentTime);
++                double altG = offG.Dot(upG);
++                if (trace != null && altG < 4000.0 && b.Universe.CurrentTime - lastGlideTrace >= 1.0)
++                {
++                    lastGlideTrace = b.Universe.CurrentTime;
++                    offG -= upG * offG.Dot(upG);
++                    var noseG = ship.Orientation.Rotate(Vector3d.Up); noseG -= upG * noseG.Dot(upG);
++                    var armsG = ship.CatchTargetRails.ArmAxisWorld;
++                    var velG = ship.Velocity - ship.CatchTargetVelocityWorld;
++                    trace($"GLIDE alt={altG:F0} off={offG.Magnitude:F0} offArms={(offG.MagnitudeSquared > 1 ? System.Math.Acos(System.Math.Abs(offG.Normalized.Dot(armsG.Normalized))) * MathUtils.RAD_TO_DEG : 0):F0} noseIn={(noseG.MagnitudeSquared > 1e-6 && offG.MagnitudeSquared > 1 ? -noseG.Normalized.Dot(offG.Normalized) : 0):F2} noseArms={(noseG.MagnitudeSquared > 1e-6 ? System.Math.Abs(noseG.Normalized.Dot(armsG.Normalized)) : 0):F2} vh={(velG - upG * velG.Dot(upG)).Magnitude:F1} vz={velG.Dot(upG):F1} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F1} spd={velG.Magnitude:F0} noseX={(noseG.MagnitudeSquared > 1e-6 ? noseG.Normalized.Dot(armsG.Normalized) : 0):F2} offX={offG.Dot(armsG.Normalized):F0} offY={offG.Dot(upG.Cross(armsG).Normalized):F0} noseY={(noseG.MagnitudeSquared > 1e-6 ? noseG.Normalized.Dot(upG.Cross(armsG).Normalized) : 0):F2} refX={b.PhysicalGlide.LastLiftReference.Dot(armsG.Normalized):F2} refY={b.PhysicalGlide.LastLiftReference.Dot(upG.Cross(armsG).Normalized):F2} axX={b.PhysicalGlide.ApproachAxis.Dot(armsG.Normalized):F2} wX={b.PhysicalGlide.LastWantedAcceleration.Dot(armsG.Normalized):F1} wY={b.PhysicalGlide.LastWantedAcceleration.Dot(upG.Cross(armsG).Normalized):F1} aoa={b.PhysicalGlide.LastAngleOfAttackDegrees:F0}");
++                }
++                return;
++            }
+             double t = b.Burn.ElapsedS(b.Universe);
+             var up = ship.CatchTargetUpWorld.Normalized;
+             var relative = ship.Velocity - ship.CatchTargetVelocityWorld;
+@@ -94,7 +109,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
+                 var axisH = axis - up * axis.Dot(up);
+                 double lean = axisH.MagnitudeSquared > 1e-9 && horizontal.MagnitudeSquared > 1e-6
+                     ? axisH.Normalized.Dot(horizontal.Normalized) : 0.0;
+-                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} roll={TowerCatchBurn.PinRollErrorRad(ship.Orientation, up, ship.CatchTargetRails.ArmAxisWorld) * MathUtils.RAD_TO_DEG:F0} offArms={(offset.MagnitudeSquared > 1 ? System.Math.Acos(System.Math.Abs(offset.Normalized.Dot(ship.CatchTargetRails.ArmAxisWorld.Normalized))) * MathUtils.RAD_TO_DEG : 0):F0} n={b.Burn.EngineSteps.LastOrDefault().EngineCount} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0} ttg={b.Burn.LastTimeToGoS:F1} cmd={b.Burn.LastHorizontalAccelerationCommand.Magnitude:F1}");
++                trace($"t={t:F2} {b.Burn.Phase} tilt={tilt:F0} leanDotV={lean:F2} vz={relative.Dot(up):F1} vh={horizontal.Magnitude:F1} off={offset.Magnitude:F0} offDotV={(offset.MagnitudeSquared > 1 && horizontal.MagnitudeSquared > 1e-6 ? offset.Normalized.Dot(horizontal.Normalized) : 0):F2} thr={ship.Throttle:F2} roll={TowerCatchBurn.PinRollErrorRad(ship.Orientation, up, ship.CatchTargetRails.ArmAxisWorld) * MathUtils.RAD_TO_DEG:F0} offArms={(offset.MagnitudeSquared > 1 ? System.Math.Acos(System.Math.Abs(offset.Normalized.Dot(ship.CatchTargetRails.ArmAxisWorld.Normalized))) * MathUtils.RAD_TO_DEG : 0):F0} n={b.Burn.EngineSteps.LastOrDefault().EngineCount} w={ship.AngularVelocity.Magnitude * MathUtils.RAD_TO_DEG:F0} h={TowerCatchBurn.UprightPinClearanceM(ship, b.Universe.CurrentTime):F0} ttg={b.Burn.LastTimeToGoS:F1} cmd={b.Burn.LastHorizontalAccelerationCommand.Magnitude:F1} aimTilt={System.Math.Acos(System.Math.Clamp(b.Burn.LastAimWorld.Normalized.Dot(up),-1,1))*MathUtils.RAD_TO_DEG:F0} aimErr={System.Math.Acos(System.Math.Clamp(b.Burn.LastAimWorld.Normalized.Dot(ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up).Normalized),-1,1))*MathUtils.RAD_TO_DEG:F0} pyr={ship.PitchYawRoll} aero={AeroDiag(ship, b.Universe)} noseIn={(offset.MagnitudeSquared > 1 ? -(ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up) - up * ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up).Dot(up)).Normalized.Dot(offset.Normalized) : 0):F2} noseArms={System.Math.Abs((ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up) - up * ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up).Dot(up)).Normalized.Dot(ship.CatchTargetRails.ArmAxisWorld.Normalized)):F2} azErr={AzimuthErrorDeg(b.Burn.LastAimWorld, ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up), up):F0} cmdIn={(b.Burn.LastHorizontalAccelerationCommand.MagnitudeSquared > 1e-6 && offset.MagnitudeSquared > 1 ? -b.Burn.LastHorizontalAccelerationCommand.Normalized.Dot(offset.Normalized) : 0):F2} cmdV={(b.Burn.LastHorizontalAccelerationCommand.MagnitudeSquared > 1e-6 && horizontal.MagnitudeSquared > 0.01 ? b.Burn.LastHorizontalAccelerationCommand.Normalized.Dot(horizontal.Normalized) : 0):F2} aimV={(horizontal.MagnitudeSquared > 0.01 ? (b.Burn.LastAimWorld - up * b.Burn.LastAimWorld.Dot(up)).Dot(horizontal.Normalized) : 0):F2} axV={(horizontal.MagnitudeSquared > 0.01 ? (ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up) - up * ship.Orientation.Rotate(Exosphere.Simulation.Math.Vector3d.Up).Dot(up)).Dot(horizontal.Normalized) : 0):F2}");
+             }
+         };
+         if (capture.StartsWith("ignition", StringComparison.Ordinal)) bench.IgniteNow();
+@@ -461,4 +476,23 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
+         output.WriteLine($"{flown.Outcome}: upright at {flown.VerticalS:F2} s, throw {flown.MaximumThrowMps:F1} m/s");
+         Assert.InRange(flown.VerticalS, 4.0, 7.0);
+     }
++
++    private static double AzimuthErrorDeg(Exosphere.Simulation.Math.Vector3d aim, Exosphere.Simulation.Math.Vector3d axis, Exosphere.Simulation.Math.Vector3d up)
++    {
++        var a = aim - up * aim.Dot(up); var b = axis - up * axis.Dot(up);
++        if (a.Magnitude < 0.05 || b.Magnitude < 0.05) return double.NaN;
++        a = a.Normalized; b = b.Normalized;
++        return System.Math.Atan2(up.Dot(b.Cross(a)), a.Dot(b)) * MathUtils.RAD_TO_DEG;
++    }
++
++    private static string AeroDiag(Exosphere.Simulation.Vessel ship, Exosphere.Simulation.Universe universe)
++    {
++        var body = universe.Bodies.First(x => x.Name.Contains("Earth", StringComparison.OrdinalIgnoreCase));
++        var m = typeof(Exosphere.Simulation.Vessel).GetMethod("PredictStaticAerodynamicTorqueBody", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
++        var tq = (Vector3d)m.Invoke(ship, new object[] { body, true })!;
++        var inertia = ship.GetMassProperties().InertiaBody;
++        var env = ship.Parts.GetDifferentialTVCAngularAccelerationEnvelope(1.0e5);
++        var w = ship.Orientation.Inverse().Rotate(ship.AngularVelocity);
++        return FormattableString.Invariant($"({tq.X / inertia.M11:F3},{tq.Z / inertia.M33:F3})env=({env.X:F3},{env.Z:F3})wb=({w.X:F3},{w.Z:F3})");
++    }
+ }
+diff --git a/ExosphereSimulation.Tests/_SweepTmp8.cs b/ExosphereSimulation.Tests/_SweepTmp8.cs
+new file mode 100644
+index 00000000..5b01e464
+--- /dev/null
++++ b/ExosphereSimulation.Tests/_SweepTmp8.cs
+@@ -0,0 +1,45 @@
++namespace ExosphereSimulation.Tests;
++using Xunit;
++public sealed class SweepTmp8
++{
++    static string E(string k, string d) => Environment.GetEnvironmentVariable(k) ?? d;
++    static double D(string k, string d) => double.Parse(E(k, d), System.Globalization.CultureInfo.InvariantCulture);
++    [Fact]
++    public void Sweep()
++    {
++        var outLines = new List<string>();
++        foreach (var hz in E("SW_HZ", "50,60,120").Split(',').Select(s => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)))
++        {
++            var lines = new List<string>();
++            var r = Flight15FlownLandingBurnTests.Fly(E("SW_CAP", "chapter:2000:-6370"), hz, d =>
++                {
++                    d.IgnitionLeadM = D("SW_LEAD", "300"); d.BrakingDecelerationMps2 = 10.5; d.TerminalProfileClearanceM = 150.0;
++                    d.TerminalDecelerationMps2 = 6.5; d.MaximumTiltDegrees = 30.0; d.TwoEngineLateralStoppingFraction = 0.6;
++                    d.EngineStepDownOneAtATime = true; d.FlipAimsRetrograde = true; d.FlipAttitudeDampingGain = 6.5;
++                    foreach (var kv in E("SW_SET", "").Split(';', StringSplitOptions.RemoveEmptyEntries))
++                    {
++                        var p = typeof(Exosphere.Simulation.Flight.TowerCatchBurnDefinition).GetProperty(kv.Split('=')[0])!;
++                        p.SetValue(d, Convert.ChangeType(kv.Split('=')[1], p.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
++                    }
++                },
++                ship => { if (E("SW_KEEPMAIN", "") == "") foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0)) { part.LiquidFuel = 0.0; part.Oxidizer = 0.0; } },
++                trace: E("SW_TRACE", "") != "" ? lines.Add : null,
++                catalogEdit: c =>
++                {
++                    foreach (var part in c.Parts.Values.Where(p => p.Id.Contains("starship") && p.Id.Contains("engine")))
++                    {
++                        part.MinThrottle = D("SW_FLOOR", "0.28");
++                        if (E("SW_PARTGIMBAL", "") != "") part.GimbalRange = D("SW_PARTGIMBAL", "6");
++                        if (E("SW_GRATE", "") != "" && part.ResolvedEngineModels != null)
++                            foreach (var m in part.ResolvedEngineModels.Values) { m.GimbalRateDegPerS = D("SW_GRATE", "10"); m.GimbalAccelerationDegPerS2 = 3.0 * D("SW_GRATE", "10"); }
++                        if (E("SW_GIMBAL", "") != "" && part.ResolvedEngineModels != null)
++                            foreach (var m in part.ResolvedEngineModels.Values) m.GimbalRangeDeg = D("SW_GIMBAL", "6");
++                    }
++                },
++                alignArms: E("SW_ALIGN", "1") == "1");
++            outLines.Add($"hz={hz} {(r.Caught ? "CAUGHT" : r.Outcome)} vert={r.VerticalS:F2} peak={r.PeakDecelerationMps2:F1} burn={r.BurnS:F1} steps={r.Steps} throw={r.MaximumThrowMps:F1} lean={r.MaximumTiltAfterVerticalDeg:F0}");
++            if (lines.Count > 0) File.WriteAllLines(E("SW_OUT", "/dev/null") + $".{hz}.trace", lines);
++        }
++        File.WriteAllLines(E("SW_OUT", "/dev/null"), outLines);
++    }
++}
+diff --git a/ExosphereSimulation/Flight/TowerCatchBurn.cs b/ExosphereSimulation/Flight/TowerCatchBurn.cs
+index 8d0a48ed..381ddc4e 100644
+--- a/ExosphereSimulation/Flight/TowerCatchBurn.cs
++++ b/ExosphereSimulation/Flight/TowerCatchBurn.cs
+@@ -30,11 +30,15 @@ public sealed class TowerCatchBurn
+     private int _engineCount = 3;
+     private double _ignitionTime = double.NaN;
+     private Vector3d _thrustTrim;
++    private Vector3d _slewedAim;
++    private Vector3d _stagedDisturbance;
++    private Vector3d _stagedThrustSide;
+     private Vector3d _previousHorizontalVelocity;
+     private Vector3d _lateralAcceleration;
+     private bool _hasPreviousHorizontalVelocity;
+     private const double LateralAccelerationFilterS = 0.5;
+     private bool _settlingOnPins;
++    private double _stagedStepTimerS;
+     private Vector3d _ignitionAxis;
+ 
+     private TowerCatchLateralPlanner? _lateralPlanner;
+@@ -338,9 +342,41 @@ public sealed class TowerCatchBurn
+             horizontalAcceleration = horizontalAcceleration.Normalized * (verticalAcceleration * tanTilt);
+         double demandAcceleration = System.Math.Sqrt(verticalAcceleration * verticalAcceleration
+             + horizontalAcceleration.MagnitudeSquared);
++        bool staged = Phase == TowerCatchBurnPhase.Braking && _definition.StagedBraking;
++        if (staged)
++        {
++            // Side force that is not thrust (crossflow drag and lift on the hull, flap force): the
++            // measured side acceleration less the thrust's side component, both filtered alike.
++            if (_definition.StagedDisturbanceTimeConstantS > 0.0 && _ship.TotalMass > 0.0)
++            {
++                var thrustWorld = _ship.Orientation.Rotate(_ship.Parts.GetTotalThrust(pressure)) / _ship.TotalMass;
++                var thrustSide = thrustWorld - up * thrustWorld.Dot(up);
++                _stagedThrustSide += (thrustSide - _stagedThrustSide) * System.Math.Min(1.0, interval / LateralAccelerationFilterS);
++                _stagedDisturbance += (_lateralAcceleration - _stagedThrustSide - _stagedDisturbance)
++                    * System.Math.Min(1.0, interval / _definition.StagedDisturbanceTimeConstantS);
++            }
++            var command = StagedBrakingCommand(clearance, verticalSpeed, horizontalOffset, horizontalVelocity,
++                gravity, tanTilt, up, pressure);
++            verticalAcceleration = command.Vertical;
++            horizontalAcceleration = command.Horizontal;
++            homing = command.Horizontal;
++            demandAcceleration = System.Math.Sqrt(verticalAcceleration * verticalAcceleration
++                + horizontalAcceleration.MagnitudeSquared);
++        }
+ 
+         if (Phase == TowerCatchBurnPhase.Flip)
+             _engines.SelectEngineCount(3);
++        else if (staged)
++        {
++            int selected = StagedEngineCount(clearance, verticalSpeed, horizontalOffset, horizontalVelocity,
++                gravity, demandAcceleration, pressure, up, interval);
++            if (selected != _engineCount)
++            {
++                _engines.SelectEngineCount(selected);
++                RecordEngines(universe, selected);
++            }
++            _engineCount = selected;
++        }
+         else
+         {
+             // Shutdown is irreversible: keep enough engines to stop the current descent in the
+@@ -439,7 +475,20 @@ public sealed class TowerCatchBurn
+         // direction inside the tilt cone instead of spending it all as extra climb.
+         double floorAcceleration = _engines.GetFullThrottleThrustMagnitude(pressure)
+             * _engines.Definition.MinThrottle / System.Math.Max(1, _ship.TotalMass);
+-        if (tanTilt > 1e-9 && homing.MagnitudeSquared > 1e-6 && floorAcceleration > demandAcceleration)
++        // The lit engines cannot thrust below their floor: with less demanded, the thrust that
++        // flies is the floor, and an aim tilted for the small demand would turn all of it into
++        // side acceleration (two Raptors at 148 t, hovering: 3-6 times the command). Tilt for
++        // the commanded side acceleration out of the floor thrust; the rest goes vertical.
++        if (staged)
++        {
++            double floorNow = _engines.GetFullThrottleThrustMagnitude(pressure)
++                * _engines.Definition.MinThrottle / System.Math.Max(1, _ship.TotalMass);
++            if (floorNow > demandAcceleration)
++                verticalAcceleration = System.Math.Sqrt(System.Math.Max(0.0,
++                    floorNow * floorNow - horizontalAcceleration.MagnitudeSquared));
++        }
++        if (_definition.FloorSurplusSteersHoming && !staged
++            && tanTilt > 1e-9 && homing.MagnitudeSquared > 1e-6 && floorAcceleration > demandAcceleration)
+         {
+             double sinTilt = System.Math.Sin(tiltLimit * MathUtils.DEG_TO_RAD);
+             double lateral = System.Math.Min(System.Math.Sqrt(System.Math.Max(0,
+@@ -588,6 +637,18 @@ public sealed class TowerCatchBurn
+         // During the start hold the ship stays in the belly flop: the Raptors light at a low
+         // chamber pressure along the still horizontal axis and the pitch-up waits for the ramp.
+         if (startHold) aim = _ignitionAxis;
++        // The attitude loop follows an aim that turns no faster than it can: a guidance that swings
++        // the aim faster leaves the axis coning tens of degrees behind it.
++        if (Phase == TowerCatchBurnPhase.Braking && _definition.StagedBraking && _definition.StagedAimSlewDegPerS > 0.0
++            && _slewedAim.MagnitudeSquared > 0.5)
++        {
++            double step = _definition.StagedAimSlewDegPerS * MathUtils.DEG_TO_RAD * interval;
++            double angle = System.Math.Acos(System.Math.Clamp(_slewedAim.Dot(aim), -1.0, 1.0));
++            var axis = _slewedAim.Cross(aim);
++            if (angle > step && axis.MagnitudeSquared > 1e-12)
++                aim = Quaterniond.FromAxisAngle(axis.Normalized, step).Rotate(_slewedAim).Normalized;
++        }
++        _slewedAim = aim;
+         LastAimWorld = aim;
+         LastHorizontalAccelerationCommand = horizontalAcceleration;
+         _ship.SASEnabled = false;
+@@ -612,6 +673,18 @@ public sealed class TowerCatchBurn
+                 _ship.Parts.GetDifferentialTVCAngularAccelerationEnvelope(pressure), _definition.FlipPlannedAuthorityFraction,
+                 _definition.FlipMaximumRateDegPerS * MathUtils.DEG_TO_RAD, _definition.FlipRateGainPerSecond,
+                 rollDampingGain: gainScale * _definition.FlipRollDampingGain);
++        else if (Phase == TowerCatchBurnPhase.Braking && _definition.StagedBraking
++            && _definition.StagedAttitudeRateGainPerSecond > 0.0)
++        {
++            // Staged braking points the axis on the lit Raptors' own envelope: the loop keeps
++            // its bandwidth from three engines at depth down to one at its floor, which the
++            // fixed gains, tuned on one thrust level, could not.
++            var envelope = _ship.Parts.GetDifferentialTVCAngularAccelerationEnvelope(pressure);
++            _ship.PitchYawRoll = AttitudeGuidance.ComputeTimeOptimalAxisPointingCommand(_ship.Orientation, Vector3d.Up,
++                aim, _ship.AngularVelocity, envelope, envelope, _definition.StagedAttitudePlannedAuthorityFraction,
++                _definition.StagedAttitudeMaximumRateDegPerS * MathUtils.DEG_TO_RAD, _definition.StagedAttitudeRateGainPerSecond,
++                rollDampingGain: gainScale * _definition.RollDampingGain);
++        }
+         else
+         _ship.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(_ship.Orientation, Vector3d.Up,
+             aim, _ship.AngularVelocity, gainScale * _definition.ProportionalAttitudeGain,
+@@ -777,6 +850,177 @@ public sealed class TowerCatchBurn
+         return _lateralPlanner;
+     }
+ 
++    /// <summary>
++    /// Staged braking, the Flight 15 sequence: three Raptors brake the descent along a constant
++    /// deceleration onto the translation clearance; two carry the ship between the arms while it
++    /// sinks slowly; one settles it onto them once the pins are over the arms. The side channel
++    /// follows a closing-speed schedule that never asks for more speed than the tilt cone can
++    /// stop in the distance left, and the descent waits above the arms until the ship is aligned.
++    /// </summary>
++    private (double Vertical, Vector3d Horizontal) StagedBrakingCommand(double clearance, double verticalSpeed,
++        Vector3d offset, Vector3d velocity, double gravity, double tanTilt, Vector3d up, double pressure)
++    {
++        var d = _definition;
++        bool aligned = StagedAligned(offset, velocity, up);
++        double translation = d.StagedTranslationClearanceM, final = d.StagedFinalClearanceM;
++        double translationDeceleration = StagedTranslationDecelerationMps2(gravity, pressure);
++        // Two Raptors at their floor still out-thrust the weight: through the translation the
++        // descent decays at that net deceleration, so it enters at the speed that brings it to
++        // rest at the final clearance.
++        double translationSpeed = System.Math.Sqrt(d.StagedFinalDescentSpeedMps * d.StagedFinalDescentSpeedMps
++            + 2.0 * translationDeceleration * System.Math.Max(0.0, translation - final));
++        double wantedDown;
++        double feedForward = 0.0;
++        if (clearance > translation)
++        {
++            wantedDown = System.Math.Sqrt(translationSpeed * translationSpeed
++                + 2.0 * d.StagedBrakingDecelerationMps2 * (clearance - translation));
++            if (-verticalSpeed > translationSpeed) feedForward = d.StagedBrakingDecelerationMps2;
++            if (d.StagedVerticalWaitsForLateral)
++            {
++                // The descent reaches the translation clearance no sooner than the side channel
++                // can bring the ship over the cradle: the closing at uniform deceleration, or the
++                // creep for a ship still short of it.
++                double distanceNow = offset.Magnitude;
++                double closingNow = distanceNow > 1e-3 ? -velocity.Dot(offset / distanceNow) : 0.0;
++                double lateralTime = closingNow > 0.5 ? 2.0 * distanceNow / closingNow
++                    : distanceNow / System.Math.Max(0.5, d.StagedLateralCreepSpeedMps);
++                double capped = 2.0 * (clearance - translation) / System.Math.Max(1e-3, lateralTime) - translationSpeed;
++                if (capped < wantedDown)
++                {
++                    wantedDown = System.Math.Max(translationSpeed, capped);
++                    feedForward = 0.0;
++                }
++            }
++        }
++        else if (clearance > final)
++        {
++            double bottom = aligned ? d.StagedFinalDescentSpeedMps : 0.0;
++            wantedDown = System.Math.Sqrt(bottom * bottom + 2.0 * translationDeceleration * (clearance - final));
++            if (-verticalSpeed > bottom) feedForward = translationDeceleration;
++        }
++        else
++        {
++            wantedDown = aligned ? d.StagedFinalDescentSpeedMps : d.HoldClearanceGainPerSecond * (clearance - final);
++        }
++        double vertical = System.Math.Max(0.0, gravity + feedForward
++            + d.VerticalDampingPerSecond * (-verticalSpeed - wantedDown));
++
++        // Side channel: a closing speed that the tilt cone can stop in the distance left (and no
++        // more than the maximum), held by a velocity loop on the velocity the ship will have one
++        // attitude lag ahead: its tilt, and with it the side force, follows the command only
++        // after the attitude loop, so it acts on the measured side acceleration's prediction.
++        double distance = offset.Magnitude;
++        var wantedVelocity = distance > 1e-3
++            ? -offset / distance * System.Math.Min(d.StagedLateralMaximumSpeedMps,
++                System.Math.Min(System.Math.Sqrt(2.0 * d.StagedLateralBrakingMps2 * distance),
++                    d.StagedLateralPositionGainPerSecond * distance))
++            : Vector3d.Zero;
++        var predictedVelocity = velocity + _lateralAcceleration * d.StagedAttitudeLagS;
++        var horizontal = (wantedVelocity - predictedVelocity) * d.StagedLateralVelocityGainPerSecond;
++        if (d.StagedLateralStoppingLaw && distance > 1e-3)
++        {
++            // Stopping-distance law: brake the closing speed uniformly to rest over the cradle, on
++            // the state one attitude lag ahead. The tilt that brakes the flip's throw then keeps
++            // its sign to the end; only a ship stopped short creeps on, and across the approach a
++            // slow loop removes the miss. A tilt reversal takes the ship 5-7 s, so the law avoids it.
++            double lag = d.StagedAttitudeLagS;
++            var toward = -offset / distance;
++            double closing = velocity.Dot(toward);
++            double closingAcceleration = d.StagedDisturbanceTimeConstantS > 0.0 ? _lateralAcceleration.Dot(toward) : 0.0;
++            double ahead = distance - closing * lag - 0.5 * closingAcceleration * lag * lag;
++            closing += closingAcceleration * lag;
++            var across = velocity - toward * closing;
++            var acrossOffset = offset - toward * offset.Dot(toward);
++            double along;
++            if (closing > 0.0)
++                along = -closing * closing / (2.0 * System.Math.Max(ahead - d.StagedLateralStopMarginM, 1.0));
++            else along = 0.0;
++            double creepSpeed = System.Math.Min(System.Math.Min(d.StagedLateralCreepSpeedMps,
++                    d.StagedLateralPositionGainPerSecond * distance),
++                System.Math.Sqrt(2.0 * d.StagedLateralBrakingMps2 * System.Math.Max(0.0, ahead - d.StagedLateralStopMarginM)));
++            if (closing < creepSpeed && ahead > d.StagedLateralStopMarginM)
++                along = System.Math.Max(along, (creepSpeed - closing) * d.StagedLateralVelocityGainPerSecond);
++            horizontal = toward * along - (across + acrossOffset * d.StagedLateralPositionGainPerSecond) * d.StagedLateralVelocityGainPerSecond;
++            // The hull's own side force brakes too: thrust supplies only the rest.
++            if (d.StagedDisturbanceTimeConstantS > 0.0) horizontal -= _stagedDisturbance;
++        }
++        else if (d.StagedLateralMinimumJerk)
++        {
++            // Minimum-jerk transfer to rest over the cradle by the time the descent reaches the
++            // final clearance, from the offset, velocity and side acceleration the ship has now,
++            // re-planned every step; the command is the plan's acceleration one attitude lag ahead.
++            double heightToGo = System.Math.Max(0.0, clearance - d.StagedFinalClearanceM);
++            double T = System.Math.Max(d.StagedLateralMinimumTimeToGoS,
++                2.0 * heightToGo / System.Math.Max(1.0, System.Math.Abs(verticalSpeed) + d.StagedFinalDescentSpeedMps));
++            var a0 = _lateralAcceleration;
++            var c3 = -(offset * 20.0 + velocity * (12.0 * T) + a0 * (3.0 * T * T)) / (2.0 * T * T * T);
++            var c4 = (offset * 30.0 + velocity * (16.0 * T) + a0 * (3.0 * T * T)) / (2.0 * T * T * T * T);
++            var c5 = -(offset * 12.0 + velocity * (6.0 * T) + a0 * (T * T)) / (2.0 * T * T * T * T * T);
++            double tau = System.Math.Min(d.StagedAttitudeLagS, T);
++            horizontal = a0 + c3 * (6.0 * tau) + c4 * (12.0 * tau * tau) + c5 * (20.0 * tau * tau * tau);
++        }
++        // The side force comes out of the thrust that actually flies, at least the floor.
++        double floor = _engines.GetFullThrottleThrustMagnitude(pressure) * _engines.Definition.MinThrottle
++            / System.Math.Max(1.0, _ship.TotalMass);
++        double cap = System.Math.Max(vertical, floor) * tanTilt;
++        if (horizontal.Magnitude > cap) horizontal = horizontal.Normalized * cap;
++        return (vertical, horizontal);
++    }
++
++    /// <summary>Net upward deceleration (m/s²) of two upright engines at their floor, kept at a margin.</summary>
++    private double StagedTranslationDecelerationMps2(double gravity, double pressure)
++    {
++        double perEngine = _engines.GetFullThrottleThrustMagnitude(pressure) / System.Math.Max(1, _engineCount)
++            / System.Math.Max(1.0, _ship.TotalMass);
++        return System.Math.Max(0.2, _definition.StagedTranslationDecelerationShare
++            * (2.0 * perEngine * _engines.Definition.MinThrottle - gravity));
++    }
++
++    private bool StagedAligned(Vector3d offset, Vector3d velocity, Vector3d up)
++    {
++        if (offset.Magnitude > _definition.AlignedMissM || velocity.Magnitude > _definition.SingleEngineMaximumLateralSpeedMps)
++            return false;
++        return !_ship.CatchTargetRails.IsDefined || _definition.RollAlignedToleranceDegrees <= 0.0
++            || System.Math.Abs(PinRollErrorRad(_ship.Orientation, up, _ship.CatchTargetRails.ArmAxisWorld))
++                <= _definition.RollAlignedToleranceDegrees * MathUtils.DEG_TO_RAD;
++    }
++
++    /// <summary>
++    /// Engines for the staged braking, never more than now: the third goes once two can follow
++    /// the demand and still arrest the descent above the final clearance; the second once the
++    /// ship is aligned over the arms at the final clearance and nearly hovering.
++    /// </summary>
++    private int StagedEngineCount(double clearance, double verticalSpeed, Vector3d offset, Vector3d velocity,
++        double gravity, double demand, double pressure, Vector3d up, double interval)
++    {
++        var d = _definition;
++        double perEngine = _engines.GetFullThrottleThrustMagnitude(pressure) / System.Math.Max(1, _engineCount)
++            / System.Math.Max(1.0, _ship.TotalMass);
++        double floorNow = perEngine * _engineCount * _engines.Definition.MinThrottle;
++        if (_engineCount == 3)
++        {
++            double descent = System.Math.Max(0.0, -verticalSpeed);
++            double arrest = gravity + descent * descent / (2.0 * System.Math.Max(1.0, clearance - d.StagedFinalClearanceM));
++            bool twoCanArrest = arrest <= 2.0 * perEngine * d.ThrottleHeadroom;
++            _stagedStepTimerS = demand < floorNow && twoCanArrest && (clearance < d.StagedTranslationClearanceM * 3.0 || d.StagedVerticalWaitsForLateral)
++                ? _stagedStepTimerS + interval : 0.0;
++            return _stagedStepTimerS >= 0.5 ? 2 : 3;
++        }
++        if (_engineCount == 2)
++        {
++            // Two Raptors at their floor cannot hover upright: once they stop the descent below the
++            // translation clearance they would climb, so the last engine takes over, aligned or
++            // not, and hovers while the ship finishes crossing to the arms.
++            bool settle = (StagedAligned(offset, velocity, up) && System.Math.Abs(verticalSpeed) < 2.0
++                    && clearance <= d.StagedFinalClearanceM + 1.0)
++                || (demand < floorNow && verticalSpeed > -1.0 && clearance < d.StagedTranslationClearanceM
++                    && velocity.Magnitude < d.StagedSingleEngineMaximumLateralSpeedMps);
++            return settle ? 1 : 2;
++        }
++        return _engineCount;
++    }
++
+     private void CutEngines()
+     {
+         _engines.SelectEngineCount(0);
+diff --git a/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs b/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs
+index b0a4981e..77193e17 100644
+--- a/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs
++++ b/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs
+@@ -211,10 +211,65 @@ public sealed class TowerCatchBurnDefinition
+     /// When set, the terminal glide closes its across-axis miss by the final alignment altitude,
+     /// where the nose locks on the approach axis and the across authority ends.
+     /// </summary>
++    /// <summary>Below the final alignment altitude, invert the glide plant along the held approach axis instead of the actual nose.</summary>
++    [JsonPropertyName("glideInvertsAlongHeldAxis")] public bool GlideInvertsAlongHeldAxis { get; set; }
+     [JsonPropertyName("glideAcrossClosesAtFinalAlignment")] public bool GlideAcrossClosesAtFinalAlignment { get; set; }
+     /// <summary>When set, the flaps move in symmetric pairs during the flip (pitch only, no roll differential).</summary>
+     [JsonPropertyName("flipFlapsSymmetric")] public bool FlipFlapsSymmetric { get; set; }
+     /// <summary>
++    /// When set (the default), thrust the lit engines cannot throttle away below their floor is
++    /// turned sideways toward the cradle inside the tilt cone; otherwise it goes into the vertical.
++    /// </summary>
++    [JsonPropertyName("floorSurplusSteersHoming")] public bool FloorSurplusSteersHoming { get; set; } = true;
++    /// <summary>
++    /// Staged braking (Flight 15 sequence): three engines brake onto the translation clearance,
++    /// two carry the ship between the arms, one settles it. Replaces the profile braking.
++    /// </summary>
++    [JsonPropertyName("stagedBraking")] public bool StagedBraking { get; set; }
++    /// <summary>Upward deceleration (m/s², net of gravity) of the three-engine segment.</summary>
++    [JsonPropertyName("stagedBrakingDecelerationMps2")] public double StagedBrakingDecelerationMps2 { get; set; } = 6.0;
++    /// <summary>Pin clearance (m) where the two-engine translation segment starts.</summary>
++    [JsonPropertyName("stagedTranslationClearanceM")] public double StagedTranslationClearanceM { get; set; } = 60.0;
++    /// <summary>Share of the two-engine floor's net deceleration the translation profile plans with.</summary>
++    [JsonPropertyName("stagedTranslationDecelerationShare")] public double StagedTranslationDecelerationShare { get; set; } = 0.75;
++    /// <summary>Pin clearance (m) the ship holds until it is aligned over the arms.</summary>
++    [JsonPropertyName("stagedFinalClearanceM")] public double StagedFinalClearanceM { get; set; } = 6.0;
++    /// <summary>Descent speed (m/s) onto the arms once aligned.</summary>
++    [JsonPropertyName("stagedFinalDescentSpeedMps")] public double StagedFinalDescentSpeedMps { get; set; } = 1.0;
++    /// <summary>Lag (s) of the side acceleration behind its command, through the attitude loop.</summary>
++    [JsonPropertyName("stagedAttitudeLagS")] public double StagedAttitudeLagS { get; set; } = 1.5;
++    /// <summary>Side speed (m/s) above which the staged braking keeps two engines rather than hover on one.</summary>
++    [JsonPropertyName("stagedSingleEngineMaximumLateralSpeedMps")] public double StagedSingleEngineMaximumLateralSpeedMps { get; set; } = 5.0;
++    /// <summary>Side deceleration (m/s²) the closing-speed schedule plans to stop with.</summary>
++    [JsonPropertyName("stagedLateralBrakingMps2")] public double StagedLateralBrakingMps2 { get; set; } = 1.0;
++    /// <summary>Closing speed per metre of miss (1/s) near the arms.</summary>
++    [JsonPropertyName("stagedLateralPositionGainPerSecond")] public double StagedLateralPositionGainPerSecond { get; set; } = 0.2;
++    /// <summary>Rate-loop gain (1/s) of the staged braking's envelope-scaled axis pointing; zero keeps the fixed-gain loop.</summary>
++    [JsonPropertyName("stagedAttitudeRateGainPerSecond")] public double StagedAttitudeRateGainPerSecond { get; set; }
++    /// <summary>Share of the thrust-vector envelope the staged pointing plans its stops on.</summary>
++    [JsonPropertyName("stagedAttitudePlannedAuthorityFraction")] public double StagedAttitudePlannedAuthorityFraction { get; set; } = 0.5;
++    /// <summary>Highest axis rate (deg/s) the staged pointing asks for.</summary>
++    [JsonPropertyName("stagedAttitudeMaximumRateDegPerS")] public double StagedAttitudeMaximumRateDegPerS { get; set; } = 8.0;
++    /// <summary>Gain (1/s) of the staged side velocity loop.</summary>
++    [JsonPropertyName("stagedLateralVelocityGainPerSecond")] public double StagedLateralVelocityGainPerSecond { get; set; } = 0.5;
++    /// <summary>Staged side channel plans a minimum-jerk transfer to rest over the cradle by the final clearance.</summary>
++    [JsonPropertyName("stagedLateralMinimumJerk")] public bool StagedLateralMinimumJerk { get; set; }
++    /// <summary>Shortest time to go (s) of the minimum-jerk side plan.</summary>
++    [JsonPropertyName("stagedLateralMinimumTimeToGoS")] public double StagedLateralMinimumTimeToGoS { get; set; } = 5.0;
++    /// <summary>Highest rate (deg/s) the staged braking turns its aim; zero leaves it free.</summary>
++    [JsonPropertyName("stagedAimSlewDegPerS")] public double StagedAimSlewDegPerS { get; set; }
++    /// <summary>Staged side channel brakes the closing speed uniformly to rest over the cradle (stopping-distance law).</summary>
++    [JsonPropertyName("stagedLateralStoppingLaw")] public bool StagedLateralStoppingLaw { get; set; }
++    /// <summary>Distance (m) short of the cradle the stopping law plans to stop at.</summary>
++    [JsonPropertyName("stagedLateralStopMarginM")] public double StagedLateralStopMarginM { get; set; } = 2.0;
++    /// <summary>Closing speed (m/s) a ship stopped short of the cradle creeps on at.</summary>
++    [JsonPropertyName("stagedLateralCreepSpeedMps")] public double StagedLateralCreepSpeedMps { get; set; } = 3.0;
++    /// <summary>Time constant (s) of the staged braking's non-thrust side force estimate; zero ignores it.</summary>
++    [JsonPropertyName("stagedDisturbanceTimeConstantS")] public double StagedDisturbanceTimeConstantS { get; set; }
++    /// <summary>The staged descent reaches the translation clearance no sooner than the side channel reaches the cradle.</summary>
++    [JsonPropertyName("stagedVerticalWaitsForLateral")] public bool StagedVerticalWaitsForLateral { get; set; }
++    [JsonPropertyName("stagedLateralMaximumSpeedMps")] public double StagedLateralMaximumSpeedMps { get; set; } = 12.0;
++    /// <summary>
+     /// Gain of the horizontal aim component across the nose heading toward the cradle line
+     /// during the flip, while the axis is tilted more than
+     /// <see cref="FlipHeadingSteerMinimumTiltDegrees"/>. Zero leaves the flip aim alone.
+diff --git a/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs b/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs
+index cceffd2e..e9fa6dbe 100644
+--- a/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs
++++ b/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs
+@@ -168,6 +168,11 @@ public sealed class TowerCatchPhysicalGlide
+             // Invert the plant along the nose as it actually points.
+             var actualNose = ship.Orientation.Rotate(Vector3d.Up);
+             actualNose -= up * actualNose.Dot(up);
++            // Below the final alignment the nose holds the axis and the glide has no authority
++            // across it. Inverting along a nose that has strayed from the axis turns the across
++            // part of the wanted acceleration into an angle of attack, whose drift acts along that
++            // stray nose and pulls it further off: a heading runaway. Invert along the axis.
++            if (catchDefinition.GlideInvertsAlongHeldAxis && cone == 0.0) actualNose = _approachAxis;
+             if (actualNose.MagnitudeSquared > 1e-6)
+             {
+                 actualNose = actualNose.Normalized;

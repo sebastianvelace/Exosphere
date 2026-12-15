@@ -231,7 +231,13 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    aims catch inside the flown bands: upright 4.5–6.5 s, peak ≤ 15 m/s², 3→2 at 9–14 s,
    all off ≤ 25 s. Lead (2026-12-15): aiming the glide at 1.5 km instead of 2 km catches
    the seed and +700 m in 18–21 s. The failing aims light with 15–20 m/s of glide velocity
-   pointing away from the tower.
+   pointing away from the tower. Handoff (2026-12-15, `docs/audits/flight15_catch_handoff_2026-12-15.md`):
+   the legacy braking with `glideAimAltitudeM` 1500 catches 1500:0 and 1500:700 at near-flown
+   numbers (+700: 3→2 12.5 s, 2→1 17.2 s, off 18.2 s, peak 14.2). 1200:0, 1800:0 and −350 fail
+   on glide delivery (ignition 1028 m out or past the cradle nose-away), not on braking.
+   Next: an aim-invariant terminal glide. The staged-braking experiments and the bench
+   harness are in `docs/audits/flight15_catch_wip_2026-12-15.patch`; the ruled-out list is
+   in the handoff.
 4. **The same at 60 and 120 Hz.**
 5. **Adopt the 148 t candidate in the game data.** Vehicle file, entry seed, catch entry mass
    and profile keys. Migrate the legacy 215 t tests to the new profile or retire them with a
