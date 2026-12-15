@@ -214,8 +214,9 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    seed and catch profile. [Legacy test decisions](docs/audits/flight15_fixed_arm_control.md#chapter-migration).
 6. ✅ **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
    at the game's rate. HUD 3→2→1→0, cutoff +20.7 s, held on both pins +23.4 s.
-7. **Provenance.** Every new profile value goes in `data/provenance` with its status. The
-   28 % Raptor 3 floor stays "calibrated" until a published source exists; search for one.
+7. ✅ **Provenance.** The register covers 96 profile and entry fields including
+   switches and matrix elements. The Raptor 3 floor remains a calibration at 28%.
+   The 10°/s slew and 148 t entry mass are estimates.
 
 ## Objetivo anterior (2026-10-21)
 

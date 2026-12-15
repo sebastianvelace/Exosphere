@@ -1,11 +1,49 @@
 namespace ExosphereSimulation.Tests;
 
+using System.Text.Json;
+using Exosphere.Simulation.Data;
 using Exosphere.Simulation.Flight;
 using Xunit;
 using Xunit.Abstractions;
 
 public sealed class Flight15MissionTests(ITestOutputHelper output)
 {
+    [Fact]
+    public void FixedArmProfileAndSeedMatchTheirCalibrationRecords()
+    {
+        string data = SaturnVAscentFlight.DataDirectory();
+        var registry = DataProvenanceRegistry.LoadFromDirectory(Path.Combine(data, "provenance"));
+        var profile = Flight15Mission.LoadCatchEstimate(data);
+        Assert.NotNull(profile.DriftGuidance);
+        void Check(JsonElement element, string field)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    foreach (var item in element.EnumerateObject())
+                        Check(item.Value, field.Length == 0 ? item.Name : $"{field}.{item.Name}");
+                    break;
+                case JsonValueKind.Array:
+                    int index = 0;
+                    foreach (var item in element.EnumerateArray()) Check(item, $"{field}[{index++}]");
+                    break;
+                case JsonValueKind.Number:
+                case JsonValueKind.True:
+                case JsonValueKind.False:
+                    double value = element.ValueKind == JsonValueKind.Number ? element.GetDouble()
+                        : element.GetBoolean() ? 1.0 : 0.0;
+                    Assert.Equal<double?>(value, registry.Require(profile.Id, field).Value);
+                    break;
+            }
+        }
+        using var burn = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "flight_profiles",
+            "starship_flight15_v3_catch.json")));
+        using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "flight_profiles",
+            "starship_flight15_entry_estimate.json")));
+        Check(burn.RootElement, "");
+        Check(entry.RootElement.GetProperty("singleBurn"), "singleBurn");
+    }
+
     [Fact]
     public void ReturnEstimateAcceptsSignedBankWithinOneHalfTurn()
     {
