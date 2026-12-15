@@ -168,6 +168,9 @@ public sealed class TowerCatchPhysicalGlide
                     offset, horizontal, _approachAxis, reverse ? -across : across, reverse ? -up : up,
                     ship.Orientation.Rotate(Vector3d.Up),
                     altitude, speed / body.GetGravityAt(ship.Position).Magnitude);
+                if (catchDefinition.HeldTrimDeg > 0)
+                    angleOffset += catchDefinition.HeldTrimDeg * System.Math.Clamp(
+                        (catchDefinition.HeldTrimStartM - altitude) / catchDefinition.HeldTrimDepthM, 0, 1);
                 liftReference = _noseHeading;
             }
             else

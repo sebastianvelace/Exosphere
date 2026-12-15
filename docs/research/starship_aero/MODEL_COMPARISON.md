@@ -1367,6 +1367,15 @@ noted. The measurement history is in
         97 met every timing and peak bound. These are in-sample results. The absence of a low-thrust hold
         at ignition and associated speed rise remain separate from the timing gates.
 
+        **Wind-entry observer and held start.** [Development and independent campaigns](../../audits/flight15_fixed_arm_control.md#held-start-and-independent-weather).
+        Scheduling the residual filter by actuator slew and early staging brings the game to
+        100/100 on the November 13 calibration sample. All 100 meet the five original bands.
+        The HUD center-of-mass speed rises 1.92–4.11 m/s through upright. The rotating
+        datum used in earlier comparisons overstates this rise. The held-start experiment
+        reaches the pitch-onset window on 100/100 and the surface-speed limit on 96/100,
+        but only 58/100 catch with every check satisfied. Independent winds further reduce
+        the catch fraction. The held profile remains a bench experiment.
+
         Four more leads were ruled out on 2026-12-15:
         - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from
           the tower: below the 2 km aim altitude the ZEM law is a fixed 6 s PD that the belly

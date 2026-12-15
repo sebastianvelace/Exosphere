@@ -47,6 +47,13 @@ public sealed class TowerCatchBurnDefinition
     /// under 1 m/s of speed rise. Zero lights straight into the ramp and the flip.
     /// </summary>
     [JsonPropertyName("ignitionHoldSeconds")] public double IgnitionHoldSeconds { get; set; }
+    /// <summary>Begin steering this long after the ignition command, while the engines
+    /// are still held. Zero preserves the wait until pressure release.</summary>
+    [JsonPropertyName("heldSteeringStartS")] public double HeldSteeringStartS { get; set; }
+    /// <summary>Pre-ignition nose-up trim to limit horizontal drift during startup.</summary>
+    [JsonPropertyName("heldTrimDeg")] public double HeldTrimDeg { get; set; }
+    [JsonPropertyName("heldTrimStartM")] public double HeldTrimStartM { get; set; }
+    [JsonPropertyName("heldTrimDepthM")] public double HeldTrimDepthM { get; set; }
     /// <summary>Throttle fraction of the start hold, below the running floor.</summary>
     [JsonPropertyName("ignitionHoldThrottle")] public double IgnitionHoldThrottle { get; set; }
     /// <summary>
@@ -208,6 +215,24 @@ public sealed class TowerCatchBurnDefinition
     /// unmodelled side force into the plant state instead.
     /// </summary>
     [JsonPropertyName("lateralDisturbanceTimeConstantS")] public double LateralDisturbanceTimeConstantS { get; set; }
+    /// <summary>Wind-entry residual filter for actuators below the timed burn's
+    /// nominal slew rate. Zero leaves the original observer unchanged.</summary>
+    [JsonPropertyName("slowSlewDisturbanceTimeConstantS")] public double SlowSlewDisturbanceTimeConstantS { get; set; }
+
+    /// <summary>Faster wind correction when slow slew advances the first engine cut.</summary>
+    [JsonPropertyName("earlyStageDisturbanceTimeConstantS")] public double EarlyStageDisturbanceTimeConstantS { get; set; }
+
+    internal double DisturbanceFilterS(bool wind, double slewDegPerS, double floorBlend)
+    {
+        if (!wind || SlowSlewDisturbanceTimeConstantS <= 0 || DriftGuidance?.TimedBurn is not { } timing
+            || slewDegPerS >= timing.NominalSlewDegPerS) return LateralDisturbanceTimeConstantS;
+
+        bool advanced = timing.TwoEngineTime(floorBlend, slewDegPerS)
+            < timing.TwoEngineTime(floorBlend, timing.NominalSlewDegPerS);
+        return advanced && EarlyStageDisturbanceTimeConstantS > 0
+            ? EarlyStageDisturbanceTimeConstantS : SlowSlewDisturbanceTimeConstantS;
+    }
+
     /// <summary>
     /// When set, the terminal glide closes its across-axis miss by the final alignment altitude,
     /// where the nose locks on the approach axis and the across authority ends.
@@ -436,10 +461,18 @@ public sealed class TowerCatchBurnDefinition
             || string.IsNullOrWhiteSpace(Assumptions) || positive.Any(v => !double.IsFinite(v) || v <= 0.0)
             || BrakingFlapCommandScale < 0.0 || BrakingFlapCommandScale > 1.0 || !double.IsFinite(BrakingFlapCommandScale)
             || FlipRollDampingGain < 0.0 || !double.IsFinite(FlipRollDampingGain)
+            || !double.IsFinite(HeldSteeringStartS) || HeldSteeringStartS < 0 || HeldSteeringStartS > IgnitionHoldSeconds
+            || !double.IsFinite(HeldTrimDeg) || HeldTrimDeg < 0 || HeldTrimDeg >= 90
+            || !double.IsFinite(HeldTrimStartM) || !double.IsFinite(HeldTrimDepthM)
+            || (HeldTrimDeg > 0 && (HeldTrimStartM <= HeldTrimDepthM || HeldTrimDepthM <= 0 || IgnitionHoldSeconds <= 0))
             || IgnitionHoldSeconds < 0.0 || !double.IsFinite(IgnitionHoldSeconds)
             || IgnitionHoldThrottle < 0.0 || IgnitionHoldThrottle > 1.0 || !double.IsFinite(IgnitionHoldThrottle)
             || !(FlipHeadingSteerGain >= 0.0) || !double.IsFinite(FlipHeadingSteerGain) || !(FlipHeadingSteerMinimumTiltDegrees >= 0.0)
             || !(ThrustTrimTimeConstantS > 0.0) || !double.IsFinite(ThrustTrimTimeConstantS)
+            || !double.IsFinite(EarlyStageDisturbanceTimeConstantS) || EarlyStageDisturbanceTimeConstantS < 0
+            || (EarlyStageDisturbanceTimeConstantS > 0 && SlowSlewDisturbanceTimeConstantS <= 0)
+            || !double.IsFinite(SlowSlewDisturbanceTimeConstantS) || SlowSlewDisturbanceTimeConstantS < 0
+            || (SlowSlewDisturbanceTimeConstantS > 0 && (DriftGuidance?.TimedBurn == null || DriftGuidance.WindEntry == null || LateralDisturbanceTimeConstantS <= 0))
             || !(LateralDisturbanceTimeConstantS >= 0.0) || !double.IsFinite(LateralDisturbanceTimeConstantS)
             || IgnitionHoldReleaseTiltDegrees < 0.0 || IgnitionHoldReleaseTiltDegrees >= 90.0 || !double.IsFinite(IgnitionHoldReleaseTiltDegrees)
             || RollAlignedToleranceDegrees < 0.0 || RollAlignedToleranceDegrees >= 90.0

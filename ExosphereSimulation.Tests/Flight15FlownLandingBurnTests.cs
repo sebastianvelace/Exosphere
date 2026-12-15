@@ -20,7 +20,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double SpeedRiseMps, double PeakDecelerationMps2, double ThreeToTwoS, double BurnS,
         double MaximumTiltAfterVerticalDeg, string Steps, double IgnitionMissM = double.NaN, double IgnitionGlideMps = double.NaN, double MainstageS = double.NaN,
         double MaximumThrowMps = double.NaN, double HoldSpeedRiseMps = double.NaN, double HoldTiltChangeDeg = double.NaN,
-        double TwoToOneS = double.NaN);
+        double TwoToOneS = double.NaN, double SurfaceSpeedRiseMps = double.NaN, double SurfacePeakMps2 = double.NaN);
 
     // Only count adjacent transitions. A missing event is not an event at ignition.
     private static double TransitionTime(IReadOnlyList<TowerCatchEngineStep> steps, int from, int to)
@@ -76,6 +76,11 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         shipEdit?.Invoke(ship);
         prepare?.Invoke(bench);
         double ignitionSpeed = double.NaN, speedRise = 0.0, peak = 0.0;
+        // Preserve the historical rotating datum metrics. The cockpit uses the
+        // center of mass relative to the rotating surface, which excludes the
+        // pitch-rate contribution at the ship base.
+        var earth = bench.Universe.Bodies.First();
+        double initialSurface = double.NaN, lastSurface = double.NaN, surfaceRise = 0, surfacePeak = 0;
         bool pinsTouched = false;
         double pitchUp = double.NaN, vertical = double.NaN, verticalClearance = double.NaN, tiltAfter = 0.0;
         double ignitionTilt = double.NaN, lastSpeed = double.NaN, lastTime = double.NaN, maximumThrow = 0.0;
@@ -87,6 +92,9 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             var up = ship.CatchTargetUpWorld.Normalized;
             var relative = ship.Velocity - ship.CatchTargetVelocityWorld;
             double speed = relative.Magnitude;
+            double surface = ship.GetSurfaceVelocity(earth).Magnitude;
+            if (double.IsNaN(initialSurface)) initialSurface = surface;
+            if (double.IsNaN(vertical)) surfaceRise = System.Math.Max(surfaceRise, surface - initialSurface);
             double tilt = System.Math.Acos(System.Math.Clamp(
                 ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up), -1.0, 1.0)) * MathUtils.RAD_TO_DEG;
             if (double.IsNaN(ignitionSpeed)) { ignitionSpeed = speed; ignitionTilt = tilt; }
@@ -108,7 +116,12 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             // striking the rails is a contact impulse, not engine deceleration.
             pinsTouched |= ship.LastCatchContact is { ContactCount: > 0 };
             if (!pinsTouched && !double.IsNaN(lastSpeed) && t > 0.5 && b.Universe.CurrentTime > lastTime)
-                peak = System.Math.Max(peak, (lastSpeed - speed) / (b.Universe.CurrentTime - lastTime));
+            {
+                double dt = b.Universe.CurrentTime - lastTime;
+                peak = System.Math.Max(peak, (lastSpeed - speed) / dt);
+                surfacePeak = System.Math.Max(surfacePeak, (lastSurface - surface) / dt);
+            }
+            lastSurface = surface;
             lastSpeed = speed; lastTime = b.Universe.CurrentTime;
             if (trace != null && t - lastTrace >= 0.25)
             {
@@ -135,7 +148,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             speedRise, peak, TransitionTime(burn.EngineSteps, 3, 2), burn.CutoffTimeS, tiltAfter,
             string.Join(" ", burn.EngineSteps.Select(s => $"{s.EngineCount}@{s.TimeS:F1}")),
             bench.IgnitionMissM, bench.IgnitionGlideTowardTowerMps, burn.MainstageS, maximumThrow, holdRise, holdTilt,
-            TransitionTime(burn.EngineSteps, 2, 1));
+            TransitionTime(burn.EngineSteps, 2, 1), surfaceRise, surfacePeak);
     }
 
     /// <summary>

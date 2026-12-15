@@ -784,6 +784,28 @@
     },
     {
       "dataId": "starship-flight15-v3-catch",
+      "field": "slowSlewDisturbanceTimeConstantS",
+      "status": "calibrated",
+      "value": 0.33,
+      "source": "Flight15DispersionTests, docs/audits/flight15_fixed_arm_control.md#development-trials",
+      "accessedDate": "2026-12-15",
+      "variant": "Flight 15 V3 fixed-arm return",
+      "conditions": "Residual observer for slew below 10.8 deg/s. Brownsville 2026-11-13 12 UTC, 60 Hz, seed 151215.",
+      "uncertainty": "Empirical calibration on the published regression. No measured flight-control time constant."
+    },
+    {
+      "dataId": "starship-flight15-v3-catch",
+      "field": "earlyStageDisturbanceTimeConstantS",
+      "status": "calibrated",
+      "value": 0.28,
+      "source": "Flight15DispersionTests, docs/audits/flight15_fixed_arm_control.md#development-trials",
+      "accessedDate": "2026-12-15",
+      "variant": "Flight 15 V3 fixed-arm return",
+      "conditions": "Wind entry, slow gimbal slew advances the 3 to 2 transition at brake handover. Brownsville 2026-11-13 12 UTC, 60 Hz, seed 151215.",
+      "uncertainty": "Empirical calibration on the published regression. No measured flight-control time constant."
+    },
+    {
+      "dataId": "starship-flight15-v3-catch",
       "field": "twoEngineHoldAllowsHover",
       "status": "calibrated",
       "value": 1,

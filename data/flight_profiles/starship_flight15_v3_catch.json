@@ -81,6 +81,8 @@
   "flipHeadingSteerAlongArms": true,
   "flipHeadingSteerGain": 0.0,
   "lateralDisturbanceTimeConstantS": 0.5,
+  "slowSlewDisturbanceTimeConstantS": 0.33,
+  "earlyStageDisturbanceTimeConstantS": 0.28,
   "twoEngineHoldAllowsHover": true,
   "glideApproachAlongArms": true,
   "glideNoseConeDegrees": 125,

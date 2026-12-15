@@ -43,6 +43,7 @@ public sealed class TowerCatchBurn
     private int _lateralPlannerEngines;
     private const double LateralObserverTimeConstantS = 1.0;
     private Vector3d _lateralDisturbance;
+    private double _disturbanceFilterS;
     /// <summary>Miss, as a multiple of the alignment tolerance, that abandons the settle onto the pins.</summary>
     private const double SettleReleaseFactor = 1.5;
 
@@ -315,7 +316,7 @@ public sealed class TowerCatchBurn
         // A persistent side force the plant model does not carry (body lift and flap force on
         // the descending hull) is estimated apart from the plant state and cancelled, instead of
         // being folded into a plant state the plan expects to decay.
-        if (Phase == TowerCatchBurnPhase.Braking && _definition.LateralDisturbanceTimeConstantS > 0.0)
+        if (Phase == TowerCatchBurnPhase.Braking && _disturbanceFilterS > 0.0)
             homing -= _lateralDisturbance / planner.Model.Gain;
         // Approach-velocity schedule: the wanted side velocity toward the cradle never exceeds
         // what the side acceleration available inside the tilt cone can stop in the distance
@@ -502,11 +503,11 @@ public sealed class TowerCatchBurn
         if (Phase == TowerCatchBurnPhase.Braking)
         {
             planner.Advance(horizontalAcceleration, interval);
-            if (_definition.LateralDisturbanceTimeConstantS > 0.0)
+            if (_disturbanceFilterS > 0.0)
             {
                 var residual = _lateralAcceleration - planner.ModelAcceleration;
                 _lateralDisturbance += (residual - _lateralDisturbance)
-                    * System.Math.Min(1.0, interval / _definition.LateralDisturbanceTimeConstantS);
+                    * System.Math.Min(1.0, interval / _disturbanceFilterS);
             }
             else
             {
@@ -633,18 +634,19 @@ public sealed class TowerCatchBurn
             _thrustTrim += (offAxis - _thrustTrim) * blend;
             aim = (aim - _thrustTrim).Normalized;
         }
-        // During the start hold the ship stays in the belly flop: the Raptors light at a low
-        // chamber pressure along the still horizontal axis and the pitch-up waits for the ramp.
+        // Start steering at low pressure to allow for gimbal slew. Only the
+        // attitude reference moves to this clock. Staging still uses ignition.
+        double steeringTime = time - _definition.HeldSteeringStartS;
         if (timing != null && Phase == TowerCatchBurnPhase.Flip)
-            aim = timing.PitchAim(_ship, up, aim, time, floor);
-        if (startHold) aim = _ignitionAxis;
+            aim = timing.PitchAim(_ship, up, aim, steeringTime, floor);
+        if (startHold && (_definition.HeldSteeringStartS == 0 || steeringTime < 0)) aim = _ignitionAxis;
         LastAimWorld = aim;
         LastHorizontalAccelerationCommand = horizontalAcceleration;
         _ship.SASEnabled = false;
         _ship.PilotRateEnvelopeEnabled = false;
         _ship.FlapCommandOverride = null;
         double flipDamping = _definition.FlipAttitudeDampingGain
-            + (timing?.Damping(time, floor, _model.GimbalRateDegPerS) ?? 0);
+            + (timing?.Damping(steeringTime, floor, _model.GimbalRateDegPerS) ?? 0);
         double gainScale = AttitudeGuidance.GimbalGainScale(_engines, _definition.ControlCalibrationGimbalRangeDeg);
         // The flip saturates pitch on the flaps; a torque-space flap allocation then gives up
         // roll first (its inertia is about 25 times smaller) and the roll limit-cycles at
@@ -729,6 +731,11 @@ public sealed class TowerCatchBurn
             if (flipDone)
             {
                 Phase = TowerCatchBurnPhase.Braking;
+                // The wind-entry planner has less time to correct drift with
+                // slow actuators, especially when the first cut is advanced.
+                // Latch at handover so mass depletion cannot switch the filter.
+                _disturbanceFilterS = _definition.DisturbanceFilterS(_body.Wind != null,
+                    _model.GimbalRateDegPerS, blendFloor);
                 LateralPlannerFor(_engineCount).Initialize(_lateralAcceleration);
                 FlipCompletedS = ElapsedS(universe);
                 FlipEndHorizontalOffset = horizontalOffset;

@@ -7,7 +7,7 @@ provenance record is upgraded to `published` with a cited source.
 
 | Status | Records |
 | --- | ---: |
-| calibrated | 241 |
+| calibrated | 243 |
 | estimated | 256 |
 | derived | 130 |
 | regulatory_envelope | 5 |
@@ -180,6 +180,7 @@ provenance record is upgraded to `published` with a cited source.
 | starship-flight15-v3-catch | driftGuidance.windEntry.throwFloorMps2 | 16.25 | Fitted on this sample. Other winds and seeds have no demonstrated catch rate. | Flight15DispersionTests and Flight15FlownLandingBurnTests, docs/audits/flight15_fixed_arm_control.md#timed-return | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | driftGuidance.windEntry.throwSensitivityS2 | 38 | Fitted on this sample. Other winds and seeds have no demonstrated catch rate. | Flight15DispersionTests and Flight15FlownLandingBurnTests, docs/audits/flight15_fixed_arm_control.md#timed-return | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | driftGuidance.windEntry.transitionDepthM | 7500 | Fitted on this sample. Other winds and seeds have no demonstrated catch rate. | Flight15DispersionTests and Flight15FlownLandingBurnTests, docs/audits/flight15_fixed_arm_control.md#timed-return | flight15_v3_drift_guidance.json |
+| starship-flight15-v3-catch | earlyStageDisturbanceTimeConstantS | 0.28 | Empirical calibration on the published regression. No measured flight-control time constant. | Flight15DispersionTests, docs/audits/flight15_fixed_arm_control.md#development-trials | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | engineStepDownOneAtATime | 1 | Simulator calibration only. No published flight-control value or tolerance. | Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands and docs/audits/flight15_fixed_arm_control.md | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | flipAimsRetrograde | 1 | Simulator calibration only. No published flight-control value or tolerance. | Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands and docs/audits/flight15_fixed_arm_control.md | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | flipAttitudeDampingGain | 6.32 | Fitted on this sample. Other winds and seeds have no demonstrated catch rate. | Flight15DispersionTests and Flight15FlownLandingBurnTests, docs/audits/flight15_fixed_arm_control.md#timed-return | flight15_v3_drift_guidance.json |
@@ -245,6 +246,7 @@ provenance record is upgraded to `published` with a cited source.
 | starship-flight15-v3-catch | singleEngineMaximumClearanceM | 2 | Simulator calibration only. No published flight-control value or tolerance. | Inherited from starship_flight15_catch_burn_estimate.json at b9e13847 | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | singleEngineMaximumLateralSpeedMps | 3 | Simulator calibration only. No published flight-control value or tolerance. | Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands and docs/audits/flight15_fixed_arm_control.md | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | singleEngineMaximumMissM | 9 | Simulator calibration only. No published flight-control value or tolerance. | Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands and docs/audits/flight15_fixed_arm_control.md | flight15_v3_drift_guidance.json |
+| starship-flight15-v3-catch | slowSlewDisturbanceTimeConstantS | 0.33 | Empirical calibration on the published regression. No measured flight-control time constant. | Flight15DispersionTests, docs/audits/flight15_fixed_arm_control.md#development-trials | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | terminalDecelerationMps2 | 6.5 | Simulator calibration only. No published flight-control value or tolerance. | Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands and docs/audits/flight15_fixed_arm_control.md | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | terminalGlideAltitudeM | 10000 | Simulator calibration only. No published flight-control value or tolerance. | Inherited from starship_flight15_catch_burn_estimate.json at b9e13847 | flight15_v3_drift_guidance.json |
 | starship-flight15-v3-catch | terminalProfileClearanceM | 150 | Simulator calibration only. No published flight-control value or tolerance. | Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands and docs/audits/flight15_fixed_arm_control.md | flight15_v3_drift_guidance.json |

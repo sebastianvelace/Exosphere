@@ -102,6 +102,8 @@ with `bash tools/fidelity_gate.sh F1`.
 | F5 | analytic | `PropellantSloshTests.InternalDampingRemovesEnergyWithoutChangingMomentum` | internal viscous damping removes energy, preserves momentum |
 | F5 | historical | `PropellantSloshTests.As506SicSloshFollowsTheAs501MeasuredFrequencies` | AS-506 cylindrical frequencies vs AS-501 dotted probe curves at 10/60/100/130 s; 10 percent cross-variant comparison band, not amplitude/damping validation |
 | F6 | historical | `Flight15FlownLandingBurnTests.FixedArmEntryCatchesInsideFlight15Bands` | Flight 15 fixed-arm entry dispersion, tilt, peak braking, engine sequence and cutoff vs webcast timing |
+| F6 | analytic | `Flight15DispersionTests.HeldGuidanceRejectsInvalidTimingAndTrim` | Reject inverted steering and pressure timing, zero trim depth and nonfinite observer time |
+| F6 | historical | `Flight15DispersionTests.HeldStartFromEntryLimitsSpeedRise` | Experimental held profile, three original misses from entry, surface speed rise and all five bands |
 | F6 | historical | `Flight15DispersionTests.DatedWindCatchesAtLeast95WithEveryCatchInsideBands` | 100 seeded 60 Hz returns with the Brownsville sounding and varied mass, floor and gimbal slew |
 | F6 | historical | `ApolloCsmMassPropertiesHistoricalTests.IsolatedModulesCloseTheirDerivationRows` | CM-107/SM-107 dry centres and gyrations derived from SP-238 table B-I entry and SM-separation rows with tables 8-X/8-XI/8-XII residuals |
 | F6 | historical | `ApolloCsmMassPropertiesHistoricalTests.CsmCompositionMatchesTheIndependentTranspositionAndTransearthRows` | CSM at transposition and TEI ignition (not used by the derivation): CG +0.08/+0.15 m, gyration +6.3/+5.1 % and +3.1/+1.5 % |

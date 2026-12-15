@@ -177,5 +177,152 @@ misses. The reported miss in the outcome is the maximum horizontal offset during
 the burn, not the position at failure. The diagnostic does not isolate a cause.
 
 The same 100 draws and one sounding informed calibration. The measured fraction describes
-this fixed 60 Hz regression sample only. Generalization to other seeds and weather remains
-unmeasured. The 50/60/120 Hz matrix uses the chapter atmosphere.
+this fixed 60 Hz regression sample only. The independent study below evaluates the subsequent revisions. The 50/60/120 Hz matrix uses the chapter atmosphere.
+
+## Held start and independent weather
+
+### What the speed trace measures
+
+The old bench used the velocity of the vessel datum relative to the moving tower.
+The flight HUD uses `Vessel.GetSurfaceVelocity`, evaluated at the center of mass
+relative to the rotating Earth. During pitch the two points differ by the angular
+velocity crossed with their separation. Even a 25 m arm at 25°/s contributes
+10.9 m/s of local velocity. In draw 7 at 60 Hz the original 13.02 m/s rise at the
+datum corresponds to about 2.72 m/s at the center of mass. This explains much of
+the discrepancy. The physical speed rise still exceeds 1 m/s.
+
+Keep the original five assertions, including the old peak, for comparability.
+Record the center-of-mass peak separately, using the same control samples and
+pre-contact window. Compare the rise from first light to the first crossing of
+15° tilt against the HUD series. The low-pressure interval ends when the engine
+startup timers expire. Pitch onset means the first 5° reduction in tilt from light.
+A hold that delays pitch but leaves the braking controller too little time fails.
+
+### Development trials
+
+A held thrust fraction of 0.075 on three engines gives roughly 4 m/s² along
+the nearly horizontal axis. Over 2.65 s that adds about 10 m/s before drag.
+A few degrees of nose-up trim in the last several seconds of the glide changes
+both the initial drift and the vertical component of thrust. Starting the gimbal
+command during the pressure hold lets the actuators slew before mainstage.
+Only the pitch reference clock shifts. The staging and terminal guidance clocks
+continue to count from light. These are calibration hypotheses, without measured
+chamber-pressure data.
+
+The lower tilt limit alone failed to stabilize the approach. At 26° with an
+18.18 s descent target the original 100 draws produced 93 catches and one late
+cutoff among them. A 0.36 s lateral disturbance filter with the previous tilt and
+descent settings recovered draws 7, 44 and 75, but lost 31 and 37. Draws 20
+and 74 shut down at 20.12 and 19.78 s. The 98 physical catches therefore fail
+the requirement. The disturbance filter controls how quickly the lateral planner
+reacts to discrepancies between modeled and measured acceleration.
+
+### Independent campaign protocol
+
+Use the same NOAA archive and parser as above for station USM00072250, 12 UTC.
+Keep the last record at each duplicate altitude, in ascending height order.
+The fixtures are adjacent-day soundings, not independent pad measurements.
+Pair identical arrival draws across rates within each sounding to expose rate
+sensitivity. Seeds differ between soundings and from the development seed.
+The six cells each require at least 95 catches in 100 full entries, with every
+physical catch in band. A failed catch remains in the denominator. An outlying
+catch fails its cell even if the other 99 are in band.
+
+| November 2026 | Seed | SHA-256 of encoded fixture |
+|---|---:|---|
+| 12 | 261112 | `01f635049c080586ead89f1bc13b0ce0e3dd6120ca9c7bfa39771773a2333a50` |
+| 14 | 261114 | `fd0b849ccc47b6db2915e1f2a274ffc1e409c6715823612758417d4a93a938c8` |
+
+Run the extended gate with
+
+```sh
+EXOSPHERE_VERIFY_FLIGHT15=held dotnet test ExosphereSimulation.Tests -c Release \
+  --filter FullyQualifiedName~DatedWindCatchesAtLeast95 --logger 'console;verbosity=detailed'
+```
+
+The default invocation runs the shipped profile on the original sample. Setting
+the switch to `held` selects the frozen `held_start.json` test fixture and all
+seven cells. Setting it to `1` requests those same strict checks on the game
+profile. The extended gate fails on any violation. The regression suite also
+checks the held candidate on the three original misses individually.
+
+### Held-start results
+
+The test fixture freezes the V3 profile before the observer change. The trim rises
+by 7° from 1850 to 1610 m. Flip lead is 5.7 s. Gimbal steering starts at +1.4 s,
+during the 2.65 s engine hold at 7.5% thrust. The controller limits braking tilt
+to 19°, uses flip damping 5.55 with a slow-slew correction of 0.125 per deg/s,
+and leads by 7 m along the ignition axis. These values were developed on the
+November 13 sample. Adjacent dates did not enter the fit.
+
+| Draw | Hold end (s) | Pitch onset (s) | Upright (s) | Surface rise (m/s) | Peak at datum (m/s²) | Off (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 7 | 3.04 | 3.36 | 6.36 | 0.000 | 12.65 | 18.60 |
+| 44 | 3.04 | 3.38 | 6.48 | 0.000 | 13.48 | 18.50 |
+| 75 | 3.04 | 3.46 | 6.34 | 0.029 | 12.60 | 18.48 |
+
+All three caught with a single calibration. Across the original 100 flights,
+100 met both startup times, 96 met the surface speed rise limit and 95 reached
+upright in time. Only 67 caught. Of those, 59 passed the original five checks
+and 58 passed every check. In particular, 23 entries exhausted engine
+availability and four lost the vehicle. The held calibration remains experimental.
+
+### Wind-entry observer
+
+The game continues to use the standard start. During powered braking the lateral
+planner estimates the acceleration that its plant model misses. The 0.5 s
+residual filter cancels that force late when gimbal motion is slow. At flip
+handover the controller now chooses a filter from the same slew and staging
+conditions used in pitch damping and engine selection. With wind entry enabled,
+a slew below the profile nominal 10.8°/s selects 0.33 s. If slow slew also
+advances the first engine cut, the filter takes 0.28 s. Latch this choice
+before mass depletion changes the projected cut time. Calm entry and nominal
+or faster actuators retain the 0.5 s filter. Pin geometry, engine limits, the
+physical cutoff predictor and the outcome classification are unchanged.
+
+On the original sample, using 0.33 s for both slow regimes caught 98 but missed
+37 and 64. Using 0.28 s for both caught 97 but missed 30, 36 and 53. The
+combined rule caught **100/100** with all five bounds satisfied. Upright was
+4.50–4.86 s, datum peak 11.64–14.95 m/s², 3→2 at 9.10–10.62 s, 2→1 at
+16.80–17.42 s and cutoff at 17.96–19.56 s. The margins are small. These
+same arrivals informed the rule, so this is a regression result only.
+Surface speed rose 1.92–4.11 m/s through upright.
+
+### Paired results
+
+[Game profile rows](flight15_game_campaign.csv) and [held profile rows](flight15_held_campaign.csv)
+each contain 700 flights. The two profiles share the five input values in every
+corresponding row. The three rates on each independent date share those inputs.
+The November 13 rows preserve the previous study's draws. The standard game
+regression and extended run agreed on all 100 November 13 outcomes.
+
+Each row below contains 100 attempts per profile. Five means caught within all
+five original bounds. All additionally requires hold end and pitch onset at
+3–3.75 s, surface speed rise ≤1 m/s and pre-contact surface peak ≤15 m/s².
+The game profile has no hold and therefore cannot pass All. The extended gate
+failed for both profiles in every cell. The ordinary game regression and three
+individual held-start regression tests passed.
+
+| Nov | Hz | Game caught | Five | All | Held caught | Five | All |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 12 | 50 | 16 | 3 | 0 | 26 | 14 | 11 |
+| 12 | 60 | 15 | 2 | 0 | 21 | 13 | 10 |
+| 12 | 120 | 8 | 3 | 0 | 25 | 17 | 14 |
+| 13 | 60 | 100 | 100 | 0 | 67 | 59 | 58 |
+| 14 | 50 | 5 | 2 | 0 | 11 | 2 | 2 |
+| 14 | 60 | 4 | 2 | 0 | 7 | 3 | 3 |
+| 14 | 120 | 7 | 4 | 0 | 12 | 2 | 2 |
+
+The middle 90% of held-start ignition ranges spans 365–404 m on November 13,
+155–514 m on November 12 and 97–756 m on November 14, pooling rates within each
+date. On November 14 the held runs logged 154 missed approaches and 105 cases of
+engines unavailable in 300 attempts. These are terminal symptoms. The horizontal
+range alone cannot distinguish aim direction, crossrange error or closing speed.
+
+Further work needs to constrain the position **and velocity** delivered by the
+glide. The wind transport integral currently shifts the lead point, but the
+terminal guidance still aligns the nose with the arms below a fixed altitude,
+losing crossrange authority. Log the signed along-arm and cross-arm components
+and air-relative attitude at alignment and ignition before revising the turn
+law. Treat these two dates as development data if they inform any change and
+reserve new soundings for validation.

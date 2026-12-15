@@ -214,13 +214,16 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    seed and catch profile. [Legacy test decisions](docs/audits/flight15_fixed_arm_control.md#chapter-migration).
 6. ✅ **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
    at the game's rate. HUD 3→2→1→0, cutoff +18.0 s, held on both pins +21.1 s.
-7. ✅ **Provenance.** The register covers 188 profile and entry fields including
+7. ✅ **Provenance.** The register covers 190 profile and entry fields including
    switches and matrix elements. The Raptor 3 floor remains a calibration at 28%.
    The 10°/s slew and 148 t entry mass are estimates.
 
-**Stretch met on the calibration sample.** The [dated wind study](docs/audits/flight15_fixed_arm_control.md#timed-return)
-caught 97/100 at 60 Hz, all within the five bands. The baseline caught 2/100 on the same
-draws. Other weather and independent seeds remain untested.
+**Stretch remains open across weather.** The [wind-entry observer](docs/audits/flight15_fixed_arm_control.md#wind-entry-observer)
+caught 100/100 at 60 Hz on the development sample. All 100 met the five original
+bands. The game still starts without a low-pressure hold. A separate held-start
+profile caught all three previously missed arrivals with surface speed rise below
+1 m/s but only 67/100 overall. Neither that result nor the independent November
+12 and 14 soundings meet the combined target. Keep the two profiles separate.
 
 ## Objetivo anterior (2026-10-21)
 
