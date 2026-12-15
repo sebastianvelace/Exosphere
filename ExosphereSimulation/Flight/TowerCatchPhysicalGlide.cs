@@ -142,6 +142,17 @@ public sealed class TowerCatchPhysicalGlide
             double zev = catchDefinition.GlideArrivalVelocityWeight;
             var wanted = -offset * ((3.0 + 3.0 * zev) / (timeToGo * timeToGo))
                 - horizontal * ((3.0 + zev) / timeToGo);
+            if (catchDefinition.GlideAcrossClosesAtFinalAlignment)
+            {
+                // Below the final alignment altitude the nose holds the axis, so the glide has no
+                // authority across it: close the across-axis miss by then, not by the aim altitude.
+                double acrossTimeToGo = System.Math.Max(catchDefinition.GlideMinimumTimeToGoS,
+                    (altitude - System.Math.Max(catchDefinition.GlideAimAltitudeM,
+                        catchDefinition.GlideFinalAlignmentAltitudeM)) / sink);
+                double acrossWanted = -offset.Dot(across) * ((3.0 + 3.0 * zev) / (acrossTimeToGo * acrossTimeToGo))
+                    - horizontal.Dot(across) * ((3.0 + zev) / acrossTimeToGo);
+                wanted += across * (acrossWanted - wanted.Dot(across));
+            }
             if (wanted.Magnitude > catchDefinition.GlideMaximumAccelerationMps2)
                 wanted = wanted.Normalized * catchDefinition.GlideMaximumAccelerationMps2;
             // Nose along the wanted acceleration line, kept within the cone about the axis (and on

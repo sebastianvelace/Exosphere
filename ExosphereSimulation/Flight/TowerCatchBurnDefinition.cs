@@ -208,6 +208,11 @@ public sealed class TowerCatchBurnDefinition
     /// </summary>
     [JsonPropertyName("lateralDisturbanceTimeConstantS")] public double LateralDisturbanceTimeConstantS { get; set; }
     /// <summary>
+    /// When set, the terminal glide closes its across-axis miss by the final alignment altitude,
+    /// where the nose locks on the approach axis and the across authority ends.
+    /// </summary>
+    [JsonPropertyName("glideAcrossClosesAtFinalAlignment")] public bool GlideAcrossClosesAtFinalAlignment { get; set; }
+    /// <summary>
     /// Gain of the horizontal aim component across the nose heading toward the cradle line
     /// during the flip, while the axis is tilted more than
     /// <see cref="FlipHeadingSteerMinimumTiltDegrees"/>. Zero leaves the flip aim alone.

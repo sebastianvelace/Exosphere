@@ -374,35 +374,51 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The candidate's open blocker, pinned: from the game's own 70 km entry with the Flight 15
-    /// vehicle at 148 t, the terminal glide reaches the ignition gate far from the cradle (the
-    /// bench's 4 km-capture seed, flown with that capture's flap state, reached it 303-315 m
-    /// out). When the glide is fixed this test should be turned into the game's catch gate.
+    /// The candidate glide from the game's own 70 km entry (Flight 15 vehicle, 148 t). Below the
+    /// final alignment altitude the nose holds the arm axis, so the glide has no authority across
+    /// it; closing the across-arm miss by then (glideAcrossClosesAtFinalAlignment) and widening
+    /// the glide authority to 4 m/s² brings the ship to the ignition gate on the arm line, short
+    /// of the cradle by about the lead, for aims 1.2-1.8 km north of the candidate seed and
+    /// -350/+700 m upstream (at -700 m it arrives 44 m out). Without them
+    /// it reached the gate 654 m out and 18° off the arms.
     /// </summary>
-    [Fact]
-    public void CandidateGlideFromTheGameEntryStillMissesTheIgnitionPoint()
+    [Theory]
+    [InlineData(1_500.0, 0.0)]
+    [InlineData(1_200.0, 0.0)]
+    [InlineData(1_800.0, 0.0)]
+    [InlineData(1_500.0, -350.0)]
+    [InlineData(1_500.0, 700.0)]
+    public void CandidateGlideFromTheGameEntryReachesTheIgnitionPointOnTheArmLine(double northShiftM, double upstreamShiftM)
     {
         var definition = TowerCatchBurnTests.Bench.Definition();
         definition.IgnitionLeadM = 300.0;
         definition.GlideApproachAlongArms = true;
         definition.GlideNoseConeDegrees = 60.0;
         definition.GlideTerminalHeadingSpeedMps = 500.0;
-        var bench = Flight15CatchBench.FromCandidateEntry(definition);
+        definition.GlideMaximumAccelerationMps2 = 4.0;
+        definition.GlideFinalAlignmentAltitudeM = 2_500.0;
+        definition.GlideAcrossClosesAtFinalAlignment = true;
+        var bench = Flight15CatchBench.FromCandidateEntry(definition,
+            upstreamShiftM: upstreamShiftM, northShiftM: northShiftM);
         bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
         bench.GlideOnly = true;
-        double miss = double.NaN;
-        var earth = bench.Universe.Bodies[0];
+        double along = double.NaN, across = double.NaN;
         for (int i = 0; i < 50 * 400 && !bench.Ship.IsDestroyed; i++)
         {
             bench.Universe.Tick(0.02);
             var ship = bench.Ship; double t = bench.Universe.CurrentTime;
             if (TowerCatchBurn.UprightPinClearanceM(ship, t) > 1_000.0) continue;
             var up = ship.CatchTargetUpWorld.Normalized;
-            var toCradle = ship.GetCatchTargetPositionAt(t) - ship.Position;
-            miss = (toCradle - up * toCradle.Dot(up)).Magnitude;
+            var arms = ship.CatchTargetRails.ArmAxisWorld;
+            arms = (arms - up * arms.Dot(up)).Normalized;
+            var offset = ship.Position - ship.GetCatchTargetPositionAt(t);
+            offset -= up * offset.Dot(up);
+            along = System.Math.Abs(offset.Dot(arms));
+            across = System.Math.Abs(offset.Dot(up.Cross(arms)));
             break;
         }
-        output.WriteLine($"horizontal distance at 1 km clearance: {miss:F0} m");
-        Assert.True(miss > 450.0, $"the glide now reaches the ignition point ({miss:F0} m): adopt the candidate");
+        output.WriteLine($"at 1 km clearance: {along:F0} m along the arms, {across:F0} m across");
+        Assert.InRange(along, 200.0, 400.0);
+        Assert.True(across < 0.25 * along, $"{across:F0} m across the arms at {along:F0} m along");
     }
 }

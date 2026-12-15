@@ -1258,8 +1258,47 @@ noted. The measurement history is in
 
         The ship passes over the tower near 14 km with 70-110 m/s of drift, and the belly
         flop cannot turn back at low speed. The game keeps the 215 t profile that catches.
-        `CandidateGlideFromTheGameEntryStillMissesTheIgnitionPoint` pins the blocker: a
-        terminal glide that brakes the drift before the overflight.
+        The blocker was a terminal glide that brakes the drift before the overflight.
+
+        *Glide fixed; flip robustness open (2026-12-14).* There is no wind in this universe. The
+        across-arm drift is the ship's own: at 62 km the ground track lies 4.6 km off the arm
+        line and closes onto the ignition point at 20-30°. Below `glideFinalAlignmentAltitudeM`
+        the nose holds the approach axis (zero cone), so the glide has no authority across it.
+        The ZEM law still planned to close the across miss by the aim altitude (2 km), and the
+        across error froze at 100-150 m near 4 km.
+
+        `glideAcrossClosesAtFinalAlignment` closes the across component by the final alignment
+        altitude instead. With authority 4 m/s², final alignment 2.5 km and the aim 1.5 km north
+        of the candidate seed, the game entry reaches the 1 km gate on the arm line:
+        - 300 m along and 2 m across at the seed;
+        - 255-344 m along and 2-71 m across for 1.2-1.8 km north and -350/+700 m upstream.
+
+        `CandidateGlideFromTheGameEntryReachesTheIgnitionPointOnTheArmLine` gates this. Two
+        trials failed and are dropped:
+        - tightening the crossrange corridor above 25 km: no change, since the bank stays
+          limited there;
+        - pursuing a point on the arm line: steeper crossings.
+
+        From that arrival the full burn catches at 50 Hz (the game's physics rate) with flip
+        heading steer gain 1: 20.6 s, 3→2 at 12.9 s, 2→1 at 16.8 s, peak 14.1 m/s². It misses
+        at 60/120 Hz and at every aim shift above (ignition 254-351 m out, all stuck in the
+        flip). The 4 km-capture candidate is no better: its seed shifted ±300 m misses in all
+        four directions. Its three-rate catch was fitted to one seed.
+
+        The failure is the flip, not the glide. Lighting 364 m out with the axis 99° from
+        vertical (against 306 m and 90°), the flip takes longer and throws the ship at 67 m/s
+        instead of about 37 m/s. The braking cannot absorb that. With heading steer on, a roll
+        of 20-45° also builds during the flip and stalls it. The following do not remove the
+        roll:
+        - flip roll damping 0-16;
+        - roll-priority flap allocation 1-4;
+        - the time-optimal flip at 0.5-0.7 authority;
+        - keeping the retrograde aim in the nose's plane;
+        - settling the glide before ignition.
+
+        A smaller gimbal (10°) removes the roll but not the excess throw. The open item is a flip
+        and braking that tolerate ±50 m and ±10° of ignition dispersion. Until then the game
+        keeps the 215 t profile that catches.
 
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
