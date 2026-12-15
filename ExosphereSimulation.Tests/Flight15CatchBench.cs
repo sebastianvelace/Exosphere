@@ -119,9 +119,10 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
     /// switches come from the 4 km glide capture, whose mass is the 215 t chapter entry mass.
     /// </summary>
     public static Flight15CatchBench FromChapterEntry(double upstreamM, double northM,
-        TowerCatchBurnDefinition? definition = null, Action<PartCatalog>? catalogEdit = null)
+        TowerCatchBurnDefinition? definition = null, Action<PartCatalog>? catalogEdit = null,
+        string capture = "glide_4km")
     {
-        var bench = Restore("glide_4km", definition, catalogEdit);
+        var bench = Restore(capture, definition, catalogEdit);
         var ship = bench.Ship;
         var earth = bench._earth;
         // As SimulationBridge places it: from the cradle at the arms' default height, so the
@@ -153,6 +154,23 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         return FromChapterEntry(approach.UpstreamDistanceM + upstreamShiftM, approach.NorthOffsetM + northShiftM,
             definition, catalogEdit);
     }
+
+    /// <summary>
+    /// The 148 t candidate entry on the Flight 15 vehicle, built on the state the game saved at
+    /// 70 km with that vehicle and mass (flaps and engines as the chapter starts them), re-placed
+    /// at the candidate seed. The game's chapter does not fly it yet: from this state the
+    /// terminal glide does not reach the ignition point (MODEL_COMPARISON.md item 7).
+    /// </summary>
+    public static Flight15CatchBench FromCandidateEntry(TowerCatchBurnDefinition? definition = null,
+        Action<PartCatalog>? catalogEdit = null, double upstreamShiftM = 0.0, double northShiftM = 0.0) =>
+        FromChapterEntry(CandidateUpstreamM + upstreamShiftM, CandidateNorthM + northShiftM,
+            definition, catalogEdit, CandidateEntryCapture);
+
+    /// <summary>Candidate 148 t seed: 6.37 km downrange and 2.0 km north of the legacy one.</summary>
+    public const double CandidateUpstreamM = 136_770.0, CandidateNorthM = 5_100.0;
+
+    /// <summary>The game's 70 km entry with the Flight 15 vehicle at 148 t, saved with <c>EXOSPHERE_CATCH_GLIDE_SAVE</c>.</summary>
+    public const string CandidateEntryCapture = "entry_70km_148t";
 
     /// <summary>Starts the burn now, as when the state was saved at ignition.</summary>
     public void IgniteNow() => Ignite(Universe.CurrentTime);

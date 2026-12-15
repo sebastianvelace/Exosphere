@@ -1,0 +1,1353 @@
+{
+  "SchemaVersion": 2,
+  "SavedAtUtc": "2026-12-15T03:07:09.3553102+00:00",
+  "SimulationTime": 0.02,
+  "EphemerisId": "kepler",
+  "ClockCompensationSeconds": null,
+  "TimeScale": 1,
+  "ActiveVesselId": "a26bf48e-af72-4912-b9e1-de1e1bf32fad",
+  "Vessels": [
+    {
+      "Id": "a26bf48e-af72-4912-b9e1-de1e1bf32fad",
+      "Name": "Starship Flight 15 \u2014 V3 / Raptor 3",
+      "Position": {
+        "X": -26509118203.024174,
+        "Y": 144698791236.94302,
+        "Z": 2238301.4240640476
+      },
+      "Velocity": {
+        "X": -29997.964385718515,
+        "Y": -7527.988344533629,
+        "Z": 831.43782138872
+      },
+      "Orientation": {
+        "W": 0.022327263516004982,
+        "X": 0.8334758079498822,
+        "Y": 0.48052066417898154,
+        "Z": -0.27188133838711437
+      },
+      "AngularVelocity": {
+        "X": 6.976090736384758E-06,
+        "Y": 1.2327140146117368E-05,
+        "Z": 2.622641951464043E-05
+      },
+      "IsOnRails": false,
+      "Orbit": null,
+      "ReferenceBodyId": "earth",
+      "Throttle": 0,
+      "PitchYawRoll": {
+        "X": 0.0019665410646903304,
+        "Y": -0.2093706872485285,
+        "Z": -0.004995646765287448
+      },
+      "PropellantVentRateKgPerS": 0,
+      "TransportRelativeMomentum": {
+        "X": -8.188547695811565E-10,
+        "Y": 0.02847529411617889,
+        "Z": -2.3841499723730955E-09
+      },
+      "TransportRelativeAngularMomentum": {
+        "X": 1.0473989675799958E-08,
+        "Y": 0,
+        "Z": -3.5973728648719394E-09
+      },
+      "TransportMomentumShares": [
+        {
+          "PartInstanceId": "starship_v3_tank_flight12:ad0e5f012c5941268f69535950e9154e",
+          "Linear": {
+            "X": -8.188547691559792E-10,
+            "Y": 0.028475294116178863,
+            "Z": -2.3841499723457125E-09
+          },
+          "AngularAboutDatum": {
+            "X": -5.5431486857037814E-08,
+            "Y": 0,
+            "Z": 1.9038373382876516E-08
+          }
+        }
+      ],
+      "PropellantSloshStates": null,
+      "VentedPropellantKg": 0,
+      "FlapActuators": {
+        "X": 0.0019665410646903304,
+        "Y": -0.009615384615384614,
+        "Z": -0.004995646765287448
+      },
+      "BodyFlapDeflectionsRad": [
+        0.7941248096574199,
+        0.7941248096574199,
+        0.7766715171374766,
+        0.7766715171374766
+      ],
+      "PhysicalBodyFlapsActive": true,
+      "FlightControlInvertsAerodynamics": true,
+      "SasEnabled": false,
+      "ParachutesArmed": false,
+      "IsGroundHeld": false,
+      "GroundNormal": {
+        "X": -0.8929541471063175,
+        "Y": 0.27629621539792837,
+        "Z": 0.35537767589201597
+      },
+      "GroundOffset": 19.812,
+      "IsSurfaceSettled": false,
+      "SurfaceSettledDuration": 0,
+      "IsDestroyed": false,
+      "DestructionCause": 0,
+      "CrashImpactSpeed": 0,
+      "CrashPosition": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "RootPartInstanceId": "starship_v3_command_flight12:2b133544a81b497e80c8070f24486494",
+      "Parts": [
+        {
+          "InstanceId": "starship_v3_command_flight12:2b133544a81b497e80c8070f24486494",
+          "DefinitionId": "starship_v3_command_flight12",
+          "LiquidFuel": 0,
+          "Oxidizer": 0,
+          "ReservedLiquidFuel": 0,
+          "ReservedOxidizer": 0,
+          "HeaderPropellantKg": [
+            15650
+          ],
+          "SolidFuel": 0,
+          "Monopropellant": 0,
+          "RcsAttitudeEnabled": true,
+          "RcsStageArmed": true,
+          "ElectricCharge": 0,
+          "Temperature": 290.00042472726597,
+          "SkinTemperature": 290.015434284493,
+          "ThermalDamage": 0,
+          "IsBroken": false,
+          "IsDeployed": false,
+          "IsStagingActive": true,
+          "ThrottleLevel": 0,
+          "GimbalOffset": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "ActiveEngineFraction": 1,
+          "EngineInstances": [],
+          "ScheduledEngineFailures": []
+        },
+        {
+          "InstanceId": "starship_v3_tank_flight12:ad0e5f012c5941268f69535950e9154e",
+          "DefinitionId": "starship_v3_tank_flight12",
+          "LiquidFuel": 0,
+          "Oxidizer": 0,
+          "ReservedLiquidFuel": 0,
+          "ReservedOxidizer": 0,
+          "HeaderPropellantKg": [
+            4350
+          ],
+          "SolidFuel": 0,
+          "Monopropellant": 3999.999898280242,
+          "RcsAttitudeEnabled": true,
+          "RcsStageArmed": true,
+          "ElectricCharge": 0,
+          "Temperature": 289.99999427790414,
+          "SkinTemperature": 289.99979206313725,
+          "ThermalDamage": 0,
+          "IsBroken": false,
+          "IsDeployed": false,
+          "IsStagingActive": true,
+          "ThrottleLevel": 0,
+          "GimbalOffset": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "ActiveEngineFraction": 1,
+          "EngineInstances": [],
+          "ScheduledEngineFailures": []
+        },
+        {
+          "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658",
+          "DefinitionId": "starship_v3_engines_flight15",
+          "LiquidFuel": 0,
+          "Oxidizer": 0,
+          "ReservedLiquidFuel": 0,
+          "ReservedOxidizer": 0,
+          "HeaderPropellantKg": [],
+          "SolidFuel": 0,
+          "Monopropellant": 0,
+          "RcsAttitudeEnabled": true,
+          "RcsStageArmed": false,
+          "ElectricCharge": 0,
+          "Temperature": 289.99990787579435,
+          "SkinTemperature": 289.9997920629658,
+          "ThermalDamage": 0,
+          "IsBroken": false,
+          "IsDeployed": false,
+          "IsStagingActive": true,
+          "ThrottleLevel": 0,
+          "GimbalOffset": {
+            "X": -0.2093706872485285,
+            "Y": 0,
+            "Z": -0.0019665410646903304
+          },
+          "ActiveEngineFraction": 0.5,
+          "EngineInstances": [
+            {
+              "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658:engine:01",
+              "EngineModelId": "raptor3-starship-sl-flight15",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": -0.0003333333333333335,
+                "Y": 0,
+                "Z": -0.0003333333333333335
+              },
+              "GimbalVelocityDegPerS": {
+                "X": -0.10000000000000002,
+                "Y": 0,
+                "Z": -0.10000000000000002
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658:engine:02",
+              "EngineModelId": "raptor3-starship-sl-flight15",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": -0.0003333333333333335,
+                "Y": 0,
+                "Z": -0.0003333333333333335
+              },
+              "GimbalVelocityDegPerS": {
+                "X": -0.10000000000000002,
+                "Y": 0,
+                "Z": -0.10000000000000002
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658:engine:03",
+              "EngineModelId": "raptor3-starship-sl-flight15",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": -0.0003333333333333335,
+                "Y": 0,
+                "Z": -0.0003333333333333335
+              },
+              "GimbalVelocityDegPerS": {
+                "X": -0.10000000000000002,
+                "Y": 0,
+                "Z": -0.10000000000000002
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658:engine:04",
+              "EngineModelId": "raptor3-starship-vac-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658:engine:05",
+              "EngineModelId": "raptor3-starship-vac-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658:engine:06",
+              "EngineModelId": "raptor3-starship-vac-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            }
+          ],
+          "ScheduledEngineFailures": []
+        },
+        {
+          "InstanceId": "starship_v3_hotstage_flight12:44b90bac27f44201bca124c898305b6d",
+          "DefinitionId": "starship_v3_hotstage_flight12",
+          "LiquidFuel": 0,
+          "Oxidizer": 0,
+          "ReservedLiquidFuel": 0,
+          "ReservedOxidizer": 0,
+          "HeaderPropellantKg": [],
+          "SolidFuel": 0,
+          "Monopropellant": 0,
+          "RcsAttitudeEnabled": true,
+          "RcsStageArmed": false,
+          "ElectricCharge": 0,
+          "Temperature": 289.99999427790414,
+          "SkinTemperature": 289.99979206313725,
+          "ThermalDamage": 0,
+          "IsBroken": false,
+          "IsDeployed": false,
+          "IsStagingActive": false,
+          "ThrottleLevel": 0,
+          "GimbalOffset": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "ActiveEngineFraction": 1,
+          "EngineInstances": [],
+          "ScheduledEngineFailures": []
+        },
+        {
+          "InstanceId": "a26bf48e-af72-4912-b9e1-de1e1bf32fad-reentry-gear",
+          "DefinitionId": "starship_landing_gear",
+          "LiquidFuel": 0,
+          "Oxidizer": 0,
+          "ReservedLiquidFuel": 0,
+          "ReservedOxidizer": 0,
+          "HeaderPropellantKg": [],
+          "SolidFuel": 0,
+          "Monopropellant": 0,
+          "RcsAttitudeEnabled": true,
+          "RcsStageArmed": false,
+          "ElectricCharge": 0,
+          "Temperature": 290,
+          "SkinTemperature": 290,
+          "ThermalDamage": 0,
+          "IsBroken": false,
+          "IsDeployed": false,
+          "IsStagingActive": true,
+          "ThrottleLevel": 0,
+          "GimbalOffset": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "ActiveEngineFraction": 1,
+          "EngineInstances": [],
+          "ScheduledEngineFailures": []
+        }
+      ],
+      "Joints": [
+        {
+          "ParentPartId": "starship_v3_command_flight12:2b133544a81b497e80c8070f24486494",
+          "ChildPartId": "starship_v3_tank_flight12:ad0e5f012c5941268f69535950e9154e",
+          "ParentNodeId": "bottom",
+          "ChildNodeId": "top",
+          "TensileStrength": 450000000,
+          "CompressiveStrength": 900000000,
+          "ShearStrength": 225000000,
+          "CurrentTensileLoad": 198.56853990753052,
+          "CurrentShearLoad": 4510.845245060382
+        },
+        {
+          "ParentPartId": "starship_v3_tank_flight12:ad0e5f012c5941268f69535950e9154e",
+          "ChildPartId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658",
+          "ParentNodeId": "bottom",
+          "ChildNodeId": "top",
+          "TensileStrength": 450000000,
+          "CompressiveStrength": 900000000,
+          "ShearStrength": 225000000,
+          "CurrentTensileLoad": 0,
+          "CurrentShearLoad": 7992.647418086081
+        },
+        {
+          "ParentPartId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658",
+          "ChildPartId": "starship_v3_hotstage_flight12:44b90bac27f44201bca124c898305b6d",
+          "ParentNodeId": "bottom",
+          "ChildNodeId": "top",
+          "TensileStrength": 450000000,
+          "CompressiveStrength": 900000000,
+          "ShearStrength": 225000000,
+          "CurrentTensileLoad": 125.8904520018435,
+          "CurrentShearLoad": 2859.8303994956495
+        },
+        {
+          "ParentPartId": "starship_v3_engines_flight15:aed5d41d816f43dda696f3fdcabf6658",
+          "ChildPartId": "a26bf48e-af72-4912-b9e1-de1e1bf32fad-reentry-gear",
+          "ParentNodeId": "bottom",
+          "ChildNodeId": "top",
+          "TensileStrength": 450000000,
+          "CompressiveStrength": 900000000,
+          "ShearStrength": 225000000,
+          "CurrentTensileLoad": 0,
+          "CurrentShearLoad": 2851.564999585036
+        }
+      ],
+      "Crew": [],
+      "PayloadManifestId": null
+    },
+    {
+      "Id": "0e91e76d-7e02-4c37-b17a-0d4628250b2a",
+      "Name": "Starship Flight 15 \u2014 V3 / Raptor 3 (debris)",
+      "Position": {
+        "X": -26509079212.28662,
+        "Y": 144698645806.10153,
+        "Z": 2265207.9545204965
+      },
+      "Velocity": {
+        "X": -29837.68317638588,
+        "Y": -5859.3373189224585,
+        "Z": 164.9301927355046
+      },
+      "Orientation": {
+        "W": 0.7990960690691051,
+        "X": 0.22376160187789182,
+        "Y": -6.748600100700442E-13,
+        "Z": 0.5580109478525883
+      },
+      "AngularVelocity": {
+        "X": -2.913987148137127E-11,
+        "Y": -2.1307658140570837E-10,
+        "Z": 9.244113525462189E-11
+      },
+      "IsOnRails": false,
+      "Orbit": null,
+      "ReferenceBodyId": "earth",
+      "Throttle": 0,
+      "PitchYawRoll": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropellantVentRateKgPerS": 0,
+      "TransportRelativeMomentum": {
+        "X": -0.00022705578231455595,
+        "Y": 0.0038161888369359063,
+        "Z": -0.0002840322497350234
+      },
+      "TransportRelativeAngularMomentum": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "TransportMomentumShares": [
+        {
+          "PartInstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f",
+          "Linear": {
+            "X": -0.00022705578231455595,
+            "Y": 0.0038161888369359067,
+            "Z": -0.00028403224973502333
+          },
+          "AngularAboutDatum": {
+            "X": -0.009657096490990794,
+            "Y": 0,
+            "Z": 0.007719896598694902
+          }
+        }
+      ],
+      "PropellantSloshStates": null,
+      "VentedPropellantKg": 0,
+      "FlapActuators": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "BodyFlapDeflectionsRad": [],
+      "PhysicalBodyFlapsActive": true,
+      "FlightControlInvertsAerodynamics": false,
+      "SasEnabled": true,
+      "ParachutesArmed": false,
+      "IsGroundHeld": false,
+      "GroundNormal": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "GroundOffset": 0,
+      "IsSurfaceSettled": false,
+      "SurfaceSettledDuration": 0,
+      "IsDestroyed": false,
+      "DestructionCause": 0,
+      "CrashImpactSpeed": 0,
+      "CrashPosition": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "RootPartInstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f",
+      "Parts": [
+        {
+          "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f",
+          "DefinitionId": "super_heavy_v3_booster_flight12",
+          "LiquidFuel": 789800,
+          "Oxidizer": 2800200,
+          "ReservedLiquidFuel": 0,
+          "ReservedOxidizer": 0,
+          "HeaderPropellantKg": [],
+          "SolidFuel": 0,
+          "Monopropellant": 9999.999999575979,
+          "RcsAttitudeEnabled": true,
+          "RcsStageArmed": false,
+          "ElectricCharge": 0,
+          "Temperature": 289.99954313269683,
+          "SkinTemperature": 289.9989687875043,
+          "ThermalDamage": 0,
+          "IsBroken": false,
+          "IsDeployed": false,
+          "IsStagingActive": true,
+          "ThrottleLevel": 0,
+          "GimbalOffset": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "ActiveEngineFraction": 1,
+          "EngineInstances": [
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:01",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:02",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:03",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:04",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:05",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:06",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:07",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:08",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:09",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:10",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:11",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:12",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:13",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:14",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:15",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:16",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:17",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:18",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:19",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:20",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:21",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:22",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:23",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:24",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:25",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:26",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:27",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:28",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:29",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:30",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:31",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:32",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            },
+            {
+              "InstanceId": "super_heavy_v3_booster_flight12:6c9a4a5cf2aa4d24b1c023f782bf385f:engine:33",
+              "EngineModelId": "raptor3-superheavy-flight12",
+              "State": "Off",
+              "StateElapsedSeconds": 0.02,
+              "CommandedThrottle": 0,
+              "ActualThrottle": 0,
+              "GimbalDeg": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "GimbalVelocityDegPerS": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "ChamberPressureFraction": 0,
+              "TemperatureK": 290,
+              "StartAttempts": 0,
+              "StartsCompleted": 0,
+              "FailureCode": null
+            }
+          ],
+          "ScheduledEngineFailures": []
+        }
+      ],
+      "Joints": [],
+      "Crew": [],
+      "PayloadManifestId": null
+    }
+  ],
+  "DockingConnections": [],
+  "Mission": {
+    "MissionId": null,
+    "Phase": "",
+    "NextCallbackSequence": 1,
+    "CallbackEvents": [],
+    "LaunchSurfaceDirection": null,
+    "ObjectiveProgress": {},
+    "CompletedObjectives": [],
+    "ReachedPhases": []
+  },
+  "Navigation": {
+    "Mode": "SURF",
+    "TargetVesselId": null,
+    "ManeuverNodes": []
+  },
+  "Campaign": {
+    "ProfileId": "default",
+    "UnlockedIds": [],
+    "CompletedMissionIds": [],
+    "RewardLedger": {}
+  },
+  "PersistentAssets": [],
+  "Systems": {},
+  "VesselSystems": {}
+}

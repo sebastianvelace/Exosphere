@@ -1233,6 +1233,34 @@ noted. The measurement history is in
         and 2 s misses at 120 Hz. A 30 % floor catches at every rate but in 25-26 s; 33 %
         misses at 60 Hz. Gate: `FixedArmCandidateAt148TonnesCatchesAsFlown` (50/60/120 Hz).
 
+        *Game adoption attempt (2026-12-14, not shipped).* The candidate's data now exist as a
+        Flight 15 vehicle variant: `starship_flight15_v3_2026.json`, engine part
+        `starship_v3_engines_flight15`, cluster `starship-flight15-ship-six` and model
+        `raptor3-starship-sl-flight15`. The model carries the reported ±15° gimbal and the
+        28 % floor, with provenance in `data/provenance/starship_flight15_v3_2026.json`. The
+        floor is recorded as calibrated: 0.28 × 2.80 MN = 80 tf, 32 % of the reported 250 tf
+        flown nominal, at the bottom of the reported 33-40 % band.
+
+        With the profile, the 148 t entry and the candidate seed in the game, the chapter
+        crashed at every rate. It lit 861-1163 m high, but 884-1441 m from the cradle. The
+        bench reproduced this once it started from the game's own 70 km state
+        (`entry_70km_148t` fixture, `Flight15CatchBench.FromCandidateEntry`). The earlier
+        bench seed had inherited the 4 km capture's flap deflections (0/0.06/90/90°) at
+        70 km, while the game starts them at 44-45°, and only that start reached the ignition
+        point.
+
+        From the game state the terminal glide stands off 230-4590 m at the 1 km gate:
+        - hand-over 300-800 m/s;
+        - nose cone 30-90°;
+        - glide authority 2.5 m/s²;
+        - seed ±1.8 km downrange or ±4 km cross-range;
+        - the along-arms approach off.
+
+        The ship passes over the tower near 14 km with 70-110 m/s of drift, and the belly
+        flop cannot turn back at low speed. The game keeps the 215 t profile that catches.
+        `CandidateGlideFromTheGameEntryStillMissesTheIgnitionPoint` pins the blocker: a
+        terminal glide that brakes the drift before the overflight.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open

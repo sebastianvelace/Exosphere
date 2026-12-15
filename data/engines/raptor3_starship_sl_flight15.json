@@ -1,0 +1,51 @@
+{
+  "id": "raptor3-starship-sl-flight15",
+  "name": "Raptor 3 Sea-Level",
+  "variant": "Starship Flight 15 / V3 center engine (catch burn)",
+  "asOfDate": "2026-12-14",
+  "fuel": "CH4",
+  "oxidizer": "LOX",
+  "mixtureRatioOxidizerToFuel": 3.55,
+  "ratedThrustSeaLevelN": 2800000,
+  "ratedThrustVacuumN": 3100000,
+  "specificImpulseSeaLevelS": 321.55,
+  "specificImpulseVacuumS": 356,
+  "minimumThrottle": 0.28,
+  "maximumThrottle": 1.0,
+  "gimbalRangeDeg": 15.0,
+  "gimbalRateDegPerS": 10.0,
+  "gimbalAccelerationDegPerS2": 30.0,
+  "startupSeconds": 0.42,
+  "shutdownSeconds": 0.18,
+  "restartLimit": 3,
+  "nominalOperatingTemperatureK": 1160,
+  "maximumSafeTemperatureK": 1470,
+  "thermalTimeConstantSeconds": 2.6,
+  "cooldownTimeConstantSeconds": 15.0,
+  "performanceMap": [
+    {
+      "ambientPressurePa": 101325,
+      "throttle": 0.28,
+      "thrustN": 784000,
+      "specificImpulseS": 321.55
+    },
+    {
+      "ambientPressurePa": 0,
+      "throttle": 0.28,
+      "thrustN": 868000,
+      "specificImpulseS": 356
+    },
+    {
+      "ambientPressurePa": 101325,
+      "throttle": 1.0,
+      "thrustN": 2800000,
+      "specificImpulseS": 321.55
+    },
+    {
+      "ambientPressurePa": 0,
+      "throttle": 1.0,
+      "thrustN": 3100000,
+      "specificImpulseS": 356
+    }
+  ]
+}

@@ -29,9 +29,15 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null,
         Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null, bool alignArms = false)
     {
+        bool shipped = capture.StartsWith("game", StringComparison.Ordinal);
         var definition = TowerCatchBurnTests.Bench.Definition();
         edit?.Invoke(definition);
-        var bench = capture.StartsWith("chapter", StringComparison.Ordinal)
+        var bench = shipped ? Flight15CatchBench.FromCandidateEntry(definition, catalogEdit,
+                upstreamShiftM: capture.Split(':').Length > 2
+                    ? double.Parse(capture.Split(':')[2], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
+                northShiftM: capture.Contains(':')
+                    ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0)
+            : capture.StartsWith("chapter", StringComparison.Ordinal)
             ? Flight15CatchBench.FromGameEntry(definition,
                 upstreamShiftM: capture.Split(':').Length > 2
                     ? double.Parse(capture.Split(':')[2], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
@@ -92,7 +98,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             }
         };
         if (capture.StartsWith("ignition", StringComparison.Ordinal)) bench.IgniteNow();
-        bench.Run(capture.StartsWith("chapter", StringComparison.Ordinal) ? 400.0 : 90.0, 1.0 / hz);
+        bench.Run(shipped || capture.StartsWith("chapter", StringComparison.Ordinal) ? 400.0 : 90.0, 1.0 / hz);
         var burn = bench.Burn;
         if (burn == null)
             return new FlownBurn(false, "no-ignition", double.NaN, double.NaN, double.NaN, double.NaN,
@@ -365,5 +371,38 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
             System.Globalization.CultureInfo.InvariantCulture);
         Assert.InRange(twoToOne, 16.0, 18.5);
+    }
+
+    /// <summary>
+    /// The candidate's open blocker, pinned: from the game's own 70 km entry with the Flight 15
+    /// vehicle at 148 t, the terminal glide reaches the ignition gate far from the cradle (the
+    /// bench's 4 km-capture seed, flown with that capture's flap state, reached it 303-315 m
+    /// out). When the glide is fixed this test should be turned into the game's catch gate.
+    /// </summary>
+    [Fact]
+    public void CandidateGlideFromTheGameEntryStillMissesTheIgnitionPoint()
+    {
+        var definition = TowerCatchBurnTests.Bench.Definition();
+        definition.IgnitionLeadM = 300.0;
+        definition.GlideApproachAlongArms = true;
+        definition.GlideNoseConeDegrees = 60.0;
+        definition.GlideTerminalHeadingSpeedMps = 500.0;
+        var bench = Flight15CatchBench.FromCandidateEntry(definition);
+        bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
+        bench.GlideOnly = true;
+        double miss = double.NaN;
+        var earth = bench.Universe.Bodies[0];
+        for (int i = 0; i < 50 * 400 && !bench.Ship.IsDestroyed; i++)
+        {
+            bench.Universe.Tick(0.02);
+            var ship = bench.Ship; double t = bench.Universe.CurrentTime;
+            if (TowerCatchBurn.UprightPinClearanceM(ship, t) > 1_000.0) continue;
+            var up = ship.CatchTargetUpWorld.Normalized;
+            var toCradle = ship.GetCatchTargetPositionAt(t) - ship.Position;
+            miss = (toCradle - up * toCradle.Dot(up)).Magnitude;
+            break;
+        }
+        output.WriteLine($"horizontal distance at 1 km clearance: {miss:F0} m");
+        Assert.True(miss > 450.0, $"the glide now reaches the ignition point ({miss:F0} m): adopt the candidate");
     }
 }

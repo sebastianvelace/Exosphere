@@ -7,11 +7,11 @@ provenance record is upgraded to `published` with a cited source.
 
 | Status | Records |
 | --- | ---: |
-| calibrated | 52 |
-| estimated | 248 |
-| derived | 128 |
+| calibrated | 54 |
+| estimated | 255 |
+| derived | 130 |
 | regulatory_envelope | 5 |
-| published | 136 |
+| published | 137 |
 
 ## calibrated
 
@@ -52,6 +52,8 @@ provenance record is upgraded to `published` with a cited source.
 | raptor2-superheavy-flight7 | shutdownTransient |  | ±0.15 s | SpaceX Flight 7 webcast cutoff timing and Exosphere shutdown model | starship_flight7_block2_2025.json |
 | raptor2-superheavy-flight7 | startupTransient |  | ±0.25 s | SpaceX Flight 7 webcast ignition timing and Exosphere startup model | starship_flight7_block2_2025.json |
 | raptor3-starship-sl-flight12 | startupTransient |  | timing is not public acceptance data | SpaceX Starship Flight 12 landing-burn sequence and Exosphere lifecycle calibration | starship_flight12_v3_2026.json |
+| raptor3-starship-sl-flight15 | minimumThrottle | 0.28 | +0.02/-0.00 for the flown timeline; 0.33 and above stretch the burn to 23-27 s; not a published Raptor 3 value | Exosphere Flight 15 catch-burn calibration against the flown timeline (MODEL_COMPARISON.md item 7), bounded by reported Raptor throttle floors of 33-40 % (NSF forum https://forum.nasaspaceflight.com/index.php?topic=53555.2380; https://en.wikipedia.org/wiki/SpaceX_Raptor) applied to the reported 250 tf flown V3 nominal (docs/research/starship_aero/data/raptor3_reference.json) | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | startupTransient |  | timing is not public acceptance data | SpaceX Starship Flight 12 landing-burn sequence and Exosphere lifecycle calibration | starship_flight15_v3_2026.json |
 | raptor3-starship-vac-flight12 | startupTransient |  | timing is not public acceptance data | SpaceX Starship Flight 12 ascent sequence and Exosphere lifecycle calibration | starship_flight12_v3_2026.json |
 | raptor3-superheavy-flight12 | startupTransient |  | lifecycle timing is not public acceptance data | SpaceX Starship Flight 12 mission sequence and Exosphere lifecycle calibration | starship_flight12_v3_2026.json |
 | starship-flight14-attitude-feedback | rollDampingRatio | 0.8 | Reconstructed control law, not published flight software; checked by the coupled constant-wind bank-reversal bench and the Flight 14 historical descent gate with its original 3 km datum band. | Exosphere coupled rigid-body actuator bench at 74 km and 6 km/s; Flight 14 broadcast descent anchors in docs/research/STARSHIP_FLIGHT14_DESCENT_BROWSER_ANCHORS_2026-10-02.json | rigid_body_fidelity_2026.json |
@@ -238,6 +240,13 @@ provenance record is upgraded to `published` with a cited source.
 | raptor3-starship-sl-flight12 | shutdownTransient |  | ±50% | Exosphere deterministic engine lifecycle model | starship_flight12_v3_2026.json |
 | raptor3-starship-sl-flight12 | specificImpulseVacuumS |  | ±4% | Exosphere Raptor 3 cycle estimate | starship_flight12_v3_2026.json |
 | raptor3-starship-sl-flight12 | thermalEnvelope |  | not correlated to proprietary temperatures | Exosphere deterministic engine thermal model | starship_flight12_v3_2026.json |
+| raptor3-starship-sl-flight15 | gimbalEnvelope | 15 | range not tied to a Raptor version and not SpaceX-published; rates ±30% | Reported Raptor gimbal of plus/minus 15 deg (spacecraft-models/starship dimensions.md, Raptor engines section, https://github.com/spacecraft-models/starship/blob/main/dimensions.md, CC BY-SA 4.0; recorded in docs/research/starship_aero/data/raptor3_reference.json) | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | ratedThrustSeaLevelN |  | ±15%; SpaceX does not publish Flight 12 acceptance thrust | Exosphere restricted public-data Raptor 3 engineering model | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | ratedThrustVacuumN |  | ±15% | Exosphere restricted public-data Raptor 3 engineering model | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | restartEnvelope |  | public mission sequence does not establish acceptance limits | Exosphere mission-use engineering assumption | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | shutdownTransient |  | ±50% | Exosphere deterministic engine lifecycle model | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | specificImpulseVacuumS |  | ±4% | Exosphere Raptor 3 cycle estimate | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | thermalEnvelope |  | not correlated to proprietary temperatures | Exosphere deterministic engine thermal model | starship_flight15_v3_2026.json |
 | raptor3-starship-vac-flight12 | minimumThrottle |  | ±10 percentage points | Exosphere control-envelope estimate | starship_flight12_v3_2026.json |
 | raptor3-starship-vac-flight12 | ratedThrustSeaLevelN |  | ±25%; non-operational condition | Exosphere restricted public-data Raptor 3 vacuum engineering model | starship_flight12_v3_2026.json |
 | raptor3-starship-vac-flight12 | ratedThrustVacuumN |  | ±15% | Exosphere restricted public-data Raptor 3 vacuum engineering model | starship_flight12_v3_2026.json |
@@ -420,6 +429,8 @@ provenance record is upgraded to `published` with a cited source.
 | raptor2-superheavy-flight7 | specificImpulseSeaLevelS |  | inherits the rated-point uncertainties; not an independent measurement | Exosphere mass-flow closure on ratedThrustSeaLevelN, ratedThrustVacuumN and specificImpulseVacuumS | starship_flight7_block2_2025.json |
 | raptor3-starship-sl-flight12 | performanceMap |  | inherits rated-point uncertainties | Exosphere interpolation from separately identified rated thrust and Isp estimates | starship_flight12_v3_2026.json |
 | raptor3-starship-sl-flight12 | specificImpulseSeaLevelS |  | inherits the rated-point uncertainties; not an independent measurement | Exosphere mass-flow closure on ratedThrustSeaLevelN, ratedThrustVacuumN and specificImpulseVacuumS | starship_flight12_v3_2026.json |
+| raptor3-starship-sl-flight15 | performanceMap |  | inherits rated-point uncertainties | Exosphere interpolation from separately identified rated thrust and Isp estimates | starship_flight15_v3_2026.json |
+| raptor3-starship-sl-flight15 | specificImpulseSeaLevelS |  | inherits the rated-point uncertainties; not an independent measurement | Exosphere mass-flow closure on ratedThrustSeaLevelN, ratedThrustVacuumN and specificImpulseVacuumS | starship_flight15_v3_2026.json |
 | raptor3-starship-vac-flight12 | performanceMap |  | inherits rated-point uncertainties | Exosphere interpolation from separately identified rated thrust and Isp estimates | starship_flight12_v3_2026.json |
 | raptor3-starship-vac-flight12 | specificImpulseSeaLevelS |  | non-operational condition; the implied nozzle exit area (7.90 m2) is larger than a plausible Raptor Vacuum bell and remains an unverified back-pressure anchor | Exosphere mass-flow closure on ratedThrustSeaLevelN, ratedThrustVacuumN and specificImpulseVacuumS | starship_flight12_v3_2026.json |
 | raptor3-superheavy-flight12 | performanceMap |  | inherits rated-point uncertainties | Exosphere interpolation from separately identified rated thrust and Isp estimates | starship_flight12_v3_2026.json |

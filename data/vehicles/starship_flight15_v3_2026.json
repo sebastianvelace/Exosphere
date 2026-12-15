@@ -1,0 +1,19 @@
+{
+  "id": "starship-flight-15-v3-2026",
+  "name": "Starship Flight 15 — V3 / Raptor 3",
+  "family": "Starship",
+  "asOfDate": "2026-12-14",
+  "fairingVariant": "integrated-ship",
+  "primarySource": "https://www.spacex.com/launches/starship-flight-15",
+  "engineClusterIds": [
+    "starship-flight12-superheavy-33",
+    "starship-flight15-ship-six"
+  ],
+  "stackTopToBottom": [
+    "starship_v3_command_flight12",
+    "starship_v3_tank_flight12",
+    "starship_v3_engines_flight15",
+    "starship_v3_hotstage_flight12",
+    "super_heavy_v3_booster_flight12"
+  ]
+}

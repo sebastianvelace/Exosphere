@@ -1,0 +1,127 @@
+{
+  "manifestId": "starship-flight15-v3-2026-12",
+  "records": [
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "ratedThrustSeaLevelN",
+      "status": "estimated",
+      "source": "Exosphere restricted public-data Raptor 3 engineering model",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "rated throttle at Earth sea level",
+      "uncertainty": "±15%; SpaceX does not publish Flight 12 acceptance thrust"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "ratedThrustVacuumN",
+      "status": "estimated",
+      "source": "Exosphere restricted public-data Raptor 3 engineering model",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "rated throttle in vacuum",
+      "uncertainty": "±15%"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "specificImpulseSeaLevelS",
+      "status": "derived",
+      "source": "Exosphere mass-flow closure on ratedThrustSeaLevelN, ratedThrustVacuumN and specificImpulseVacuumS",
+      "accessedDate": "2026-09-18",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "Earth sea level at rated throttle; Isp_sl = F_sl/(mdot*g0) with mdot fixed by the vacuum pair",
+      "uncertainty": "inherits the rated-point uncertainties; not an independent measurement"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "specificImpulseVacuumS",
+      "status": "estimated",
+      "source": "Exosphere Raptor 3 cycle estimate",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "vacuum at rated throttle",
+      "uncertainty": "±4%"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "minimumThrottle",
+      "status": "calibrated",
+      "source": "Exosphere Flight 15 catch-burn calibration against the flown timeline (MODEL_COMPARISON.md item 7), bounded by reported Raptor throttle floors of 33-40 % (NSF forum https://forum.nasaspaceflight.com/index.php?topic=53555.2380; https://en.wikipedia.org/wiki/SpaceX_Raptor) applied to the reported 250 tf flown V3 nominal (docs/research/starship_aero/data/raptor3_reference.json)",
+      "accessedDate": "2026-12-14",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "0.28 of the model's 2.80 MN rated sea-level thrust is 0.78 MN (80 tf), 32 % of the reported 250 tf flown nominal; the flown 18.6 s burn needs 28-30 %",
+      "uncertainty": "+0.02/-0.00 for the flown timeline; 0.33 and above stretch the burn to 23-27 s; not a published Raptor 3 value",
+      "value": 0.28
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "performanceMap",
+      "status": "derived",
+      "source": "Exosphere interpolation from separately identified rated thrust and Isp estimates",
+      "accessedDate": "2026-12-14",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "0-101325 Pa and 28-100% throttle, linear in throttle between the rated point and the calibrated floor",
+      "uncertainty": "inherits rated-point uncertainties"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "restartEnvelope",
+      "status": "estimated",
+      "source": "Exosphere mission-use engineering assumption",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "ascent and two-engine landing burn",
+      "uncertainty": "public mission sequence does not establish acceptance limits"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "thermalEnvelope",
+      "status": "estimated",
+      "source": "Exosphere deterministic engine thermal model",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "simulator lifecycle states",
+      "uncertainty": "not correlated to proprietary temperatures"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "gimbalEnvelope",
+      "status": "estimated",
+      "source": "Reported Raptor gimbal of plus/minus 15 deg (spacecraft-models/starship dimensions.md, Raptor engines section, https://github.com/spacecraft-models/starship/blob/main/dimensions.md, CC BY-SA 4.0; recorded in docs/research/starship_aero/data/raptor3_reference.json)",
+      "accessedDate": "2026-12-14",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "three center engines; range 15 deg per axis, rates unchanged from the Flight 12 estimate",
+      "uncertainty": "range not tied to a Raptor version and not SpaceX-published; rates ±30%",
+      "value": 15.0
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "startupTransient",
+      "status": "calibrated",
+      "source": "SpaceX Starship Flight 12 landing-burn sequence and Exosphere lifecycle calibration",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "commanded ignition and relight",
+      "uncertainty": "timing is not public acceptance data"
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "shutdownTransient",
+      "status": "estimated",
+      "source": "Exosphere deterministic engine lifecycle model",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3 center engine",
+      "conditions": "commanded shutdown",
+      "uncertainty": "±50%"
+    },
+    {
+      "dataId": "starship_v3_engines_flight15",
+      "field": "engineConfiguration",
+      "status": "published",
+      "source": "SpaceX Starship's Twelfth Flight Test",
+      "accessedDate": "2026-07-28",
+      "variant": "Flight 15 Starship V3",
+      "conditions": "six Raptor 3 engines ignited for ascent",
+      "uncertainty": "engine count and family explicitly published; split inferred from imagery"
+    }
+  ]
+}
