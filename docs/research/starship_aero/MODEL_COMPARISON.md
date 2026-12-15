@@ -1152,6 +1152,23 @@ noted. The measurement history is in
         this approach heading that the identified lateral plant does not contain. That is
         the next thing to measure.
 
+        *Side force measured (60 Hz, fixed arms).* Horizontal acceleration less the thrust's
+        horizontal component per unit mass leaves a residual:
+        - 4-7 m/s² against the motion while braking at 6-8 s, with drag and flaps as on the
+          rotated-arm run;
+        - then +6-7 m/s² along the motion at 9.9-10.9 s;
+        - the thrust itself adds about 4 m/s² of gimbal side force at only 2° of tilt.
+
+        On the rotated-arm run the ship still leans 10° against the motion at that time, and
+        the residual stays at 1.4-3.5 m/s². On the fixed-arm approach the tilt collapses to
+        2-3° by 9.4 s with 24 m and 8.6 m/s still to go. The planner then commands toward
+        the cradle while the hull is already closing, and it overshoots 56 m.
+
+        Nothing else fixes 60 and 120 Hz while keeping 50 Hz: roll damping 4 or 8, heading
+        steer 0 or 2, lead 280 or 320, and the flap share. The pin roll error on this
+        approach grows to 8-10° during the flip, against 0° on the rotated-arm run. That is
+        the remaining structural difference.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
