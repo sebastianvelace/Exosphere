@@ -218,6 +218,10 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    switches and matrix elements. The Raptor 3 floor remains a calibration at 28%.
    The 10°/s slew and 148 t entry mass are estimates.
 
+**Stretch still open.** The [dated wind study](docs/audits/flight15_fixed_arm_control.md#dispersion-and-controls)
+caught 2/100 at 60 Hz and neither met cutoff. Target ≥95 catches, all within bands.
+Prioritize wind-aware entry guidance and earlier crossrange correction.
+
 ## Objetivo anterior (2026-10-21)
 
 **Meta:** que toda misión de campaña se vuele de la plataforma al final por física, sin

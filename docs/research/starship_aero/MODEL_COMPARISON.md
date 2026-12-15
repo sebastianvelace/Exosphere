@@ -1352,6 +1352,12 @@ noted. The measurement history is in
         timing gate checks commanded engine steps against the overlay. The low-thrust
         start and small speed rise of the webcast remain separate fidelity gaps.
 
+        The 148 t V3 entry is now active. The headless menu run held both pins at
+        +23.4 s after cutoff at +20.7 s, with HUD sequence 3→2→1→0. The broader
+        [wind and hardware study](../../audits/flight15_fixed_arm_control.md#dispersion-and-controls)
+        caught 2/100, both late. With nominal hardware the dated wind alone moved
+        central 60 Hz ignition range from 350 m to 632 m. Wide dispersion remains open.
+
         Four more leads were ruled out on 2026-12-15:
         - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from
           the tower: below the 2 km aim altitude the ZEM law is a fixed 6 s PD that the belly
