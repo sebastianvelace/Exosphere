@@ -1123,6 +1123,16 @@ noted. The measurement history is in
         Next step: make the 148 t glide arrive along the arm axis (seed and final-alignment
         geometry), before any profile adoption.
 
+        *Along-arms glide at 148 t (not adopted).* `glideApproachAlongArms` puts the ignition
+        point on the arm axis, but the glide still reaches the lead circle 45-72° off it:
+        - 278-587 m out with the nose cone widened to 60-90°;
+        - also with the final alignment raised to 8 km.
+
+        The burn fires on the circle, and the flip, thrown across the hull, tumbles or loses
+        the vehicle. The light terminal glide does not have the cross-range to move onto the
+        arm line from these seeds. The 148 t glide has to be planned toward the arm axis from
+        higher up, a glide-guidance change that has not been made.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
