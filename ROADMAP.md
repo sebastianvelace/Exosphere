@@ -231,7 +231,8 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    before final alignment. The F6 regression flies all five from 70 km, with the fixed
    rails and header propellant, and checks upright 4.5–6.5 s, peak ≤ 15 m/s², 3→2 at
    9–14 s, 2→1 and cutoff ≤ 25 s. See the [baseline audit](docs/audits/flight15_fixed_arm_control.md).
-4. **The same at 60 and 120 Hz.**
+4. ✅ **The same at 60 and 120 Hz.** One profile passes all 15 cases. The tighter
+   cutoff remains open (20.88–22.68 s). The 2→1 stretch passes 14 of 15.
 5. **Adopt the 148 t candidate in the game data.** Vehicle file, entry seed, catch entry mass
    and profile keys. Migrate the legacy 215 t tests to the new profile or retire them with a
    reason.

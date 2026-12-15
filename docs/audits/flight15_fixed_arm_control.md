@@ -37,4 +37,31 @@ Zero of 15 meet every band. The two 50 Hz catches rise in speed by 14.8 and 14.3
 - A second experiment held the original 2000 m aim down to 12 km altitude, then requested lift acceleration −0.06 × residual / (speed/g), subtracting horizontal velocity / (speed/g) to obtain net acceleration. Align with the arms within 40 m residual or below 18 s estimated time to aim. With flip damping 6, 1200:0 caught at 24.36 s, upright 4.66 s, peak 14.23, 3→2 at 11.68 s. Only that aim met the bands. The +700 case caught at 26.30 s. The other three missed.
 - The trim limiter accepts a feasible 102° request but searches only 45–95° on failure. Extending the 1° search up to the requested angle admitted tail-low solutions above 95° on a static 4 km, 110 m/s vertical descent check. With the original 2000 m glide aim, 1800:0 and −350 horizontal speeds at light fell from 19.1 and 20.2 to 6.9 and 7.4 m/s, but ignition ranges shrank from 236 and 240 to 104 and 49 m. Do not change the shared limiter without revalidating the glide gates.
 
-No experimental guidance was adopted. Next isolate the powered phase using the clean-arrival trace. Predict distance to first horizontal stop including the flip and gimbal lag, then compare it to actual range at light. The inferred first stop near 350 m explains why nominal 300 m delivery can still miss. Moving the lead to 350 m throughout entry also changes heading history and missed all five in the damping-6 trial. Keep the early glide target independent from the powered stopping prediction.
+At the end of the baseline study no experimental guidance had been adopted. Next isolate the powered phase using the clean-arrival trace. Predict distance to first horizontal stop including the flip and gimbal lag, then compare it to actual range at light. The inferred first stop near 350 m explains why nominal 300 m delivery can still miss. Moving the lead to 350 m throughout entry also changes heading history and missed all five in the damping-6 trial. Keep the early glide target independent from the powered stopping prediction.
+
+
+## Common V3 profile from 70 km
+
+The terminal controller estimates horizontal drift to rest as velocity × speed/g. It removes crossrange before aligning with the fixed arms and adds 50 m to the 300 m lead only for the powered handoff. Moving both targets together changes the earlier heading history. The 340 m/s takeover worked at 50 Hz but lost two cases at 120 Hz. The final calibration transfers attitude control at 310 m/s, caps braking tilt at 28.5° and allows the one-engine transition at up to 3 m/s lateral speed. That last threshold decides when to stop fighting the two-engine floor. It does not change the pin capture envelope.
+
+Run `bash tools/ci_quick.sh 'FullyQualifiedName~FixedArmEntryCatchesInsideFlight15Bands'`. Same columns and aim labels as the baseline, plus clearance and speed at ignition. The matrix uses the chapter environment without a dated sounding. These are calibration cases.
+
+| Hz | N:U (m) | Caught | Range (m) | Clearance (m) | Speed (m/s) | Upright (s) | Peak (m/s²) | 3→2 (s) | 2→1 (s) | Off (s) |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 1500:0 | True | 347.06 | 1001.38 | 105.05 | 4.70 | 13.88 | 12.16 | 17.62 | 20.96 |
+| 50 | 1200:0 | True | 346.94 | 993.53 | 104.51 | 4.72 | 14.11 | 12.20 | 17.74 | 21.02 |
+| 50 | 1800:0 | True | 344.81 | 1005.89 | 105.29 | 4.72 | 13.93 | 12.02 | 17.94 | 21.56 |
+| 50 | 1500:-350 | True | 341.74 | 1004.63 | 105.29 | 4.70 | 13.98 | 12.00 | 18.28 | 22.10 |
+| 50 | 1500:700 | True | 351.46 | 993.38 | 104.42 | 4.70 | 13.98 | 12.24 | 17.60 | 20.88 |
+| 60 | 1500:0 | True | 349.68 | 996.93 | 104.70 | 4.70 | 13.82 | 12.18 | 18.64 | 22.68 |
+| 60 | 1200:0 | True | 349.66 | 996.64 | 104.64 | 4.70 | 13.83 | 12.12 | 18.22 | 22.06 |
+| 60 | 1800:0 | True | 349.14 | 997.38 | 104.77 | 4.70 | 13.86 | 12.16 | 18.44 | 22.34 |
+| 60 | 1500:-350 | True | 346.65 | 1002.14 | 105.11 | 4.68 | 13.74 | 11.94 | 17.90 | 21.42 |
+| 60 | 1500:700 | True | 363.98 | 990.55 | 104.18 | 4.64 | 12.87 | 12.90 | 17.32 | 22.36 |
+| 120 | 1500:0 | True | 348.79 | 997.63 | 104.77 | 4.70 | 13.76 | 12.06 | 17.88 | 21.28 |
+| 120 | 1200:0 | True | 351.85 | 995.33 | 104.58 | 4.64 | 12.85 | 12.62 | 17.56 | 22.44 |
+| 120 | 1800:0 | True | 348.74 | 1001.05 | 104.97 | 4.70 | 13.73 | 11.96 | 17.82 | 21.28 |
+| 120 | 1500:-350 | True | 321.11 | 1008.56 | 105.59 | 4.68 | 13.31 | 11.48 | 17.74 | 22.12 |
+| 120 | 1500:700 | True | 359.81 | 994.28 | 104.50 | 4.58 | 12.75 | 12.84 | 17.38 | 21.00 |
+
+All 15 satisfy the required gates. The tighter 2→1 window passes 14/15 and the 17.6–19.6 s cutoff window passes 0/15. A 29.25° tilt cap still caught all 15 but one cutoff took 25.20 s. This sensitivity limits extrapolation. The initial speed rise also remains larger than on the webcast.

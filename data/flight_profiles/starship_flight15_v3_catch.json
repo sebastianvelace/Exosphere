@@ -28,7 +28,7 @@
   "railDescentSlackM": 0.5,
   "holdClearanceGainPerSecond": 1.2,
   "flipMaximumTiltDegrees": 10.0,
-  "maximumTiltDegrees": 30.0,
+  "maximumTiltDegrees": 28.5,
   "lateralPlantByEngines": [
     [
       1.26,
@@ -64,7 +64,7 @@
   "brakingFlapCommandScale": 0.5,
   "rollAlignmentCommandLimit": 0.3,
   "flipAttitudeDampingGain": 6,
-  "singleEngineMaximumLateralSpeedMps": 2.0,
+  "singleEngineMaximumLateralSpeedMps": 3,
   "singleEngineMaximumMissM": 9,
   "singleEngineMaximumClearanceM": 2.0,
   "throttleHeadroom": 0.8,
@@ -88,7 +88,7 @@
   "flipFlapsSymmetric": true,
   "glideMinimumAngleOfAttackDegrees": 76,
   "glideHeadingCommandLimit": 1,
-  "glideTerminalAttitudeSpeedMps": 340,
+  "glideTerminalAttitudeSpeedMps": 310,
   "glideMaximumAngleOfAttackDegrees": 100,
   "glideZeroDriftAngleDegrees": 88.5,
   "driftGuidance": {

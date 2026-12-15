@@ -483,6 +483,8 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     [Trait("FidelityGate", "F6")]
     [Trait("GateKind", "historical")]
     [InlineData(50)]
+    [InlineData(60)]
+    [InlineData(120)]
     public void FixedArmEntryCatchesInsideFlight15Bands(double hz)
     {
         string[] shifts = ["1500:0", "1200:0", "1800:0", "1500:-350", "1500:700"];

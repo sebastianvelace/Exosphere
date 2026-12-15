@@ -1343,7 +1343,12 @@ noted. The measurement history is in
         The two-engine floor drives the ship upward near rest, so release to one engine
         within 9 m when the lateral speed and vertical gates also allow it. This changes
         engine selection only. Contact tolerances and pin loads are unchanged.
-        At 50 Hz the five arrivals caught with the 340 m/s attitude takeover. The
+        The 340 m/s takeover passed at 50 Hz but lost two at 120 Hz. With takeover at
+        310 m/s, 28.5° braking tilt limit and a 3 m/s one-engine lateral gate, all
+        [15 approaches](../../audits/flight15_fixed_arm_control.md#common-v3-profile-from-70-km)
+        catch at 50/60/120 Hz. Upright takes 4.58–4.72 s, peak is 12.75–14.11 m/s²
+        and 3→2 takes 11.48–12.90 s. Cutoff at 20.88–22.68 s still trails the
+        18.6 s reference. One 2→1 takes 18.64 s against the 18.5 s stretch limit. The
         timing gate checks commanded engine steps against the overlay. The low-thrust
         start and small speed rise of the webcast remain separate fidelity gaps.
 
