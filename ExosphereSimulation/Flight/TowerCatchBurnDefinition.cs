@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 /// </summary>
 public sealed class TowerCatchBurnDefinition
 {
+    [JsonPropertyName("driftGuidance")] public TowerCatchDriftGuidance? DriftGuidance { get; set; }
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("status")] public string Status { get; set; } = "";
     [JsonPropertyName("assumptions")] public string Assumptions { get; set; } = "";
@@ -413,6 +414,7 @@ public sealed class TowerCatchBurnDefinition
 
     public void Validate()
     {
+        DriftGuidance?.Validate(this);
         double[] positive = [TerminalGlideAltitudeM, GlideMaximumClosingSpeedMps,
             GlideVelocityGainPerSecond, GlideClosingGainPerSecond, GlidePlanningTurnRateRadPerS, GlideLiftAccelerationMps2, GlideFinalAlignmentSeconds, IgnitionLeadM, IgnitionLeadPerGlideSeconds,
             IgnitionLeadMaximumGlideMps, FlipLeadSeconds, BrakingDecelerationMps2, TerminalProfileClearanceM,

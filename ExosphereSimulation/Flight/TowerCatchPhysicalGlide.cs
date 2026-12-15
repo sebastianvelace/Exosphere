@@ -138,49 +138,59 @@ public sealed class TowerCatchPhysicalGlide
             double sink = System.Math.Max(1.0, -surfaceVelocity.Dot(up));
             double timeToGo = System.Math.Max(catchDefinition.GlideMinimumTimeToGoS,
                 (altitude - catchDefinition.GlideAimAltitudeM) / sink);
-            // Zero-effort miss (and, weighted, zero-effort velocity) over the time to go.
-            double zev = catchDefinition.GlideArrivalVelocityWeight;
-            var wanted = -offset * ((3.0 + 3.0 * zev) / (timeToGo * timeToGo))
-                - horizontal * ((3.0 + zev) / timeToGo);
-            if (catchDefinition.GlideAcrossClosesAtFinalAlignment)
+            if (catchDefinition.DriftGuidance is { } drift)
             {
-                // Below the final alignment altitude the nose holds the axis, so the glide has no
-                // authority across it: close the across-axis miss by then, not by the aim altitude.
-                double acrossTimeToGo = System.Math.Max(catchDefinition.GlideMinimumTimeToGoS,
-                    (altitude - System.Math.Max(catchDefinition.GlideAimAltitudeM,
-                        catchDefinition.GlideFinalAlignmentAltitudeM)) / sink);
-                double acrossWanted = -offset.Dot(across) * ((3.0 + 3.0 * zev) / (acrossTimeToGo * acrossTimeToGo))
-                    - horizontal.Dot(across) * ((3.0 + zev) / acrossTimeToGo);
-                wanted += across * (acrossWanted - wanted.Dot(across));
+                (_noseHeading, angleOffset, LastWantedAcceleration) = drift.Steer(catchDefinition,
+                    offset, horizontal, _approachAxis, across, up, ship.Orientation.Rotate(Vector3d.Up),
+                    altitude, speed / body.GetGravityAt(ship.Position).Magnitude);
+                liftReference = _noseHeading;
             }
-            if (wanted.Magnitude > catchDefinition.GlideMaximumAccelerationMps2)
-                wanted = wanted.Normalized * catchDefinition.GlideMaximumAccelerationMps2;
-            // Nose along the wanted acceleration line, kept within the cone about the axis (and on
-            // the axis itself below the final alignment altitude, for the flip).
-            double cone = altitude > catchDefinition.GlideFinalAlignmentAltitudeM
-                ? catchDefinition.GlideNoseConeDegrees * MathUtils.DEG_TO_RAD : 0.0;
-            double lineAngle = System.Math.Atan(wanted.Dot(across) / System.Math.Max(1e-6, System.Math.Abs(wanted.Dot(_approachAxis))))
-                * System.Math.Sign(wanted.Dot(_approachAxis) == 0.0 ? 1.0 : wanted.Dot(_approachAxis));
-            var noseTarget = Quaterniond.FromAxisAngle(up, System.Math.Clamp(lineAngle, -cone, cone)).Rotate(_approachAxis);
-            _noseHeading = TurnToward(_noseHeading, noseTarget, up,
-                catchDefinition.GlideHeadingRateDegPerS * MathUtils.DEG_TO_RAD * controlIntervalSeconds);
-            liftReference = _noseHeading;
-            // Invert the plant along the nose as it actually points.
-            var actualNose = ship.Orientation.Rotate(Vector3d.Up);
-            actualNose -= up * actualNose.Dot(up);
-            if (actualNose.MagnitudeSquared > 1e-6)
+            else
             {
-                actualNose = actualNose.Normalized;
-                double tailVelocity = -horizontal.Dot(actualNose);
-                double tailAcceleration = -wanted.Dot(actualNose);
-                double gravity = body.GetGravityAt(ship.Position).Magnitude;
-                angleOffset = catchDefinition.GlideZeroDriftAngleDegrees - catchDefinition.GlideTerminalAngleOfAttackDegrees
-                    + (tailAcceleration + tailVelocity * gravity / speed) / catchDefinition.GlideLiftPerDegreeMps2;
-                angleOffset = System.Math.Clamp(angleOffset,
-                    catchDefinition.GlideMinimumAngleOfAttackDegrees - catchDefinition.GlideTerminalAngleOfAttackDegrees,
-                    catchDefinition.GlideMaximumAngleOfAttackDegrees - catchDefinition.GlideTerminalAngleOfAttackDegrees);
+                // Zero-effort miss (and, weighted, zero-effort velocity) over the time to go.
+                double zev = catchDefinition.GlideArrivalVelocityWeight;
+                var wanted = -offset * ((3.0 + 3.0 * zev) / (timeToGo * timeToGo))
+                    - horizontal * ((3.0 + zev) / timeToGo);
+                if (catchDefinition.GlideAcrossClosesAtFinalAlignment)
+                {
+                    // Below the final alignment altitude the nose holds the axis, so the glide has no
+                    // authority across it: close the across-axis miss by then, not by the aim altitude.
+                    double acrossTimeToGo = System.Math.Max(catchDefinition.GlideMinimumTimeToGoS,
+                        (altitude - System.Math.Max(catchDefinition.GlideAimAltitudeM,
+                            catchDefinition.GlideFinalAlignmentAltitudeM)) / sink);
+                    double acrossWanted = -offset.Dot(across) * ((3.0 + 3.0 * zev) / (acrossTimeToGo * acrossTimeToGo))
+                        - horizontal.Dot(across) * ((3.0 + zev) / acrossTimeToGo);
+                    wanted += across * (acrossWanted - wanted.Dot(across));
+                }
+                if (wanted.Magnitude > catchDefinition.GlideMaximumAccelerationMps2)
+                    wanted = wanted.Normalized * catchDefinition.GlideMaximumAccelerationMps2;
+                // Nose along the wanted acceleration line, kept within the cone about the axis (and on
+                // the axis itself below the final alignment altitude, for the flip).
+                double cone = altitude > catchDefinition.GlideFinalAlignmentAltitudeM
+                    ? catchDefinition.GlideNoseConeDegrees * MathUtils.DEG_TO_RAD : 0.0;
+                double lineAngle = System.Math.Atan(wanted.Dot(across) / System.Math.Max(1e-6, System.Math.Abs(wanted.Dot(_approachAxis))))
+                    * System.Math.Sign(wanted.Dot(_approachAxis) == 0.0 ? 1.0 : wanted.Dot(_approachAxis));
+                var noseTarget = Quaterniond.FromAxisAngle(up, System.Math.Clamp(lineAngle, -cone, cone)).Rotate(_approachAxis);
+                _noseHeading = TurnToward(_noseHeading, noseTarget, up,
+                    catchDefinition.GlideHeadingRateDegPerS * MathUtils.DEG_TO_RAD * controlIntervalSeconds);
+                liftReference = _noseHeading;
+                // Invert the plant along the nose as it actually points.
+                var actualNose = ship.Orientation.Rotate(Vector3d.Up);
+                actualNose -= up * actualNose.Dot(up);
+                if (actualNose.MagnitudeSquared > 1e-6)
+                {
+                    actualNose = actualNose.Normalized;
+                    double tailVelocity = -horizontal.Dot(actualNose);
+                    double tailAcceleration = -wanted.Dot(actualNose);
+                    double gravity = body.GetGravityAt(ship.Position).Magnitude;
+                    angleOffset = catchDefinition.GlideZeroDriftAngleDegrees - catchDefinition.GlideTerminalAngleOfAttackDegrees
+                        + (tailAcceleration + tailVelocity * gravity / speed) / catchDefinition.GlideLiftPerDegreeMps2;
+                    angleOffset = System.Math.Clamp(angleOffset,
+                        catchDefinition.GlideMinimumAngleOfAttackDegrees - catchDefinition.GlideTerminalAngleOfAttackDegrees,
+                        catchDefinition.GlideMaximumAngleOfAttackDegrees - catchDefinition.GlideTerminalAngleOfAttackDegrees);
+                }
+                LastWantedAcceleration = wanted;
             }
-            LastWantedAcceleration = wanted;
             LastTimeToGoS = timeToGo;
         }
         bool identifying = speed <= catchDefinition.GlideTerminalHeadingSpeedMps;
@@ -382,7 +392,9 @@ public sealed class TowerCatchPhysicalGlide
             accelerationWorld += turn * (acceleration * MathUtils.DEG_TO_RAD);
         }
         LastAngleOfAttackDegrees = _shapedAngle;
-        var loop = (new Vector3d(d.GlideHeadingFrequencyRadPerS, d.GlideRollFrequencyRadPerS, d.GlideAngleFrequencyRadPerS),
+        double headingFrequency = d.DriftGuidance is { } drift && body.GetAltitude(ship.Position) < drift.FineHeadingAltitudeM
+            ? drift.FineHeadingFrequencyRadPerS : d.GlideHeadingFrequencyRadPerS;
+        var loop = (new Vector3d(headingFrequency, d.GlideRollFrequencyRadPerS, d.GlideAngleFrequencyRadPerS),
             new Vector3d(d.GlideHeadingDampingRatio, d.GlideRollDampingRatio, d.GlideAngleDampingRatio));
         var command = Flight14AerodynamicAttitude.ComputeCommand(ship, body, _reference,
             descent.TrimOnsetDynamicPressurePa, descent.TrimFullDynamicPressurePa, loop, rateWorld, accelerationWorld);

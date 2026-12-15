@@ -51,10 +51,10 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     /// </summary>
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
         Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null,
-        Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null, bool alignArms = false)
+        Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null, bool alignArms = false, TowerCatchBurnDefinition? profile = null)
     {
         bool shipped = capture.StartsWith("game", StringComparison.Ordinal);
-        var definition = TowerCatchBurnTests.Bench.Definition();
+        var definition = profile ?? TowerCatchBurnTests.Bench.Definition();
         edit?.Invoke(definition);
         var bench = shipped ? Flight15CatchBench.FromCandidateEntry(definition, catalogEdit,
                 upstreamShiftM: capture.Split(':').Length > 2
@@ -477,5 +477,26 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
             });
         output.WriteLine($"{flown.Outcome}: upright at {flown.VerticalS:F2} s, throw {flown.MaximumThrowMps:F1} m/s");
         Assert.InRange(flown.VerticalS, 4.0, 7.0);
+    }
+
+    [Theory]
+    [Trait("FidelityGate", "F6")]
+    [Trait("GateKind", "historical")]
+    [InlineData(50)]
+    public void FixedArmEntryCatchesInsideFlight15Bands(double hz)
+    {
+        string[] shifts = ["1500:0", "1200:0", "1800:0", "1500:-350", "1500:700"];
+        var results = shifts.AsParallel().AsOrdered().Select(shift => Fly("game:" + shift, hz,
+            profile: Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory()))).ToArray();
+        for (int i = 0; i < shifts.Length; i++) output.WriteLine($"{shifts[i]} {results[i]}");
+        Assert.All(results, burn =>
+        {
+            Assert.True(burn.Caught, burn.Outcome);
+            Assert.InRange(burn.VerticalS, 4.5, 6.5);
+            Assert.InRange(burn.PeakDecelerationMps2, 0, 15);
+            Assert.InRange(burn.ThreeToTwoS, 9, 14);
+            Assert.InRange(burn.TwoToOneS, burn.ThreeToTwoS, burn.BurnS);
+            Assert.InRange(burn.BurnS, burn.TwoToOneS, 25);
+        });
     }
 }

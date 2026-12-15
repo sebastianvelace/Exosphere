@@ -28,6 +28,10 @@ public static class Flight15Mission
     public static bool SingleBurnCatchEnabled =>
         System.Environment.GetEnvironmentVariable("EXOSPHERE_SINGLE_BURN_CATCH") != "0";
 
+    public static TowerCatchBurnDefinition LoadCatchEstimate(string dataDirectory) =>
+        TowerCatchBurnDefinition.LoadFromJson(Path.Combine(dataDirectory, "flight_profiles",
+            "starship_flight15_v3_catch.json"));
+
     public static Flight14ReturnDefinition LoadReturnEstimate(string dataDirectory) =>
         Flight14ReturnDefinition.LoadFromJson(Path.Combine(dataDirectory, "flight_profiles",
             "starship_flight15_return_estimate.json"));

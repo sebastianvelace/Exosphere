@@ -1332,7 +1332,20 @@ noted. The measurement history is in
         The [fixed-arm audit](../../audits/flight15_fixed_arm_control.md) checks the
         1500 m aim at 50, 60 and 120 Hz. Only two runs caught, both early upright.
         In a separate trial, ignition at 300.7 m range with 0.12 m/s inward still
-        led to a 49 m overshoot and a 30.26 s catch. Both guidance phases remain open.
+        led to a 49 m overshoot and a 30.26 s catch. That result predates drift guidance.
+
+        *V3 fixed-arm drift guidance.* Predict the horizontal displacement left under
+        linear drag as velocity times speed/g. First close the cross-axis residual while
+        the flaps still have a nose projection across the arms. Blend the heading back
+        onto the rails before ignition. The terminal lead adds 50 m for the measured
+        powered overshoot without shifting the entry footprint. The 25 m cross lead
+        compensates for the observed drift through the turn. Both are calibrations.
+        The two-engine floor drives the ship upward near rest, so release to one engine
+        within 9 m when the lateral speed and vertical gates also allow it. This changes
+        engine selection only. Contact tolerances and pin loads are unchanged.
+        At 50 Hz the five arrivals caught with the 340 m/s attitude takeover. The
+        timing gate checks commanded engine steps against the overlay. The low-thrust
+        start and small speed rise of the webcast remain separate fidelity gaps.
 
         Four more leads were ruled out on 2026-12-15:
         - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from
