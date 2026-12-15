@@ -306,4 +306,57 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(twoToOne, 16.0, 18.5);
         Assert.InRange(flown.BurnS - twoToOne, 0.5, 2.5);
     }
+    /// <summary>
+    /// The same 148 t candidate against the fixed Starbase arms (no bench arm rotation): the
+    /// glide hands over to the terminal guidance at 500 m/s on the arm axis and the flip
+    /// steers its nose onto that axis, so the ship reaches ignition 1-4° off the arms with the
+    /// pins in roll. It catches at 50 and 60 Hz; 120 Hz still overshoots along the arms.
+    /// </summary>
+    [Theory]
+    [InlineData(50.0)]
+    [InlineData(60.0)]
+    public void FixedArmCandidateAt148TonnesCatches(double rateHz)
+    {
+        var flown = Fly("chapter:2000:-6370", rateHz, d =>
+            {
+                d.IgnitionLeadM = 300.0;
+                d.BrakingDecelerationMps2 = 10.5;
+                d.TerminalProfileClearanceM = 150.0;
+                d.TerminalDecelerationMps2 = 6.5;
+                d.MaximumTiltDegrees = 30.0;
+                d.TwoEngineLateralStoppingFraction = 0.6;
+                d.EngineStepDownOneAtATime = true;
+                d.FlipAimsRetrograde = true;
+                d.FlipAttitudeDampingGain = 5.0;
+                d.FlipHeadingSteerGain = 3.0;
+                d.FlipHeadingSteerAlongArms = true;
+                d.TwoEngineMaximumLateralSpeedMps = 6.0;
+                d.LateralMinimumHorizonPerZeroTime = 4.5;
+                d.ThrustTrimTimeConstantS = 0.15;
+                d.HoldClearanceGainPerSecond = 1.2;
+                d.AlignedMissM = 6.0;
+                d.GlideApproachAlongArms = true;
+                d.GlideNoseConeDegrees = 60.0;
+                d.GlideTerminalHeadingSpeedMps = 500.0;
+            },
+            ship =>
+            {
+                foreach (var part in ship.Parts.Parts.Where(p => p.Definition.FuelCapacityLF + p.Definition.FuelCapacityOx > 0.0))
+                { part.LiquidFuel = 0.0; part.Oxidizer = 0.0; }
+            },
+            catalogEdit: catalog =>
+            {
+                foreach (var part in catalog.Parts.Values.Where(p => p.Id.Contains("starship", StringComparison.Ordinal)
+                    && p.Id.Contains("engine", StringComparison.Ordinal)))
+                {
+                    part.MinThrottle = 0.28;
+                    if (part.ResolvedEngineModels != null)
+                        foreach (var model in part.ResolvedEngineModels.Values) model.GimbalRangeDeg = 15.0;
+                }
+            });
+        output.WriteLine(flown.ToString());
+        Assert.True(flown.Caught, flown.Outcome);
+        Assert.InRange(flown.ThreeToTwoS, 10.5, 14.0);
+        Assert.InRange(flown.PeakDecelerationMps2, 10.6, 14.5);
+    }
 }

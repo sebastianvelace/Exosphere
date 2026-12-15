@@ -522,6 +522,15 @@ public sealed class TowerCatchBurn
                 {
                     var nose = heading.Normalized;
                     var toCradle = -horizontalOffset.Normalized;
+                    // Against fixed arms the line that matters is the arm axis: the rails take up an
+                    // offset along it, so steering the nose at the cradle point turns the pins off
+                    // the arms.
+                    if (_definition.FlipHeadingSteerAlongArms && _ship.CatchTargetRails.IsDefined)
+                    {
+                        var arms = _ship.CatchTargetRails.ArmAxisWorld - up * _ship.CatchTargetRails.ArmAxisWorld.Dot(up);
+                        if (arms.MagnitudeSquared > 1e-12)
+                            toCradle = arms.Normalized * (arms.Dot(toCradle) < 0.0 ? -1.0 : 1.0);
+                    }
                     var across = toCradle - nose * toCradle.Dot(nose);
                     aim = (aim + across * _definition.FlipHeadingSteerGain).Normalized;
                 }

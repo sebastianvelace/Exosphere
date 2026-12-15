@@ -1176,6 +1176,27 @@ noted. The measurement history is in
         vertical and throws it sideways, as the gate's comment warns. The roll error has to be
         kept out of the flip itself, not corrected after it.
 
+        *Flip heading steer onto the arm axis.* At 60 Hz the line to the cradle at ignition
+        was 4° off the arms. The flip heading steer, aimed at the cradle point, swung the axis
+        at 1-1.8°/s about its own axis, and the pin roll error grew to 10°. With
+        `flipHeadingSteerAlongArms` it aims at the arm axis instead, and the roll error stays
+        at 0-1° through the flip.
+
+        Fixed-arm results (148 t, ±15°, 28 % floor; steer gain 3, horizon 4.5 T_z):
+
+        | Rate | Result | Burn | 3→2 | 2→1 |
+        |------|--------|------|-----|-----|
+        | 50 Hz | catch | 25.7 s | 13.2 s | 17.1 s |
+        | 60 Hz | catch | 24.2 s | 11.8 s | 16.6 s |
+        | 120 Hz | miss | — | — | — |
+
+        At 120 Hz the flip throws the offset 60-80° across the arms. The tilt collapses through
+        zero near 10 s while the ship is still 15-22 m out, and it overshoots 70 m along the
+        arms. Gain 2 catches 60 and 120 Hz but loses 50 Hz. With `railDescentSlackM` 0 the
+        catching runs land in 16.8-17.8 s, but on two engines with no single-engine phase.
+        Leaving the along-arm offset to the rails (`railVelocityOnlySlackM` 1-3) changed
+        nothing. Gate: `FixedArmCandidateAt148TonnesCatches` (50 and 60 Hz).
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open

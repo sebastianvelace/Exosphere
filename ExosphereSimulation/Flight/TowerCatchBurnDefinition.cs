@@ -208,6 +208,8 @@ public sealed class TowerCatchBurnDefinition
     /// <see cref="FlipHeadingSteerMinimumTiltDegrees"/>. Zero leaves the flip aim alone.
     /// </summary>
     [JsonPropertyName("flipHeadingSteerGain")] public double FlipHeadingSteerGain { get; set; }
+    /// <summary>When true the flip heading steer turns the nose onto the arm axis instead of the cradle point.</summary>
+    [JsonPropertyName("flipHeadingSteerAlongArms")] public bool FlipHeadingSteerAlongArms { get; set; }
     [JsonPropertyName("flipHeadingSteerMinimumTiltDegrees")] public double FlipHeadingSteerMinimumTiltDegrees { get; set; } = 20.0;
 
     public LateralPlantModel LateralPlant(int litEngines)
