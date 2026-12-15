@@ -19,7 +19,31 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double HoldEndS, double PitchUpStartS, double VerticalS, double VerticalClearanceM,
         double SpeedRiseMps, double PeakDecelerationMps2, double ThreeToTwoS, double BurnS,
         double MaximumTiltAfterVerticalDeg, string Steps, double IgnitionMissM = double.NaN, double IgnitionGlideMps = double.NaN, double MainstageS = double.NaN,
-        double MaximumThrowMps = double.NaN, double HoldSpeedRiseMps = double.NaN, double HoldTiltChangeDeg = double.NaN);
+        double MaximumThrowMps = double.NaN, double HoldSpeedRiseMps = double.NaN, double HoldTiltChangeDeg = double.NaN,
+        double TwoToOneS = double.NaN);
+
+    // Only count adjacent transitions. A missing event is not an event at ignition.
+    private static double TransitionTime(IReadOnlyList<TowerCatchEngineStep> steps, int from, int to)
+    {
+        double time = double.NaN;
+        for (int i = 1; i < steps.Count; i++)
+            if (steps[i - 1].EngineCount == from && steps[i].EngineCount == to)
+            {
+                if (!double.IsNaN(time)) return double.NaN;
+                time = steps[i].TimeS;
+            }
+        return time;
+    }
+
+    [Fact]
+    public void EngineTimingPreservesPrecisionAndDistinguishesSkippedSteps()
+    {
+        TowerCatchEngineStep[] steps = [new(0, 3), new(10.02, 2), new(18.52, 1)];
+        Assert.Equal(10.02, TransitionTime(steps, 3, 2));
+        Assert.Equal(18.52, TransitionTime(steps, 2, 1));
+        Assert.True(double.IsNaN(TransitionTime(steps, 1, 0)));
+        Assert.True(double.IsNaN(TransitionTime([new(0, 3), new(12, 1)], 2, 1)));
+    }
 
     /// <summary>
     /// Flies a fixture capture, or with <c>chapter[:northShiftM[:upstreamShiftM]]</c> the game's 70 km chapter entry
@@ -103,14 +127,13 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         if (burn == null)
             return new FlownBurn(false, "no-ignition", double.NaN, double.NaN, double.NaN, double.NaN,
                 double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, "");
-        double threeToTwo = burn.EngineSteps.FirstOrDefault(s => s.EngineCount == 2).TimeS;
-        double end = double.IsNaN(burn.CutoffTimeS) ? burn.ElapsedS(bench.Universe) : burn.CutoffTimeS;
         return new FlownBurn(burn.Phase == TowerCatchBurnPhase.Caught,
             $"{burn.Phase} {burn.BlockReason} miss={burn.MaximumHorizontalMissM:F1}m",
             burn.IgnitionClearanceM, ignitionSpeed, burn.StartHoldEndS, pitchUp, vertical, verticalClearance,
-            speedRise, peak, threeToTwo, end, tiltAfter,
+            speedRise, peak, TransitionTime(burn.EngineSteps, 3, 2), burn.CutoffTimeS, tiltAfter,
             string.Join(" ", burn.EngineSteps.Select(s => $"{s.EngineCount}@{s.TimeS:F1}")),
-            bench.IgnitionMissM, bench.IgnitionGlideTowardTowerMps, burn.MainstageS, maximumThrow, holdRise, holdTilt);
+            bench.IgnitionMissM, bench.IgnitionGlideTowardTowerMps, burn.MainstageS, maximumThrow, holdRise, holdTilt,
+            TransitionTime(burn.EngineSteps, 2, 1));
     }
 
     /// <summary>
@@ -211,9 +234,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(flown.IgnitionClearanceM, 900.0, 1100.0);
         Assert.InRange(flown.VerticalS, 4.5, 6.5);
         Assert.InRange(flown.ThreeToTwoS, 10.0, 13.0);
-        double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
-            System.Globalization.CultureInfo.InvariantCulture);
-        Assert.InRange(twoToOne, 16.5, 19.5);
+        Assert.InRange(flown.TwoToOneS, 16.5, 19.5);
     }
     [Theory]
     [InlineData(50.0)]
@@ -307,10 +328,8 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(flown.BurnS, 17.5, 20.5);
         Assert.InRange(flown.ThreeToTwoS, 10.0, 12.5);
         Assert.InRange(flown.PeakDecelerationMps2, 10.6, 14.5);
-        double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
-            System.Globalization.CultureInfo.InvariantCulture);
-        Assert.InRange(twoToOne, 16.0, 18.5);
-        Assert.InRange(flown.BurnS - twoToOne, 0.5, 2.5);
+        Assert.InRange(flown.TwoToOneS, 16.0, 18.5);
+        Assert.InRange(flown.BurnS - flown.TwoToOneS, 0.5, 2.5);
     }
     /// <summary>
     /// The same 148 t candidate against the fixed Starbase arms (no bench arm rotation): the
@@ -368,9 +387,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         Assert.InRange(flown.BurnS, 17.5, 20.5);
         Assert.InRange(flown.ThreeToTwoS, 10.5, 13.5);
         Assert.InRange(flown.PeakDecelerationMps2, 10.6, 14.5);
-        double twoToOne = double.Parse(flown.Steps.Split(' ').Single(s => s.StartsWith("1@", StringComparison.Ordinal))[2..],
-            System.Globalization.CultureInfo.InvariantCulture);
-        Assert.InRange(twoToOne, 16.0, 18.5);
+        Assert.InRange(flown.TwoToOneS, 16.0, 18.5);
     }
 
     /// <summary>

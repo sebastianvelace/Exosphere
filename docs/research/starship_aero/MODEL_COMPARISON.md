@@ -1329,6 +1329,11 @@ noted. The measurement history is in
         out of propellant at every aim. Holding two engines while the miss exceeds 5 m
         (`twoEngineHoldAllowsHover`) moves the 2→1 step later but does not fix the overshoot.
 
+        The [fixed-arm audit](../../audits/flight15_fixed_arm_control.md) checks the
+        1500 m aim at 50, 60 and 120 Hz. Only two runs caught, both early upright.
+        In a separate trial, ignition at 300.7 m range with 0.12 m/s inward still
+        led to a 49 m overshoot and a 30.26 s catch. Both guidance phases remain open.
+
         Four more leads were ruled out on 2026-12-15:
         - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from
           the tower: below the 2 km aim altitude the ZEM law is a fixed 6 s PD that the belly

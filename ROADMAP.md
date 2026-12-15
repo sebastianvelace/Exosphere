@@ -229,15 +229,11 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
 2. ✅ **Flip upright across that dispersion** (02a405ca, `flipFlapsSymmetric`): 4.3–6.3 s.
 3. **Braking that catches from every aim of the dispersion at 50 Hz.** Criterion: the five
    aims catch inside the flown bands: upright 4.5–6.5 s, peak ≤ 15 m/s², 3→2 at 9–14 s,
-   all off ≤ 25 s. Lead (2026-12-15): aiming the glide at 1.5 km instead of 2 km catches
-   the seed and +700 m in 18–21 s. The failing aims light with 15–20 m/s of glide velocity
-   pointing away from the tower. Handoff (2026-12-15, `docs/audits/flight15_catch_handoff_2026-12-15.md`):
-   the legacy braking with `glideAimAltitudeM` 1500 catches 1500:0 and 1500:700 at near-flown
-   numbers (+700: 3→2 12.5 s, 2→1 17.2 s, off 18.2 s, peak 14.2). 1200:0, 1800:0 and −350 fail
-   on glide delivery (ignition 1028 m out or past the cradle nose-away), not on braking.
-   Next: an aim-invariant terminal glide. The staged-braking experiments and the bench
-   harness are in `docs/audits/flight15_catch_wip_2026-12-15.patch`; the ruled-out list is
-   in the handoff.
+   all off ≤ 25 s.
+   [Fixed-arm audit](docs/audits/flight15_fixed_arm_control.md) reproduced two catches with
+   the 1500 m aim, both early upright (4.24 and 4.40 s). No case met all bands across the
+   15 baseline runs. A clean arrival still overshot by 49 m. Test powered stopping distance
+   independently of the early glide target. See also the [prior handoff](docs/audits/flight15_catch_handoff_2026-12-15.md).
 4. **The same at 60 and 120 Hz.**
 5. **Adopt the 148 t candidate in the game data.** Vehicle file, entry seed, catch entry mass
    and profile keys. Migrate the legacy 215 t tests to the new profile or retire them with a
