@@ -8,7 +8,8 @@ public static class Flight15Mission
     public const string AscentProfileId = "starship-flight15-ascent";
     public const string CatchProfileId = "starship-flight15-catch";
     public const string LaunchSiteId = "starbase_pad2";
-    public const string VehicleFile = "starship_flight12_v3_2026.json";
+    public static string VehicleFile => SingleBurnCatchEnabled
+        ? "starship_flight15_v3_2026.json" : "starship_flight12_v3_2026.json";
     public const int PayloadCount = 26;
 
     /// <param name="CatchEntryMassKg">Ship mass at the 70 km entry state. The main tank is filled to

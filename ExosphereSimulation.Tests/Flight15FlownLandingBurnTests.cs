@@ -46,8 +46,8 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Flies a fixture capture, or with <c>chapter[:northShiftM[:upstreamShiftM]]</c> the game's 70 km chapter entry
-    /// (<see cref="Flight15CatchBench.FromGameEntry"/>), optionally shifted north for sweeps.
+    /// Flies a fixture capture, or with <c>chapter[:northShiftM[:upstreamShiftM]]</c> the archived 70 km comparison entry
+    /// (<see cref="Flight15CatchBench.FromLegacyEntry"/>), optionally shifted north for sweeps.
     /// </summary>
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
         Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null,
@@ -60,9 +60,9 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
                 upstreamShiftM: capture.Split(':').Length > 2
                     ? double.Parse(capture.Split(':')[2], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
                 northShiftM: capture.Contains(':')
-                    ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 0.0)
+                    ? double.Parse(capture.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture) : 1_500.0)
             : capture.StartsWith("chapter", StringComparison.Ordinal)
-            ? Flight15CatchBench.FromGameEntry(definition,
+            ? Flight15CatchBench.FromLegacyEntry(definition,
                 upstreamShiftM: capture.Split(':').Length > 2
                     ? double.Parse(capture.Split(':')[2], System.Globalization.CultureInfo.InvariantCulture) : 0.0,
                 northShiftM: capture.Contains(':')

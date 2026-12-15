@@ -65,3 +65,12 @@ Run `bash tools/ci_quick.sh 'FullyQualifiedName~FixedArmEntryCatchesInsideFlight
 | 120 | 1500:700 | True | 359.81 | 994.28 | 104.50 | 4.58 | 12.75 | 12.84 | 17.38 | 21.00 |
 
 All 15 satisfy the required gates. The tighter 2→1 window passes 14/15 and the 17.6–19.6 s cutoff window passes 0/15. A 29.25° tilt cap still caught all 15 but one cutoff took 25.20 s. This sensitivity limits extrapolation. The initial speed rise also remains larger than on the webcast.
+
+## Chapter migration
+
+The menu loads `starship_flight15_v3_2026.json` for the single burn and selects the V3 catch profile only for Flight 15. The central case uses the chapter's 136770 m upstream and 6600 m north seed, with 148000 kg on full headers. The other four cases shift that seed. The 70 km capture is checked against chapter mass. The opt-out keeps the old vehicle and long descent.
+
+- Migrated `TowerCatchEngineSequenceTests` to the V3 entry so its last-engine clearance check covers the active mission.
+- Retired `SingleBurnCatchesFromTheGameChapterIgnitionState`. Its imposed 215 t ignition geometry and velocity no longer represent the chapter. The matrix flies through ignition.
+- Retired `TheGlideReachesTheIgnitionPointFromPerturbedEntries`, including its skipped case. Its 150 m lead tested an obsolete target. The matrix tests five full arrivals through pin capture.
+- Kept isolated legacy ignition, flip, crossrange and settling fixtures for controller regressions. The historical comparisons and flap response tests use a frozen legacy entry so changing the active seed cannot change their initial conditions. They provide no V3 acceptance evidence.

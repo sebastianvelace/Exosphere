@@ -7,16 +7,17 @@ using Xunit;
 /// The single-burn catch keeps two Raptors between the arms: one off-axis Raptor cannot
 /// translate the ship and spins it in roll, so the last engine flies alone only for the final
 /// metres onto the pins (Flight 15: about one second), not while the ship still descends above
-/// them. Replayed from the game chapter's ignition state.
+/// them. Flown from the V3 chapter entry.
 /// </summary>
 public sealed class TowerCatchEngineSequenceTests
 {
     [Fact]
     public void TheLastRaptorFliesAloneOnlyNearThePinsOrOnceTheDescentHasStopped()
     {
-        var definition = TowerCatchBurnTests.Bench.Definition();
+        var definition = Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory());
         Assert.True(definition.SingleEngineMaximumClearanceM > 0.0);
-        var bench = Flight15CatchBench.Restore("ignition_60hz", definition);
+        var bench = Flight15CatchBench.FromCandidateEntry(definition, northShiftM: 1_500);
+        bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
         double clearanceAtStep = double.NaN, verticalSpeedAtStep = double.NaN;
         int engines = 3;
         bench.OnControlStep = b =>
@@ -31,8 +32,8 @@ public sealed class TowerCatchEngineSequenceTests
             }
             engines = now;
         };
-        bench.IgniteNow();
-        bench.Run(120.0);
+        bench.Run(400.0);
+        Assert.Equal(TowerCatchBurnPhase.Caught, bench.Burn?.Phase);
         Assert.False(double.IsNaN(clearanceAtStep), "never stepped from two engines to one");
         Assert.True(clearanceAtStep <= definition.SingleEngineMaximumClearanceM + 0.5
                 || verticalSpeedAtStep >= -0.5 - 0.2,

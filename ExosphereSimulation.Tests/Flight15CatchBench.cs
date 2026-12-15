@@ -143,31 +143,23 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         return bench;
     }
 
-    /// <summary>
-    /// The game's chapter entry: the seed <c>SimulationBridge</c> reads from
-    /// <c>starship_flight15_entry_estimate.json</c>, shifted by the given offsets for sweeps.
-    /// </summary>
-    public static Flight15CatchBench FromGameEntry(TowerCatchBurnDefinition? definition = null,
-        double upstreamShiftM = 0.0, double northShiftM = 0.0, Action<PartCatalog>? catalogEdit = null)
-    {
-        var approach = Flight15Mission.LoadEntryApproach(DataDirectory());
-        return FromChapterEntry(approach.UpstreamDistanceM + upstreamShiftM, approach.NorthOffsetM + northShiftM,
-            definition, catalogEdit);
-    }
+    /// <summary>Frozen pre-V3 comparison state for the original control and actuator experiments.</summary>
+    public static Flight15CatchBench FromLegacyEntry(TowerCatchBurnDefinition? definition = null,
+        double upstreamShiftM = 0.0, double northShiftM = 0.0, Action<PartCatalog>? catalogEdit = null) =>
+        FromChapterEntry(143_140.0 + upstreamShiftM, 3_100.0 + northShiftM, definition, catalogEdit);
 
-    /// <summary>
-    /// The 148 t candidate entry on the Flight 15 vehicle, built on the state the game saved at
-    /// 70 km with that vehicle and mass (flaps and engines as the chapter starts them), re-placed
-    /// at the candidate seed. The game's chapter does not fly it yet: from this state the
-    /// terminal glide does not reach the ignition point (MODEL_COMPARISON.md item 7).
-    /// </summary>
+    /// <summary>The V3 chapter entry. The sweep labels use north shift relative to the original
+    /// reference, so the central 1500 m case uses the unmodified game seed.</summary>
     public static Flight15CatchBench FromCandidateEntry(TowerCatchBurnDefinition? definition = null,
-        Action<PartCatalog>? catalogEdit = null, double upstreamShiftM = 0.0, double northShiftM = 0.0) =>
-        FromChapterEntry(CandidateUpstreamM + upstreamShiftM, CandidateNorthM + northShiftM,
-            definition, catalogEdit, CandidateEntryCapture);
-
-    /// <summary>Candidate 148 t seed: 6.37 km downrange and 2.0 km north of the legacy one.</summary>
-    public const double CandidateUpstreamM = 136_770.0, CandidateNorthM = 5_100.0;
+        Action<PartCatalog>? catalogEdit = null, double upstreamShiftM = 0.0, double northShiftM = 1_500.0)
+    {
+        var entry = Flight15Mission.LoadEntryApproach(DataDirectory());
+        var bench = FromChapterEntry(entry.UpstreamDistanceM + upstreamShiftM,
+            entry.NorthOffsetM + (northShiftM - 1_500.0), definition, catalogEdit, CandidateEntryCapture);
+        if (catalogEdit == null && System.Math.Abs(bench.Ship.TotalMass - entry.CatchEntryMassKg) > 0.01)
+            throw new InvalidDataException("V3 capture mass differs from the chapter entry.");
+        return bench;
+    }
 
     /// <summary>The game's 70 km entry with the Flight 15 vehicle at 148 t, saved with <c>EXOSPHERE_CATCH_GLIDE_SAVE</c>.</summary>
     public const string CandidateEntryCapture = "entry_70km_148t";

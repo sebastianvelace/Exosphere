@@ -36,36 +36,13 @@ Base tecnica cerrada en `main`:
   through 2.5 km from the original deployment state. The full-world trial reaches
   the Starbase area with stable attitude. The chapter now flies the single-burn catch
   by default (`EXOSPHERE_SINGLE_BURN_CATCH=0` restores the legacy powered descent). It catches
-  at 50/60/120 Hz without exceeding pin limits, with three, two, then one Raptor and no relight,
-  and since 2026-12-06 it flies the physical terminal glide on the flaps (no written
-  attitude), armed below 4 km, from a recalibrated seed: the ship lights 380 m short and
-  catches in 38–56 s against Flight 15's 18 s. The flip throw (about 50 m/s against almost
-  none flown) and the single-engine roll wait remain. The flown landing burns (webcast
-  overlays, Flights 11–15) light in the belly flop and hold low thrust for 3–4 s before a
-  2–3 s rotation; the model has that start hold (shipped off) but not the authority to rotate
-  in 2 s without throwing the ship (MODEL_COMPARISON item 7b). Three published models put the landing pitch inertia at 1.25–3.2 × 10⁷ kg·m² and the centre of mass at 0.58–0.60 L from the nose, against the model's 4.2 × 10⁷ and 0.52 L. Those paper values are assumptions: a uniform cylinder at the model's mass and length matches its inertia, and a 0.58 L centre of mass breaks the hypersonic trim (α 114–125°), so neither was adopted. The ship also carries the booster's hot-stage ring after separation; moving it is held back until the ship mass budget is re-estimated, because the lighter ship over-brakes further above the flown 10.6–13.9 m/s² peak. The Flight 14 subsonic descent now allocates its flaps in angular acceleration, which removed a roll limit cycle. The 3.2 km game/bench entry offset was a lift reversal of arbitrary sense: the chapter enters lift down, the guidance asks for lift up, and the slow 180° roll went through either side by rounding. The physical glide now reverses through the cradle's side, the game and bench agree from the game's seed (ignition 378–385 m out), and the game catches at 50/60/120 Hz in 34–36 s (was 40–61 s) against the flown 18.6 s. The approach is already within a few degrees of the arm axis; what remains is a high, gentle braking (7 m/s² lights at 1.55 km; 10–10.5 m/s² matches the flown light height, peak and 3→2 timing) and a roll kick of about 28° as the pins reach the arms 2–4 m off on one Raptor, which costs 15–25 s of hover. Cross-track above 10 km has no handle (the belly flop makes almost no lift at 76–85°). Known gap: one perturbed-seed glide case (200 m upstream, 60 Hz) misses its ignition point by 119 m and is skipped with that reason (MODEL_COMPARISON item 7). The 148 t Flight 15 V3 candidate (28 % floor, ±15° gimbal) now glides from the game's own 70 km entry onto the arm line, about 300 m short and within 2–71 m across, because the glide closes the across-arm miss by its final alignment altitude. The flip's roll limit cycle came from an asymmetric flap allocation under saturated pitch. With the flaps moving in symmetric pairs (`flipFlapsSymmetric`), the flip turns upright in 4.3–6.3 s from every aim of that dispersion. The braking after it still overshoots the cradle from most aims: a fixed-horizon lateral plan leans toward the tower, and the tilt reversal lags about 2.5 s. The open item is a braking plan, or a predictive ignition point, that tolerates ±50 m and ±10° of ignition dispersion (MODEL_COMPARISON item 7). The powered handoff into the catch
-  corridor, in-game continuous mission, and booster diversion remain open.
-  The V3 forward flaps now follow measured photogrammetry (on the ogive, hinge leaning
-  18.8°), and the descent trim limiter tests the angle-of-attack moment; the model
-  is checked against researcher and flight data in
-  [docs/research/starship_aero/MODEL_COMPARISON.md](docs/research/starship_aero/MODEL_COMPARISON.md),
-  which lists the open corrections (catch pins, ignition altitude, gimbal range, booster drag).
-  The physical terminal glide (bench only, not yet in the game chapter) now has an attitude
-  loop designed on the identified flap plant and a drift guidance that reaches the ignition
-  point within 29 m at 50 Hz and 22 m at 60 Hz from ±600 m dispersions at 12.5 km.
-  The ship controls now declare the 6° gimbal they were calibrated on and rescale to the
-  engines' range; with the reported ±15° the Flight 14 chain and landing pass, the catch does
-  not yet (the flip carries its rotation into the braking), so the data stay at 6°.
-  No Raptor gimbal rate is published (heavy-engine analogs 5–8°/s), so the 10°/s estimate
-  stays. On the catch bench the braking reaches the cradle on time; the slow last metres
-  come from rolling the fittings onto the arms on two off-axis engines. Approaching along
-  the arms removes that roll (median 65 → 34 s on arm-aligned states); the glide does not
-  yet deliver that approach (next: identify its heading-turn dynamics).
-  The physical glide now survives entry perturbations (30 of 30 within 35 m, after shaping
-  the roll at the terminal take-over and bounding the heading demand), and the catch pins
-  sit at their photogrammetric station (−3.15 m). The legacy powered descent (now opt-in)
-  overloads the pins at 120 Hz (a three-engine shutdown/relight cycle; pre-existing).
-  See the [Flight 15 verification](docs/audits/flight15_capture_and_gpu_2026-11-19.md).
+  at 50/60/120 Hz from the five calibrated arrivals. The 148 t V3 chapter uses a
+  70 km entry with full headers and empty main tanks, physical flaps and fixed rails.
+  The entry chapter is initialized independently. Continuous return from deployment,
+  booster diversion and recovery under wide entry and wind dispersions remain open.
+  See the [control audit](docs/audits/flight15_fixed_arm_control.md) and
+  [flight comparison](docs/research/starship_aero/MODEL_COMPARISON.md). The opt-in
+  legacy powered descent previously overloaded the pins at 120 Hz.
   Flight 14 remains available from the Flight 15 briefing and exposes an automatic
   engineering exploration: loaded ascent, insertion, 26 payload releases and estimated
   ship water entry.
@@ -233,9 +210,8 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    9–14 s, 2→1 and cutoff ≤ 25 s. See the [baseline audit](docs/audits/flight15_fixed_arm_control.md).
 4. ✅ **The same at 60 and 120 Hz.** One profile passes all 15 cases. The tighter
    cutoff remains open (20.88–22.68 s). The 2→1 stretch passes 14 of 15.
-5. **Adopt the 148 t candidate in the game data.** Vehicle file, entry seed, catch entry mass
-   and profile keys. Migrate the legacy 215 t tests to the new profile or retire them with a
-   reason.
+5. ✅ **Adopt the 148 t V3 chapter.** The game and matrix share the single-burn
+   seed and catch profile. [Legacy test decisions](docs/audits/flight15_fixed_arm_control.md#chapter-migration).
 6. **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
    at the game's rate, with the HUD engine board showing 3→2→1.
 7. **Provenance.** Every new profile value goes in `data/provenance` with its status. The

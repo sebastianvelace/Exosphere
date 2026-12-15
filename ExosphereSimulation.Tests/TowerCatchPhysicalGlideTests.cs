@@ -5,7 +5,7 @@ using Exosphere.Simulation.Math;
 using Xunit;
 
 /// <summary>
-/// The physical terminal glide of the single-burn Flight 15 catch, flown from the chapter's
+/// Isolated pre-V3 actuator and terminal glide checks, flown from the archived chapter's
 /// 70 km entry (<see cref="Flight15CatchBench.FromChapterEntry"/>) on the physical descent law.
 /// The terminal attitude loop and the drift guidance were designed on the plant identified on
 /// this bench (docs/audits/flight15_capture_and_gpu_2026-11-19.md, 2026-11-24).
@@ -142,39 +142,6 @@ public sealed class TowerCatchPhysicalGlideTests
         Assert.True(nose.Dot(axis) > 0.9, $"nose {System.Math.Acos(nose.Dot(axis)) * MathUtils.RAD_TO_DEG:F0}° off the approach axis");
     }
 
-    // Entry seeds moved by millimetres to hundreds of metres: before the roll reference was
-    // shaped at the take-over and the heading demand bounded, a 5 mm shift could turn a 10 m
-    // arrival into a 300 m miss.
-    [Theory]
-    [InlineData(1.0, 0.0, 1.0 / 60.0)]
-    [InlineData(200.0, 100.0, 1.0 / 50.0)]
-    [InlineData(-50.0, 100.0, 1.0 / 60.0)]
-    [InlineData(200.0, 0.0, 1.0 / 60.0, Skip = "Known gap (2026-12-08): from the game's entry seed this state reaches "
-        + "the terminal take-over at 11.5 km with 13 m/s across the approach axis, and the drift law, saturated at the "
-        + "minimum angle of attack, misses its ignition point by 119 m (the same seed at 50 Hz: 5 m; 150 and 250 m "
-        + "upstream: under 10 m). See ROADMAP, Flight 15 catch.")]
-    [InlineData(150.0, 0.0, 1.0 / 60.0)]
-    [InlineData(250.0, 0.0, 1.0 / 60.0)]
-    [InlineData(200.0, 0.0, 1.0 / 50.0)]
-    public void TheGlideReachesTheIgnitionPointFromPerturbedEntries(double upstreamShiftM, double northShiftM, double dt)
-    {
-        var bench = GlideBench(out var definition, upstreamShiftM, northShiftM);
-        var ship = bench.Ship;
-        var earth = bench.Universe.Bodies.First();
-        while (earth.GetAltitude(ship.Position) > definition.GlideAimAltitudeM && !ship.IsDestroyed)
-            bench.Universe.Tick(dt);
-        var up = earth.GetGeodeticUp(ship.Position);
-        var toCradle = ship.GetCatchTargetPositionAt(bench.Universe.CurrentTime) - ship.Position;
-        toCradle -= up * toCradle.Dot(up);
-        var axis = bench.PhysicalGlide.ApproachAxis;
-        double miss = (toCradle - axis * definition.IgnitionLeadM).Magnitude;
-        var nose = ship.Orientation.Rotate(Vector3d.Up);
-        nose = (nose - up * nose.Dot(up)).Normalized;
-        Assert.False(ship.IsDestroyed);
-        Assert.True(miss < 50.0, $"missed the ignition point by {miss:F0} m");
-        Assert.True(nose.Dot(axis) > 0.9, $"nose {System.Math.Acos(nose.Dot(axis)) * MathUtils.RAD_TO_DEG:F0}° off the approach axis");
-    }
-
     private static Flight15CatchBench GlideBench(out TowerCatchBurnDefinition definition,
         double upstreamShiftM = 0.0, double northShiftM = 0.0)
     {
@@ -184,7 +151,7 @@ public sealed class TowerCatchPhysicalGlideTests
         definition.IgnitionLeadM = 150.0;
         definition.GlideNoseConeDegrees = 30.0;
         definition.GlideAimAltitudeM = 2_000.0;
-        var bench = Flight15CatchBench.FromGameEntry(definition, upstreamShiftM, northShiftM);
+        var bench = Flight15CatchBench.FromLegacyEntry(definition, upstreamShiftM, northShiftM);
         bench.PhysicalDescent = Flight15CatchBench.Flight15Descent();
         bench.GlideOnly = true;
         return bench;

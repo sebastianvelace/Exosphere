@@ -1086,8 +1086,11 @@ public partial class EDLController : Control
         {
             var bridge = SimulationBridge.Instance;
             if (bridge == null) return null;
-            _catchBurnDefinition = TowerCatchBurnDefinition.LoadFromJson(System.IO.Path.Combine(
-                GameDataPath.Resolve(bridge.DataDirectory), "flight_profiles", "starship_flight15_catch_burn_estimate.json"));
+            string data = GameDataPath.Resolve(bridge.DataDirectory);
+            _catchBurnDefinition = bridge.ActiveFlightProfileId == Flight15Mission.CatchProfileId
+                ? Flight15Mission.LoadCatchEstimate(data)
+                : TowerCatchBurnDefinition.LoadFromJson(System.IO.Path.Combine(data,
+                    "flight_profiles", "starship_flight15_catch_burn_estimate.json"));
         }
         catch (Exception e)
         {

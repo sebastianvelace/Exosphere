@@ -67,19 +67,6 @@ public sealed class TowerCatchBurnTests(ITestOutputHelper output)
     [InlineData(15.0)]
     public void SingleBurnFlipsBrakesAndSettlesOnThePins(double crossrangeM) => FlyToCatch(crossrangeM);
 
-    /// <summary>
-    /// The ignition state the game's Flight 15 chapter actually reaches: 1142 m short of the
-    /// tower, gliding toward it at 31 m/s, descending at 116 m/s with 215 t.
-    /// </summary>
-    /// <remarks>The planned side acceleration makes the catch insensitive to the lead: igniting
-    /// 140 m closer catches as quickly.</remarks>
-    [Theory]
-    [InlineData(1142.0)]
-    [InlineData(1000.0)]
-    public void SingleBurnCatchesFromTheGameChapterIgnitionState(double upstreamM) =>
-        FlyToCatch(0.0, upstreamM: upstreamM, glideMps: 31.0, descentMps: 116.0, massKg: 215_000.0,
-            maximumCatchS: 50.0);
-
     private void FlyToCatch(double crossrangeM, double upstreamM = NominalUpstreamM, double glideMps = 0.0,
         double descentMps = 100.0, double massKg = CatchMassKg, double maximumCatchS = 40.0)
     {
@@ -158,7 +145,7 @@ public sealed class TowerCatchBurnTests(ITestOutputHelper output)
                 .Build(PartCatalog.LoadFromDirectory(Path.Combine(data, "parts"))).ToVessel("Tower catch bench");
             Assert.NotNull(ship.Stage());
             var tank = ship.Parts.Parts.Single(p => p.Definition.HasVehicleRole("tank"));
-            // The game's catch chapter arrives with about 200 t; fill the main tank to that mass.
+            // Legacy isolated burn fixture. The V3 entry regression flies on headers.
             tank.LiquidFuel = 0; tank.Oxidizer = 0;
             double capacity = tank.Definition.FuelCapacityLF + tank.Definition.FuelCapacityOx;
             double fill = System.Math.Clamp((massKg - ship.TotalMass) / capacity, 0.0, 1.0);
