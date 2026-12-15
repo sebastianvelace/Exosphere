@@ -214,7 +214,34 @@ Base tecnica cerrada en `main`:
   congelado en el marco heliocentrico mientras la Tierra se aleja, ni parece
   rebotar a ~30 km/s. El anclaje rotante persiste en `SaveGameV2` y bajo warp.
 
-## Objetivo Activo (2026-10-21)
+## Objetivo Activo (2026-12-15): captura realista de la Starship del Flight 15
+
+**Goal:** the game catches the Flight 15 ship at the tower with the flown vehicle (148 t V3
+candidate, 28 % floor, ±15° gimbal) and the flown sequence. The catch must hold up across the
+realistic dispersion and every physics rate, with no assigned state. Each item closes with
+its criterion met, `tools/ci_quick.sh` + `tools/contract_checks.sh` green (local tests only),
+one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): light at
+~1.1 km and ~100 m/s; upright ~5.5 s after light; peak powered deceleration 10.6–13.9 m/s²;
+3→2 engines at ~10–11 s, 2→1 at 17.25 s, all off at 18.6 s.
+
+1. ✅ **Glide onto the arm line from the game's 70 km entry** (63175d11): 255–344 m short and
+   2–71 m across for aims 1.2–1.8 km north and −350/+700 m upstream.
+2. ✅ **Flip upright across that dispersion** (02a405ca, `flipFlapsSymmetric`): 4.3–6.3 s.
+3. **Braking that catches from every aim of the dispersion at 50 Hz.** Criterion: the five
+   aims catch inside the flown bands: upright 4.5–6.5 s, peak ≤ 15 m/s², 3→2 at 9–14 s,
+   all off ≤ 25 s. Lead (2026-12-15): aiming the glide at 1.5 km instead of 2 km catches
+   the seed and +700 m in 18–21 s. The failing aims light with 15–20 m/s of glide velocity
+   pointing away from the tower.
+4. **The same at 60 and 120 Hz.**
+5. **Adopt the 148 t candidate in the game data.** Vehicle file, entry seed, catch entry mass
+   and profile keys. Migrate the legacy 215 t tests to the new profile or retire them with a
+   reason.
+6. **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
+   at the game's rate, with the HUD engine board showing 3→2→1.
+7. **Provenance.** Every new profile value goes in `data/provenance` with its status. The
+   28 % Raptor 3 floor stays "calibrated" until a published source exists; search for one.
+
+## Objetivo anterior (2026-10-21)
 
 **Meta:** que toda misión de campaña se vuele de la plataforma al final por física, sin
 asignar estado, y que cada etapa tenga un test headless y una corrida Godot verificable.
