@@ -1108,6 +1108,21 @@ noted. The measurement history is in
         - A secondary-source 33 % of the reported flown 250 tf is about 82 tf, which is 32 %
           of the model's 2.55 MN engine. The candidate needs about 73-77 tf (28-30 %).
 
+        *What blocks adoption in the game.* The candidate leans on the bench rotating the
+        arms onto the approach line at ignition (`alignArms`). The game's arms are fixed.
+        - With fixed arms, the 148 t chapter seed (north +2 km, upstream −6.37 km) arrives
+          about 61° across the arms. The pins then need about 60° of roll on three engines,
+          and the ship diverges to 30 m/s sideways over the arms (missed approach at all
+          rates).
+        - Other 148 t seeds do not fix this. North shifts of −4 km to +6 km arrive 57-87°
+          across, and some miss the glide by 2.6-2.8 km.
+        - The game's 215 t seed does arrive along the arms. Flown there with the same
+          controls (40 % floor, ±15°, lead 300-450 m), it catches only at isolated rates, in
+          60-78 s, or misses.
+
+        Next step: make the 148 t glide arrive along the arm axis (seed and final-alignment
+        geometry), before any profile adoption.
+
     The open question is the flip's angular authority, which needs data the repo does not
     have: either the flaps' pitch moment at belly-flop angles of attack around 100 m/s, or a
     sourced Raptor 3 gimbal range above 6°. Mass properties are already recorded as an open
