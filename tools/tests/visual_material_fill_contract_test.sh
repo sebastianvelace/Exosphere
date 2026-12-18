@@ -52,7 +52,10 @@ rg -q 'uniform vec3  albedo_color' "$tile_shader" \
   || fail "TPS shader has no explicit baseline albedo"
 rg -q 'render_mode cull_back, diffuse_burley, specular_schlick_ggx;' "$tile_shader" \
   || fail "TPS shader is not using the opaque PBR lighting path"
-rg -q 'float filter_width = max\(fwidth\(edge_distance\)' "$tile_shader" \
+rg -Fq 'p - 0.5 * s' "$tile_shader" \
+  || fail "TPS second lattice is not shifted by half its rectangular period"
+rg -Fq 'vec2 footprint = fwidth(grid);' "$tile_shader" \
+  && rg -Fq 'float filter_width = max(max(footprint.x, footprint.y)' "$tile_shader" \
   || fail "TPS tile joints are not derivative-filtered"
 rg -q 'ALBEDO = tile;' "$tile_shader" \
   || fail "TPS shader does not preserve tile color as PBR albedo"

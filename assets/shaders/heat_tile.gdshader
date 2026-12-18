@@ -47,7 +47,7 @@ float hash21(vec2 p) {
 // Returns the offset from its centre (xy) and a stable id (zw).
 vec4 hex_cell(vec2 p) {
     const vec2 s = vec2(1.0, 1.7320508);
-    vec4 centres = floor(vec4(p, p - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+    vec4 centres = floor(vec4(p, p - 0.5 * s) / s.xyxy) + 0.5;
     vec4 offsets = vec4(p - centres.xy * s, p - (centres.zw + 0.5) * s);
     return dot(offsets.xy, offsets.xy) < dot(offsets.zw, offsets.zw)
         ? vec4(offsets.xy, centres.xy)
@@ -62,11 +62,15 @@ void fragment() {
         float radius = length(v_local.xz);
         metric = vec2(atan(v_local.z, v_local.x) * radius, v_local.y);
     }
-    vec4 hex = hex_cell(metric / max(tile_pitch, 1e-4));
+    vec2 grid = metric / max(tile_pitch, 1e-4);
+    vec4 hex = hex_cell(grid);
     vec2 q = abs(hex.xy);
     // Distance from the hexagon edge (0.5 = apothem at the centre).
     float edge_distance = 0.5 - max(dot(q, normalize(vec2(1.0, 1.7320508))), q.x);
-    float filter_width = max(fwidth(edge_distance) * 1.35, 0.0015);
+    // Measure the continuous grid rather than a distance folded at every
+    // edge. Adjacent pixels can have equal distances on different tiles.
+    vec2 footprint = fwidth(grid);
+    float filter_width = max(max(footprint.x, footprint.y), 0.0015);
     float seam = 1.0 - smoothstep(gap_width - filter_width,
         gap_width + filter_width, edge_distance);
     // Once a joint is thinner than about a pixel it cannot be resolved: blend it
@@ -79,9 +83,12 @@ void fragment() {
     // a few replacements read lighter. Variation survives at distance as mottling.
     float h = hash21(hex.zw);
     float tile_variation = (h - 0.5) * 0.09;
-    float replaced = step(0.985, hash21(hex.zw + 17.0)) * 0.35;
+    // Reuse the tile ID hash. When multiple tiles fit in one pixel, blend
+    // the replacement highlights toward their expected contribution.
+    float replaced = step(0.985, h) * 0.35;
+    float tile_weight = 1.0 - smoothstep(0.28, 1.0, filter_width);
     vec3 tile = mix(albedo_color, char_color, char_amt);
-    tile *= 1.0 + tile_variation + replaced;
+    tile *= 1.0 + mix(0.015 * 0.35, tile_variation + replaced, tile_weight);
     tile = mix(tile, vec3(0.007, 0.007, 0.009), seam * 0.78);
 
     vec3 n = normalize(NORMAL);

@@ -43,19 +43,21 @@ void vertex() {
 void fragment() {
     float band   = v_local.y / max(weld_spacing, 0.001);
     float bandId = floor(band);
-    float bandF  = fract(band);
-    float groove = smoothstep(0.0, 0.06, bandF) * (1.0 - smoothstep(0.94, 1.0, bandF));
-    float seam   = 1.0 - groove;
-    float bandVar = hash11(bandId) - 0.5;
+    // A rolled ring has a narrow weld and a broader heat-affected strip.
+    // Filter in unwrapped coordinates so crossing the joint never spikes
+    // the footprint. Unresolved seams converge to their average coverage.
+    float width = max(fwidth(band), 0.001);
+    float joint = abs(fract(band + 0.5) - 0.5);
+    float resolved = 1.0 - smoothstep(0.18, 0.75, width);
+    float seam = mix(0.035, 1.0 - smoothstep(0.0, 0.035 + width, joint), resolved);
+    float bandVar = (hash11(bandId) - 0.5) * resolved;
 
-    float ang   = atan(v_local.z, v_local.x);
-    float brush = sin(ang * 64.0) * 0.5 + 0.5;
-
-    vec3 col = base_tint * (1.0 + bandVar * 0.06);
-    col     *= 1.0 - seam * min(weld_depth, 0.10);
-    // Brushed steel should vary subtly along the barrel, not change hue at
-    // every weld line. The old warm/cool seam tint read as random damage.
-    col     *= 0.985 + (brush - 0.5) * brush_amt * 0.06;
+    // Use a fine circumferential finish instead of angular stripes. The
+    // reflection changes across rolled sheets even where albedo is uniform.
+    float grain = (hash11(floor(band * 96.0)) - 0.5)
+        * (1.0 - smoothstep(0.002, 0.012, width));
+    vec3 col = base_tint * (1.0 + bandVar * 0.045);
+    col *= 1.0 - seam * min(weld_depth, 0.10);
 
     // SteelMat supplies the clean/sooty limits in either order. Normalize them
     // here before smoothstep; clamping a negative interval to 0.001 collapses
@@ -71,7 +73,7 @@ void fragment() {
     vec3 n = normalize(NORMAL);
     vec3 v = normalize(VIEW);
     float nDotV = clamp(dot(n, v), 0.0, 1.0);
-    float rim = pow(1.0 - nDotV, 2.15) * rim_strength;
+    float rim = (1.0 - nDotV) * (1.0 - nDotV) * rim_strength;
 
     float skyFloor = clamp(sky_bounce / 1.10, 0.0, 1.0);
     vec3 emission = col * fill_strength * mix(0.55, 1.0, skyFloor);
@@ -84,7 +86,7 @@ void fragment() {
 
     ALBEDO = col;
     METALLIC = metallic_val;
-    ROUGHNESS = clamp(rough_val + seam * weld_depth * 0.18 - (brush - 0.5) * 0.025, 0.08, 0.96);
+    ROUGHNESS = clamp(rough_val + seam * weld_depth + brush_amt * (bandVar + grain), 0.08, 0.96);
     SPECULAR = spec_val;
     EMISSION = emission;
     // Do not write ALPHA: even 1.0 routes this opaque hull through transparency,

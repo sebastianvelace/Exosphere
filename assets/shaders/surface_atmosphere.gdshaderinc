@@ -36,11 +36,17 @@ vec3 surface_aerial_radiance(vec3 ground, vec3 ray, float distance_m,
     float phase_m = 3.0 * (1.0 - g2) * (1.0 + mu * mu)
         / (8.0 * PI * (2.0 + g2) * pow(max(1.0 + g2 - 2.0 * surface_mie_g * mu, 0.001), 1.5));
     // Warped quadrature resolves the dense end of orbital camera-to-ground rays.
-    for (int i = 0; i < 24; i++) {
-        float u0 = float(i) / 24.0;
-        float u1 = float(i + 1) / 24.0;
-        float t0 = end - (end - start) * (1.0 - u0) * (1.0 - u0);
-        float t1 = end - (end - start) * (1.0 - u1) * (1.0 - u1);
+    // Near the pad, short daylight rays traverse a small fraction of a
+    // scale height. Uniform midpoints avoid oversampling their ground end.
+    // Keep full warped quadrature at twilight, at altitude and near the limb.
+    bool shallow = physical_camera_altitude_m < 0.2 * surface_mie_height_m
+        && end < surface_rayleigh_height_m && dot(physical_camera_up, sun) > 0.05;
+    int samples = shallow ? 6 : 24;
+    for (int i = 0; i < samples; i++) {
+        float u0 = float(i) / float(samples);
+        float u1 = float(i + 1) / float(samples);
+        float t0 = shallow ? mix(start, end, u0) : end - (end - start) * (1.0 - u0) * (1.0 - u0);
+        float t1 = shallow ? mix(start, end, u1) : end - (end - start) * (1.0 - u1) * (1.0 - u1);
         float ds = t1 - t0;
         vec3 point = origin + ray * ((t0 + t1) * 0.5);
         float height = max(length(point) - physical_planet_radius_m, 0.0);
