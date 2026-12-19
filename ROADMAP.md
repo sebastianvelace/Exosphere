@@ -225,6 +225,14 @@ profile caught all three previously missed arrivals with surface speed rise belo
 1 m/s but only 67/100 overall. Neither that result nor the independent November
 12 and 14 soundings meet the combined target. Keep the two profiles separate.
 
+**2026-12-19 · [Flight 15 handoff and next experiments](docs/audits/flight15_handoff_2026-12-19.md).**
+The projected arm approach is experimental. Seven independent-seed cells
+were observed before interruption, with 456 catches and 321 inside all
+bounds across 700 entries. None reached the per-cell target. Reproduce
+November 13 at 50 and 120 Hz and preserve the complete matrix before
+changing guidance. The [rendering benchmark](docs/audits/pad_materials_2026-12-17.md)
+still needs cold-frame and hardware GPU verification.
+
 ## Objetivo anterior (2026-10-21)
 
 **Meta:** que toda misión de campaña se vuele de la plataforma al final por física, sin

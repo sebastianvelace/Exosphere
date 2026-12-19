@@ -1376,6 +1376,15 @@ noted. The measurement history is in
         but only 58/100 catch with every check satisfied. Independent winds further reduce
         the catch fraction. The held profile remains a bench experiment.
 
+        **2026-12-19 projected arm approach.** The updated held-start
+        fixture uses wind transport at the tracking handoff and varies
+        pressure with outward speed. In the [independent arrival results](../../audits/flight15_handoff_2026-12-19.md),
+        November 12 gave 248 catches with 231 inside every bound across 300
+        entries. November 14 gave 142 with 37 inside every bound across 300.
+        November 13 at 60 Hz gave 66 with 53 inside every bound. The other
+        two cells remain unverified. These draws differ from the earlier
+        paired study. The playable profile is unchanged.
+
         Four more leads were ruled out on 2026-12-15:
         - *Glide velocity at ignition.* The failing aims light with 12-20 m/s pointing away from
           the tower: below the 2 km aim altitude the ZEM law is a fixed 6 s PD that the belly

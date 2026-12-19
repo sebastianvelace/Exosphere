@@ -27,6 +27,7 @@ public sealed class TowerCatchBurn
     private readonly EngineModelDefinition _model;
     private readonly List<TowerCatchEngineStep> _engineSteps = [];
     private readonly Dictionary<string, int> _startsAtIgnition = [];
+    private double _steeringDelayS;
     private double _lastDescent = double.NaN;
     private double _verticalBias;
     private int _engineCount = 3;
@@ -116,6 +117,7 @@ public sealed class TowerCatchBurn
         if (Phase is TowerCatchBurnPhase.Blocked or TowerCatchBurnPhase.Caught) return;
         if (_ship.IsDestroyed || _ship.StructuralControlLost) { Block("vehicle-lost"); return; }
 
+        var windStart = _body.Wind == null ? null : _definition.DriftGuidance?.WindEntry?.WindStart;
         if (double.IsNaN(_ignitionTime))
         {
             _ignitionTime = universe.CurrentTime;
@@ -130,6 +132,17 @@ public sealed class TowerCatchBurn
                 : _definition.IgnitionHoldReleaseTiltDegrees > 0.0 ? double.PositiveInfinity
                 : _definition.IgnitionHoldSeconds;
             _engines.StartHoldThrottle = _definition.IgnitionHoldThrottle;
+            if (windStart != null)
+            {
+                // Additional horizontal impulse counters drift away from the
+                // target. Higher pressure also gives earlier gimbal authority.
+                var vertical = _ship.CatchTargetUpWorld.Normalized;
+                var heading = _ignitionAxis - vertical * _ignitionAxis.Dot(vertical);
+                double outward = -_ship.GetSurfaceVelocity(_body).Dot(heading.Normalized);
+                double blend = windStart.HoldBlend(outward);
+                _engines.StartHoldThrottle += windStart.AdditionalThrottle * blend;
+                _steeringDelayS = windStart.SteeringDelayS * blend;
+            }
         }
         // The belly-flop part of the start: the engines light and hold, the attitude waits.
         bool startHold = Phase == TowerCatchBurnPhase.Flip && _definition.IgnitionHoldSeconds > 0.0
@@ -312,6 +325,12 @@ public sealed class TowerCatchBurn
         var plannedOffset = horizontalOffset;
         if (timing != null && Phase == TowerCatchBurnPhase.Braking)
             plannedOffset += timing.Lead(_ignitionAxis, up, _ship.CatchTargetRails.ArmAxisWorld, blendFloor, time);
+        if (windStart != null && Phase == TowerCatchBurnPhase.Braking)
+        {
+            var across = up.Cross(_ship.CatchTargetRails.ArmAxisWorld).Normalized;
+            var wind = _ship.GetSurfaceVelocity(_body) - _ship.GetAirRelativeVelocity(_body);
+            plannedOffset += across * (System.Math.Max(0, wind.Dot(across)) * windStart.CrossLeadS);
+        }
         var homing = planner.Command(plannedOffset, horizontalVelocity, lateralHorizon);
         // A persistent side force the plant model does not carry (body lift and flap force on
         // the descending hull) is estimated apart from the plant state and cancelled, instead of
@@ -636,7 +655,7 @@ public sealed class TowerCatchBurn
         }
         // Start steering at low pressure to allow for gimbal slew. Only the
         // attitude reference moves to this clock. Staging still uses ignition.
-        double steeringTime = time - _definition.HeldSteeringStartS;
+        double steeringTime = time - _definition.HeldSteeringStartS - _steeringDelayS;
         if (timing != null && Phase == TowerCatchBurnPhase.Flip)
             aim = timing.PitchAim(_ship, up, aim, steeringTime, floor);
         if (startHold && (_definition.HeldSteeringStartS == 0 || steeringTime < 0)) aim = _ignitionAxis;

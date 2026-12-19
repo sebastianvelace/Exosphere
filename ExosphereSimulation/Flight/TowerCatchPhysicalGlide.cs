@@ -23,6 +23,7 @@ public sealed class TowerCatchPhysicalGlide
     private bool _initialized;
     private double _angleOffset;
     private Vector3d _approachAxis;
+    private bool _sideProjected;
     private double _armSide;
     private double _entryBank = double.NaN;
     private double _entryAngleOffset;
@@ -52,7 +53,7 @@ public sealed class TowerCatchPhysicalGlide
     private double _shapedRollRate;
     private Vector3d _heldHeading;
 
-    public void Reset() { _entryBank = double.NaN; _armSide = 0.0; _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
+    public void Reset() { _sideProjected = false; _entryBank = double.NaN; _armSide = 0.0; _initialized = false; _angleOffset = 0.0; _approachAxis = Vector3d.Zero; _noseHeading = Vector3d.Zero;
         _angleErrorIntegral = 0.0; _shapedAngle = double.NaN; _shapedAngleRate = 0.0;
         _headingFrame = Vector3d.Zero; _shapedHeading = double.NaN; _shapedHeadingRate = 0.0;
         _shapedRoll = double.NaN; _shapedRollRate = 0.0;
@@ -131,11 +132,22 @@ public sealed class TowerCatchPhysicalGlide
                 var arms = ship.CatchTargetRails.ArmAxisWorld - up * ship.CatchTargetRails.ArmAxisWorld.Dot(up);
                 if (arms.MagnitudeSquared > 1e-12)
                 {
-                    // Toward the cradle from the side the ship arrives on, chosen once.
+                    // Acquire an initial side before the drift model is valid.
                     if (_armSide == 0.0)
                         _armSide = TowerCatchApproachPlanner.ArmSide(
                             cradlePosition - arms.Normalized * (entry?.ArmBiasM ?? 0), up, ship.Position,
                             ship.CatchTargetRails.ArmAxisWorld);
+                    // At the tracking handoff the current ground drift persists for
+                    // roughly V/g seconds. Add the remaining column transport and
+                    // commit once, before the flaps lose heading authority.
+                    if (!_sideProjected && entry?.WindStart != null
+                        && altitude <= catchDefinition.DriftGuidance!.TrackingAltitudeM)
+                    {
+                        double lag = speed / body.GetGravityAt(ship.Position).Magnitude;
+                        var projected = -toCradle + horizontal * lag + entry.Drift(ship, body, up, altitude);
+                        _armSide = projected.Dot(arms) > 0 ? 1 : -1;
+                        _sideProjected = true;
+                    }
                     _approachAxis = -arms.Normalized * _armSide;
                 }
             }
@@ -152,8 +164,19 @@ public sealed class TowerCatchPhysicalGlide
                 {
                     offset += entry.Drift(ship, body, up, altitude);
                     if (_armSide > 0)
-                        offset += across * -entry.ReverseAcrossM + _approachAxis * (entry.ReverseLeadM * System.Math.Clamp(
+                    {
+                        double crossLead = entry.ReverseAcrossM;
+                        if (entry.WindStart is { } start)
+                        {
+                            // The acquisition turn only removes positive crossrange.
+                            // Reserve space for drift during the held part of the flip.
+                            var light = ship.Position - up * (altitude - entry.IgnitionAltitudeM);
+                            double crossWind = body.Wind!.WindAt(body, light).Dot(-across);
+                            crossLead += System.Math.Max(0, crossWind) * start.CrossPreviewS;
+                        }
+                        offset += across * -crossLead + _approachAxis * (entry.ReverseLeadM * System.Math.Clamp(
                             (entry.ReverseBlendAltitudeM - altitude) / entry.ReverseBlendDepthM, 0, 1));
+                    }
                     if (altitude < entry.ThrowBlendAltitudeM)
                     {
                         double excess = System.Math.Max(0, TowerCatchBurn.FlipFloorMps2(ship) - entry.ThrowFloorMps2);
@@ -169,8 +192,16 @@ public sealed class TowerCatchPhysicalGlide
                     ship.Orientation.Rotate(Vector3d.Up),
                     altitude, speed / body.GetGravityAt(ship.Position).Magnitude);
                 if (catchDefinition.HeldTrimDeg > 0)
-                    angleOffset += catchDefinition.HeldTrimDeg * System.Math.Clamp(
+                {
+                    double trim = catchDefinition.HeldTrimDeg;
+                    if (reverse && entry?.WindStart is { } start)
+                    {
+                        double headwind = (airVelocity - surfaceVelocity).Dot(_approachAxis);
+                        trim -= System.Math.Clamp(headwind * start.TrimDegPerMps, 0, start.MaxTrimReductionDeg);
+                    }
+                    angleOffset += trim * System.Math.Clamp(
                         (catchDefinition.HeldTrimStartM - altitude) / catchDefinition.HeldTrimDepthM, 0, 1);
+                }
                 liftReference = _noseHeading;
             }
             else

@@ -1,0 +1,115 @@
+{
+  "manifestId": "flight15-wind-start",
+  "records": [
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.reverseLeadM",
+      "status": "calibrated",
+      "value": 38,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.reverseAcrossM",
+      "status": "calibrated",
+      "value": 1,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.driftOnsetMps",
+      "status": "calibrated",
+      "value": 5,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.driftSpanMps",
+      "status": "calibrated",
+      "value": 6,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.additionalThrottle",
+      "status": "calibrated",
+      "value": 0.02,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.steeringDelayS",
+      "status": "calibrated",
+      "value": 0.08,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.crossPreviewS",
+      "status": "calibrated",
+      "value": 3,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.crossLeadS",
+      "status": "calibrated",
+      "value": 1,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.trimDegPerMps",
+      "status": "calibrated",
+      "value": 0.4,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    },
+    {
+      "dataId": "flight15-held-start-development",
+      "field": "driftGuidance.windEntry.windStart.maxTrimReductionDeg",
+      "status": "calibrated",
+      "value": 0.6,
+      "source": "Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach",
+      "accessedDate": "2026-12-17",
+      "variant": "Flight 15 experimental held start",
+      "conditions": "Brownsville 12 UTC soundings, November 12–14, seed 151215 at 60 Hz. Test fixture only.",
+      "uncertainty": "Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open."
+    }
+  ]
+}

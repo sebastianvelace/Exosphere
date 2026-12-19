@@ -1,5 +1,7 @@
 namespace ExosphereSimulation.Tests;
 
+using System.Text.Json;
+using Exosphere.Simulation.Data;
 using Exosphere.Simulation.Environment;
 using Exosphere.Simulation.Flight;
 using Xunit;
@@ -22,6 +24,16 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
     // separate so an early failure cannot hide later outcomes.
     public static IEnumerable<object[]> Campaigns()
     {
+        if (Campaign is "fresh" or "fresh-held")
+        {
+            // Independent draws for every cell. Keep the paired historical
+            // matrix below for direct comparisons of integration rates.
+            foreach (int day in new[] { 12, 13, 14 })
+            foreach (int rate in new[] { 50, 60, 120 })
+                yield return new object[] { day, 17120000 + day * 1000 + rate, rate };
+            yield break;
+        }
+
         yield return new object[] { 13, 151215, 60 };
         if (Campaign is not ("1" or "held")) yield break;
         foreach (var (day, seed) in new[] { (12, 261112), (14, 261114) })
@@ -41,7 +53,7 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
         string fixture = Fixture(data, "held_start.json");
         var flights = samples.AsParallel().AsOrdered().WithDegreeOfParallelism(System.Math.Min(10, Environment.ProcessorCount))
             .Select(s => Fly(s, wind, data, hz,
-                Campaign == "held" ? TowerCatchBurnDefinition.LoadFromJson(fixture) : null)).ToArray();
+                Campaign is "held" or "fresh-held" ? TowerCatchBurnDefinition.LoadFromJson(fixture) : null)).ToArray();
         foreach (var s in samples)
         {
             var f = flights[s.Index];
@@ -53,7 +65,7 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
         Assert.All(caught, f =>
         {
             Flight15FlownLandingBurnTests.AssertFlownBands(f);
-            if (Campaign is not ("1" or "held")) return;
+            if (Campaign is not ("1" or "held" or "fresh" or "fresh-held")) return;
             AssertStart(f);
         });
         Assert.InRange(caught.Length, 95, samples.Length);
@@ -76,7 +88,14 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
     {
         var profile = TowerCatchBurnDefinition.LoadFromJson(
             Fixture(SaturnVAscentFlight.DataDirectory(), "held_start.json"));
+        Assert.NotNull(profile.DriftGuidance?.WindEntry?.WindStart);
+        double hold = profile.IgnitionHoldThrottle;
+        profile.IgnitionHoldThrottle = 1;
+        Assert.Throws<InvalidDataException>(profile.Validate);
+        profile.IgnitionHoldThrottle = hold;
         double start = profile.HeldSteeringStartS;
+        profile.HeldSteeringStartS = profile.IgnitionHoldSeconds;
+        Assert.Throws<InvalidDataException>(profile.Validate);
         profile.HeldSteeringStartS = profile.IgnitionHoldSeconds + 1;
         Assert.Throws<InvalidDataException>(profile.Validate);
         profile.HeldSteeringStartS = start;
@@ -86,6 +105,40 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
         var game = Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory());
         game.SlowSlewDisturbanceTimeConstantS = double.NaN;
         Assert.Throws<InvalidDataException>(game.Validate);
+    }
+
+    [Fact]
+    [Trait("FidelityGate", "F6")]
+    [Trait("GateKind", "analytic")]
+    public void HeldWindCalibrationHasProvenance()
+    {
+        string data = SaturnVAscentFlight.DataDirectory();
+        var registry = DataProvenanceRegistry.LoadFromDirectory(Path.Combine(data, "provenance"));
+        using var profile = JsonDocument.Parse(File.ReadAllText(Fixture(data, "held_start.json")));
+        var id = profile.RootElement.GetProperty("id").GetString()!;
+        var entry = profile.RootElement.GetProperty("driftGuidance").GetProperty("windEntry");
+        const string prefix = "driftGuidance.windEntry.";
+        foreach (var field in new[] { "reverseLeadM", "reverseAcrossM" })
+            Assert.Equal(registry.Require(id, prefix + field).Value!.Value, entry.GetProperty(field).GetDouble());
+        foreach (var field in entry.GetProperty("windStart").EnumerateObject())
+            Assert.Equal(registry.Require(id, prefix + "windStart." + field.Name).Value!.Value,
+                field.Value.GetDouble());
+    }
+
+    [Theory]
+    [InlineData(12, 0)]
+    [InlineData(12, 7)]
+    [InlineData(14, 1)]
+    [Trait("FidelityGate", "F6")]
+    [Trait("GateKind", "historical")]
+    public void ProjectedArmApproachFromEntryMeetsCombinedBands(int day, int index)
+    {
+        string data = SaturnVAscentFlight.DataDirectory();
+        var profile = TowerCatchBurnDefinition.LoadFromJson(Fixture(data, "held_start.json"));
+        var flight = Fly(Samples(151215)[index], Sounding(data, day), data, 60, profile);
+        output.WriteLine(flight.ToString());
+        Flight15FlownLandingBurnTests.AssertFlownBands(flight);
+        AssertStart(flight);
     }
 
     [Theory]

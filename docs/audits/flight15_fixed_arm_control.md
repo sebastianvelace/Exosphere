@@ -326,3 +326,96 @@ losing crossrange authority. Log the signed along-arm and cross-arm components
 and air-relative attitude at alignment and ignition before revising the turn
 law. Treat these two dates as development data if they inform any change and
 reserve new soundings for validation.
+
+
+## Projected arm approach
+
+See the [December 19 handoff](flight15_handoff_2026-12-19.md) for observed
+cell counts, missing evidence and the next controlled experiments.
+
+The paired held rows above describe the earlier fixture at 982c03e7.
+The revised experimental fixture leaves the game profile unchanged. It uses the
+same dated winds, thrust model, actuators, capture geometry and sampling rules.
+
+At 150 m/s the horizontal drag model has a lag of about 15 s. A 20 m/s
+ground velocity can therefore change predicted range by 300 m. The remaining
+wind column can add kilometres. At the tracking handoff the controller selects
+the side of the arms from the sign of the projected displacement along the arms
+
+    r + v_ground |v_air| / g + integral(wind dh / estimated_sink).
+
+The sign is latched for the rest of the glide. The forecast uses the existing
+profile. Ground velocity is required here because the integral of first-order
+drag gives displacement plus the change of velocity times the lag. No wind
+force is added to the plant.
+
+The acquisition turn removes positive crossrange. On the reverse approach,
+the target includes three seconds of positive crosswind at predicted ignition.
+The braking planner includes a one-second lead in that direction. Reverse trim
+decreases by up to 0.6° in a headwind. The held pressure command increases
+from 7.5% to 9.5% over 5–11 m/s of outward motion along the horizontal nose
+axis. At approximately 53 m/s² rated acceleration the additional 2% contributes
+at most about 2.8 m/s over 2.65 s before aerodynamic losses. Steering starts
+up to 80 ms later to account for the stronger gimbal response. These are
+experimental controller settings, with no measured engine pressure series.
+
+### Development evidence
+
+Seed 151215, 60 Hz, draws 0, 1, 2, 7, 11, 31, 44 and 75 on each date.
+The three soundings are development weather. New seeds test new arrivals
+under those winds. The counts below are too small to estimate reliability.
+
+| November day | Previous catches | Projected catches | Projected inside all bounds |
+| --- | ---: | ---: | ---: |
+| 12 | 1 | 6 | 6 |
+| 13 | 6 | 6 | 5 |
+| 14 | 1 | 4 | 1 |
+
+On November 12 draw 0, the old nose heading was −123.6° at 5.5 km against
+a 0° target. The new heading was −117.8° against a 180° target. At light the
+signed along-arm offset changed from −404.5 to +289.6 m. The new approach
+caught at 18.60 s with 0.442 m/s speed rise. November 14 draw 11 remained
+2107 m along and 930 m across at 5.5 km. At light it was still 1667 m along
+and 674 m across. Even eliminating the cross error would leave roughly 1300 m
+beyond a normal lead distance. Closing that over 18.6 s would require 70 m/s
+average additional horizontal speed. This case requires earlier range control.
+
+At +7.26 s the same flight was 1363 m along the arms with 64.8 m/s of
+closing speed at the center of mass. Even treating the datum and center of mass
+as coincident and ignoring crossrange, the ship would need to cover about
+1354 m in at most 12.34 s. In a one-axis model starting at speed v and ending
+at rest, acceleration bounded by a can cover at most
+
+    D = a T²/4 + v T/2 − v²/(4a)
+
+by accelerating first and then braking. This requires a ≈ 26 m/s². The
+19° commanded braking cone at 21.4 m/s² gives about 7 m/s² laterally before
+gimbal and aerodynamic effects. This estimate diagnoses the late handoff.
+It does not prove a bound for the six-degree-of-freedom vehicle.
+
+### Isolated follow-up trials
+
+The following exploratory runs used seed 151215 at 60 Hz on draws 0–11,
+31, 44 and 75. They were separate from the frozen independent campaign.
+Delaying the reverse bank handoff to 330 m/s, aiming down the projected miss
+earlier, increasing long-range drift authority, and advancing steering in a
+tailwind together yielded 15, 13 and 11 physical catches out of 15 on
+November 12, 13 and 14 respectively. Only 14, 11 and 4 respectively cleared
+the timing, datum peak and rise screen. The screen did not check surface peak.
+On November 14, adding 5° of common flap deflection at +1.3 to +4.25 s and
+adjusting the steering advance yielded 10 catches and six screen passes.
+Increasing the deflection to 8° with a larger advance yielded ten catches
+and four screen passes. The flap bias competed with pitch authority. None
+of these exploratory changes is enabled in the benchmark or the game.
+
+### Independent arrivals
+
+Run from the repository root with the test environment variable scoped to this command.
+
+```sh
+EXOSPHERE_VERIFY_FLIGHT15=fresh-held dotnet test ExosphereSimulation.Tests -c Release --filter FullyQualifiedName~DatedWindCatchesAtLeast95 --logger 'console;verbosity=detailed'
+```
+
+Each cell uses seed 17120000 + 1000 × day + rate. All 100 draws are materialized
+before flight. A catch outside any limit fails that cell regardless of its catch
+count. The independent draws do not support draw-by-draw rate comparisons.

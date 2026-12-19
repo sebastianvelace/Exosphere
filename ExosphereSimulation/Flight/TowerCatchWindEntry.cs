@@ -50,8 +50,11 @@ public sealed record TowerCatchWindEntry(
     [property: JsonPropertyName("reverseBlendAltitudeM")] double ReverseBlendAltitudeM,
     [property: JsonPropertyName("reverseBlendDepthM")] double ReverseBlendDepthM)
 {
+    [JsonPropertyName("windStart")] public TowerCatchWindStart? WindStart { get; init; }
+
     internal void Validate(TowerCatchBurnDefinition d)
     {
+        WindStart?.Validate(d);
         double[] positive = [
             ReferenceAcrossM, ReferenceMassKg, BankSlopeMPerDeg, BankLimitDeg, RangeMassSlopeMPerKg,
             RangeBankQuadraticMPerDeg2, ReferenceBankDeg, LongRangeStartM, LongRangeSlopeMPerDeg,
@@ -104,4 +107,30 @@ public sealed record TowerCatchWindEntry(
         }
         return drift;
     }
+}
+
+/// <summary>Optional held-start calibration for projected fixed-arm approaches.
+/// The positive cross direction is up × arm. The reverse approach faces against the arm.</summary>
+public sealed record TowerCatchWindStart(
+    [property: JsonPropertyName("driftOnsetMps")] double DriftOnsetMps,
+    [property: JsonPropertyName("driftSpanMps")] double DriftSpanMps,
+    [property: JsonPropertyName("additionalThrottle")] double AdditionalThrottle,
+    [property: JsonPropertyName("steeringDelayS")] double SteeringDelayS,
+    [property: JsonPropertyName("crossPreviewS")] double CrossPreviewS,
+    [property: JsonPropertyName("crossLeadS")] double CrossLeadS,
+    [property: JsonPropertyName("trimDegPerMps")] double TrimDegPerMps,
+    [property: JsonPropertyName("maxTrimReductionDeg")] double MaxTrimReductionDeg)
+{
+    internal void Validate(TowerCatchBurnDefinition d)
+    {
+        double[] values = [DriftOnsetMps, DriftSpanMps, AdditionalThrottle, SteeringDelayS,
+            CrossPreviewS, CrossLeadS, TrimDegPerMps, MaxTrimReductionDeg];
+        if (values.Any(v => !double.IsFinite(v) || v <= 0)
+            || d.HeldSteeringStartS <= 0 || d.HeldSteeringStartS + SteeringDelayS > d.IgnitionHoldSeconds
+            || d.IgnitionHoldThrottle + AdditionalThrottle > 1 || MaxTrimReductionDeg > d.HeldTrimDeg)
+            throw new InvalidDataException($"Invalid windStart calibration for {d.Id}.");
+    }
+
+    internal double HoldBlend(double outwardMps) =>
+        System.Math.Clamp((outwardMps - DriftOnsetMps) / DriftSpanMps, 0, 1);
 }

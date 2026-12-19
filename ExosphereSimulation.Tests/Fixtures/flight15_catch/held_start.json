@@ -105,6 +105,16 @@
     "fineHeadingAltitudeM": 4500,
     "fineHeadingFrequencyRadPerS": 0.26,
     "windEntry": {
+      "windStart": {
+        "driftOnsetMps": 5,
+        "driftSpanMps": 6,
+        "additionalThrottle": 0.02,
+        "steeringDelayS": 0.08,
+        "crossPreviewS": 3,
+        "crossLeadS": 1,
+        "trimDegPerMps": 0.4,
+        "maxTrimReductionDeg": 0.6
+      },
       "referenceAlongM": -138173.5,
       "referenceAcrossM": 6429,
       "referenceMassKg": 148000,
@@ -144,8 +154,8 @@
       "armBiasM": 460,
       "taperStartM": 1150,
       "taperSpanM": 150,
-      "reverseAcrossM": 15,
-      "reverseLeadM": 52,
+      "reverseAcrossM": 1,
+      "reverseLeadM": 38,
       "reverseBlendAltitudeM": 4500,
       "reverseBlendDepthM": 1100
     },

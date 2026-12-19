@@ -7,7 +7,7 @@ provenance record is upgraded to `published` with a cited source.
 
 | Status | Records |
 | --- | ---: |
-| calibrated | 243 |
+| calibrated | 253 |
 | estimated | 256 |
 | derived | 130 |
 | regulatory_envelope | 5 |
@@ -21,6 +21,16 @@ provenance record is upgraded to `published` with a cited source.
 | atlas-lr105-ma6-1962 | minimumThrottle |  | simulation control equivalent, not a hardware throttle capability | NASA MA-6 fixed-burn event sequence, published Max-G and Exosphere aggregate propulsion model | mercury_atlas6_friendship7_1962.json |
 | atlas-lr105-ma6-1962 | ratedThrustVacuumN |  | simulator aggregate, not a component acceptance rating; do not interpret as YLR-105 hardware thrust | NASA published sea-level rating, MA-6 insertion state and Exosphere aggregate propulsion model | mercury_atlas6_friendship7_1962.json |
 | atlas-lr105-ma6-1962 | specificImpulseVacuumS |  | simulator aggregate, not a YLR-105 component acceptance value | NASA MA-6 orbital insertion state; Exosphere aggregate propulsion reconstruction | mercury_atlas6_friendship7_1962.json |
+| flight15-held-start-development | driftGuidance.windEntry.reverseAcrossM | 1 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.reverseLeadM | 38 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.additionalThrottle | 0.02 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.crossLeadS | 1 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.crossPreviewS | 3 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.driftOnsetMps | 5 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.driftSpanMps | 6 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.maxTrimReductionDeg | 0.6 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.steeringDelayS | 0.08 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
+| flight15-held-start-development | driftGuidance.windEntry.windStart.trimDegPerMps | 0.4 | Controller estimate. No measured chamber pressure or flight software parameters. Independent validation remains open. | Full-entry engineering trials, docs/audits/flight15_fixed_arm_control.md, projected arm approach | flight15_wind_start.json |
 | gemini8-titan2-glv8-1966-03-16 | aerothermalAndParachuteModel |  | simulator aggregate; no claim of exact Gemini aerodynamics | Gemini VIII Mission Report landing sequence and Exosphere capsule solver | gemini8_titan2_1966.json |
 | mercury-atlas6-friendship7-1962-02-20 | componentMassAllocation |  | individual allocations ±30%; Atlas aggregate exact to source precision | NASA published Atlas launch mass; Exosphere component allocation | mercury_atlas6_friendship7_1962.json |
 | mercury-atlas6-pitch-tape | boosterCutoffElevationDeg | 23.2 | insertion residuals -1.5 km perigee, +6.8 km apogee | NASA MA-6 published insertion 161 x 261 km; re-closed on distributed aerodynamics | rigid_body_fidelity_2026.json |
