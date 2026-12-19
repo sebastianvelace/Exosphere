@@ -190,7 +190,8 @@ public sealed class TowerCatchPhysicalGlide
                 (_noseHeading, angleOffset, LastWantedAcceleration) = drift.Steer(catchDefinition,
                     offset, horizontal, _approachAxis, reverse ? -across : across, reverse ? -up : up,
                     ship.Orientation.Rotate(Vector3d.Up),
-                    altitude, speed / body.GetGravityAt(ship.Position).Magnitude);
+                    altitude, speed / body.GetGravityAt(ship.Position).Magnitude,
+                    entry != null ? System.Math.Max(0.0, (altitude - entry.IgnitionAltitudeM) / sink) : timeToGo);
                 if (catchDefinition.HeldTrimDeg > 0)
                 {
                     double trim = catchDefinition.HeldTrimDeg;

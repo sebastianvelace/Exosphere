@@ -20,6 +20,12 @@ public sealed class TowerCatchDriftGuidance
     [JsonPropertyName("fineHeadingAltitudeM")] public double FineHeadingAltitudeM { get; init; }
     [JsonPropertyName("fineHeadingFrequencyRadPerS")] public double FineHeadingFrequencyRadPerS { get; init; }
 
+    /// <summary>
+    /// Experimental. Ground drift along the approach axis wanted at ignition (m/s, negative =
+    /// away from the cradle). Zero keeps the position-only target.
+    /// </summary>
+    [JsonPropertyName("ignitionDriftMps")] public double IgnitionDriftMps { get; init; }
+
     [JsonPropertyName("windEntry")] public TowerCatchWindEntry? WindEntry { get; init; }
     [JsonPropertyName("timedBurn")] public TowerCatchTimedBurn? TimedBurn { get; init; }
 
@@ -39,11 +45,17 @@ public sealed class TowerCatchDriftGuidance
 
     internal (Vector3d Heading, double AngleOffset, Vector3d Acceleration) Steer(
         TowerCatchBurnDefinition d, Vector3d offset, Vector3d velocity, Vector3d axis,
-        Vector3d across, Vector3d up, Vector3d nose, double altitude, double tau)
+        Vector3d across, Vector3d up, Vector3d nose, double altitude, double tau, double ignitionTimeS = 0.0)
     {
         // Integrating dv/dt = -v/tau gives v*tau remaining displacement. Keep the
         // extra flip throw separate from the long-range entry footprint target.
-        var residual = offset + axis * ExtraLeadM + velocity * tau;
+        // With an ignition drift, the velocity relaxes toward it and the ship then
+        // moves at that drift until ignition.
+        var reference = axis * IgnitionDriftMps;
+        double settle = ignitionTimeS > 0.0 ? tau * (1.0 - System.Math.Exp(-ignitionTimeS / tau)) : tau;
+        var residual = IgnitionDriftMps == 0.0
+            ? offset + axis * ExtraLeadM + velocity * tau
+            : offset + axis * ExtraLeadM + reference * ignitionTimeS + (velocity - reference) * settle;
         double cross = residual.Dot(across) + CrossLeadM;
         double heading = -AcquisitionHeadingDeg * MathUtils.DEG_TO_RAD;
         if (altitude < d.GlideFinalAlignmentAltitudeM) heading = 0.0;
@@ -55,10 +67,11 @@ public sealed class TowerCatchDriftGuidance
             heading = System.Math.Max(-d.GlideNoseConeDegrees * MathUtils.DEG_TO_RAD, bearing)
                 * System.Math.Clamp(cross / TurnBlendM, 0, 1);
         }
-        var reference = Quaterniond.FromAxisAngle(up, heading).Rotate(axis);
+        var headingReference = Quaterniond.FromAxisAngle(up, heading).Rotate(axis);
         var actual = (nose - up * nose.Dot(up)).Normalized;
         double projection = actual.Dot(across);
-        double drift = System.Math.Clamp(-residual.Dot(actual) * ClosingGainPerS, -MaxTailSpeedMps, MaxNoseSpeedMps);
+        double drift = System.Math.Clamp(-residual.Dot(actual) * ClosingGainPerS + reference.Dot(actual),
+            -MaxTailSpeedMps, MaxNoseSpeedMps);
         // Prioritize the direction that will lose authority when the nose aligns.
         if (altitude < TrackingAltitudeM && cross > 0 && projection < -MinimumProjection)
             drift = System.Math.Clamp(-cross * CrossGainPerS / projection, 0, MaxNoseSpeedMps);
@@ -66,6 +79,6 @@ public sealed class TowerCatchDriftGuidance
             : d.GlideZeroDriftAngleDegrees - drift / (tau * d.GlideLiftPerDegreeMps2);
         angle = System.Math.Clamp(angle, d.GlideMinimumAngleOfAttackDegrees, d.GlideMaximumAngleOfAttackDegrees);
         var lift = actual * ((d.GlideZeroDriftAngleDegrees - angle) * d.GlideLiftPerDegreeMps2);
-        return (reference, angle - d.GlideTerminalAngleOfAttackDegrees, lift - velocity / tau);
+        return (headingReference, angle - d.GlideTerminalAngleOfAttackDegrees, lift - velocity / tau);
     }
 }
