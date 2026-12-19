@@ -330,8 +330,9 @@ reserve new soundings for validation.
 
 ## Projected arm approach
 
-See the [December 19 handoff](flight15_handoff_2026-12-19.md) for observed
-cell counts, missing evidence and the next controlled experiments.
+See the [December 19 handoff](flight15_handoff_2026-12-19.md) for the reproduced
+nine-cell matrix, the per-flight failure diagnosis, rejected ablations and the
+recommended redesign.
 
 The paired held rows above describe the earlier fixture at 982c03e7.
 The revised experimental fixture leaves the game profile unchanged. It uses the

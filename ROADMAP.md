@@ -225,6 +225,14 @@ profile caught all three previously missed arrivals with surface speed rise belo
 1 m/s but only 67/100 overall. Neither that result nor the independent November
 12 and 14 soundings meet the combined target. Keep the two profiles separate.
 
+**Nine-cell qualification (2026-12-19), open.** The target is at least 95 of 100 catches
+in each of Nov 12/13/14 × 50/60/120 Hz, with every catch inside all bands, on fresh
+seeds. The held fixture reproduces 44–87 catches per cell and 10–85 inside every
+band (`docs/audits/flight15_fresh_held_88bea557.csv`). The diagnosis, rejected ablations
+and recommended redesign (approach into the surface wind and a full ignition-state
+target with a predicted flip throw) are in [the handoff](docs/audits/flight15_handoff_2026-12-19.md#diagnosis-after-reproduction-2026-12-19-second-session).
+The experiment runner is `Flight15CampaignRunner`, and `tools/flight15_campaign_report.py` summarizes its output.
+
 **2026-12-19 · [Flight 15 handoff and next experiments](docs/audits/flight15_handoff_2026-12-19.md).**
 The projected arm approach is experimental. Seven independent-seed cells
 were observed before interruption, with 456 catches and 321 inside all

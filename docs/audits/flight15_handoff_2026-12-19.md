@@ -84,6 +84,113 @@ EXOSPHERE_F15_CELLS="14:17134060:60" EXOSPHERE_F15_INDICES=0-99 \
 dotnet test ExosphereSimulation.Tests -c Release --filter FullyQualifiedName~Flight15CampaignRunner
 ```
 
+## Diagnosis after reproduction (2026-12-19, second session)
+
+Status is unchanged: **no cell passes**, the playable profile is untouched and
+the held fixture is still experimental. This section records what the per-flight
+telemetry showed and which hypotheses were tested, so the next agent starts
+from evidence instead of repeating trials.
+
+### Where the 900 flights fail
+
+Read with `python3 tools/flight15_campaign_report.py <out> --events`. Medians
+are centre-of-mass state relative to the cradle, `along` on the arm axis and
+`across` on up × arm.
+
+- **Nominal catches are already marginal.** At upright the ship is about
+  230 m out with 38 m/s of horizontal speed. At +16 s it is still 4 m and
+  5.3 m/s off, 18 m above the pins. The failures are the tail of the same
+  distribution, not a separate mode.
+- **The flip throw dominates the braking burden.** The held thrust and the
+  pitch-up add 25–50 m/s along the nose. The braking must remove it with
+  about 6 m/s² of lateral authority (19° cone) on 3 then 2 engines. The
+  attitude loop on two engines (about 0.24 rad/s² transverse) cannot reverse
+  the tilt fast enough. Traces show achieved lateral acceleration with the
+  opposite sign of the command for over a second near +16 s.
+- **Engines unavailable (140) is a terminal lateral failure.** The ship arrives
+  at pin height with the along-arm error outside the ±9.5 m rail zone or
+  with residual lateral speed. It then hovers on one engine until the header
+  propellant runs out. At +17 s the failed cases span −28 to +48 m along on
+  November 13 against −3 to +4 m for catches.
+- **Missed approaches (112) are glide-delivery failures.** Those flights ignite
+  hundreds of metres to kilometres from the lead point. November 12 also
+  ignites with a systematic 90–230 m cross-arm error. Below the 5.4 km final
+  alignment the nose holds the arm axis and the drift has no cross-arm
+  authority, while a 9 m/s crosswind keeps acting.
+- **Speed rise follows the surface-layer wind along the nose.** Speed rises
+  during mainstage between +3.2 and +4.4 s, while the axis is still within
+  about 15° of horizontal and the thrust adds horizontal ground speed along
+  the nose. Catches with 2 m/s or more of tailwind along the nose at hold end
+  violated the 1 m/s limit in 47–96 % of cases. With a headwind, none did.
+  The model is consistent with
+  rise ≈ [(v₀ + Δv_h)² − v₀²] / (2V) − Δv_down, where v₀ is the ground speed
+  along the nose when mainstage starts.
+- Do not use `GetProperAcceleration` to split aerodynamic and thrust terms.
+  Its drag term does not equal the integrated aerodynamic force (the residual
+  did not close by about 25 m/s²). Use the measured acceleration minus gravity
+  minus thrust instead.
+
+### Hypotheses tested this session (all on development seeds, 60 Hz)
+
+| Change | Nov 12 caught/all | Nov 13 | Nov 14 | Verdict |
+|---|---:|---:|---:|---|
+| Baseline held fixture | 80/71 | 66/53 | 47/10 | reference |
+| Approach side into the 0–1.5 km wind ([patch](flight15_intowind_side_2026-12-19.patch)) | 80/71 | 65/56 | 5/0 | rejected as is |
+| `maximumTiltDegrees` 26 | 57/38 | 33/4 | 44/10 | rejected |
+| `maximumTiltDegrees` 32 (game value) | 43/31 | 29/5 | 43/10 | rejected |
+
+With the side into the wind, November 14 reached the other side correctly
+(ignition −223 m along, 15 m across, nose aligned). Only 2 of 100 catches
+then violated the speed rise limit. But the flip threw the ship at about
+50 m/s and it overran the cradle, because ignition lead and throw are
+calibrated for the reverse side only. The tilt ablations show the held
+burn is a coupled calibration. Changing one limit breaks the others.
+**Stop tuning this controller one knob at a time.**
+
+### Recommended architecture for the next agent
+
+The data point to an energy-management problem across the glide/burn
+boundary rather than a missing gain:
+
+1. **Choose the approach side into the surface-layer wind.** The patch above
+   implements the selector. The rest of the chain must then be side-symmetric.
+   No calibration may exist only for one side (`reverse*` fields today).
+2. **Target a full ignition state, not a point.** Arrive drifting *away* from
+   the cradle along the nose, so the hold and flip throw first cancels that
+   velocity. This lowers both the speed rise and the throw the braking must
+   remove. Choose the lead from a predicted throw (mass, floor, slew, wind)
+   instead of the fixed `ignitionLeadM` plus side-specific offsets. A
+   reduced-order predictor-corrector below the tracking altitude fits the
+   problem. Model the belly-flop drift along the nose as a first-order lag
+   (τ ≈ V/g) driven by the angle-of-attack offset, plus the forecast wind
+   integral (`TowerCatchWindEntry.Drift`). Solve two segments of commanded
+   drift for position **and** velocity at ignition, and recompute each step.
+   Keep cross-arm authority (a bounded heading offset) below 5.4 km, and
+   release it only as late as the heading dynamics allow.
+3. **Then re-derive the braking with a smaller throw.** Fix the terminal time
+   from the vertical profile and keep the existing identified lateral planner
+   (`TowerCatchLateralPlanner`). Check its feasibility against the
+   upright state before tuning any gain.
+4. Validate every step with paired ablations on the development seeds. Only
+   then freeze, record nine new seeds and qualify.
+
+### Evidence and bookkeeping
+
+- Raw run directories live outside the repository in
+  `~/exosphere-runs/results/` (rows, events, traces, diffs, input hashes).
+  `~/exosphere-runs/WORKLOG.md` lists every run. In the repository,
+  `bash tools/flight15_campaign.sh <label> <cells> [indices] [profile] [edits] [trace]`
+  runs the experiment runner and keeps the evidence, for example
+  `bash tools/flight15_campaign.sh tilt26 "14:17134060:60" 0-99 held "MaximumTiltDegrees=26"`.
+  For frozen comparisons, build a detached worktree (`git worktree add --detach`)
+  and run from it while editing the main checkout. Each
+  100-flight cell takes about 80 s with ten threads on 12 cores, so a
+  nine-cell matrix takes about 13 min.
+- Development seeds (never use them for qualification): 151215, 261112,
+  261114, and every `fresh` seed 17132050–17134120 above. The three soundings
+  are development weather as well.
+- The secondary rendering task (see below) was not started in this session.
+
 ## Acceptance contract
 
 Pass **each** of the nine cells only when Caught ≥ 95 and All = Caught.

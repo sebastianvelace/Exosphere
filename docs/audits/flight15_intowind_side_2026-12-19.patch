@@ -1,0 +1,42 @@
+diff --git a/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs b/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs
+index 08000a44..61d641ca 100644
+--- a/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs
++++ b/ExosphereSimulation/Flight/TowerCatchPhysicalGlide.cs
+@@ -146,6 +146,13 @@ public sealed class TowerCatchPhysicalGlide
+                         double lag = speed / body.GetGravityAt(ship.Position).Magnitude;
+                         var projected = -toCradle + horizontal * lag + entry.Drift(ship, body, up, altitude);
+                         _armSide = projected.Dot(arms) > 0 ? 1 : -1;
++                        // Face the surface-layer wind: the approach axis points from the
++                        // side toward the cradle, so the side is downwind of it.
++                        if (entry.WindStart.IntoWindLayerTopM > 0)
++                        {
++                            double along = entry.WindStart.LayerWind(body, cradlePosition, up).Dot(arms.Normalized);
++                            if (System.Math.Abs(along) > 0.5) _armSide = along > 0 ? 1 : -1;
++                        }
+                         _sideProjected = true;
+                     }
+                     _approachAxis = -arms.Normalized * _armSide;
+diff --git a/ExosphereSimulation/Flight/TowerCatchWindEntry.cs b/ExosphereSimulation/Flight/TowerCatchWindEntry.cs
+index 839c91d8..30bb3018 100644
+--- a/ExosphereSimulation/Flight/TowerCatchWindEntry.cs
++++ b/ExosphereSimulation/Flight/TowerCatchWindEntry.cs
+@@ -121,6 +121,19 @@ public sealed record TowerCatchWindStart(
+     [property: JsonPropertyName("trimDegPerMps")] double TrimDegPerMps,
+     [property: JsonPropertyName("maxTrimReductionDeg")] double MaxTrimReductionDeg)
+ {
++    /// <summary>When positive, the approach side faces the mean wind below this height (m),
++    /// so the nose points into the surface-layer wind during the flip.</summary>
++    [JsonPropertyName("intoWindLayerTopM")] public double IntoWindLayerTopM { get; init; }
++
++    /// <summary>Mean wind (world) over the layer from the cradle to <see cref="IntoWindLayerTopM"/>.</summary>
++    internal Vector3d LayerWind(CelestialBody body, Vector3d cradle, Vector3d up)
++    {
++        const int slices = 15;
++        var sum = Vector3d.Zero;
++        for (int i = 0; i < slices; i++)
++            sum += body.Wind!.WindAt(body, cradle + up * (IntoWindLayerTopM * (i + 0.5) / slices));
++        return sum / slices;
++    }
+     internal void Validate(TowerCatchBurnDefinition d)
+     {
+         double[] values = [DriftOnsetMps, DriftSpanMps, AdditionalThrottle, SteeringDelayS,

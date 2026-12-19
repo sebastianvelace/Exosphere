@@ -31,7 +31,9 @@ full suite takes ~7 min instead of ~29 min. Use `ci_quick.sh` while iterating an
 once before pushing a batch of commits (GitHub Actions also runs the full suite). The full
 check writes `.ci_results/ci.trx`; `python3 tools/test_durations.py .ci_results/ci.trx
 --update-slow-list 60` lists the slowest tests and refreshes the slow list. Flight 14
-segment work has its own cached runner, `bash tools/flight14_segments.sh`.
+segment work has its own cached runner, `bash tools/flight14_segments.sh`. Flight 15 catch campaigns run
+through the opt-in `Flight15CampaignRunner` (env `EXOSPHERE_F15_*`, see
+`docs/audits/flight15_handoff_2026-12-19.md`); summarize with `tools/flight15_campaign_report.py`.
 
 Run Godot smoke checks when scene/game-layer behavior changes:
 
