@@ -12,13 +12,13 @@ using Xunit.Abstractions;
 public sealed class Flight15DispersionTests(ITestOutputHelper output)
 {
     private static readonly string? Campaign = System.Environment.GetEnvironmentVariable("EXOSPHERE_VERIFY_FLIGHT15");
-    private static string Fixture(string data, string name) =>
+    internal static string Fixture(string data, string name) =>
         Path.Combine(data, "..", "ExosphereSimulation.Tests", "Fixtures", "flight15_catch", name);
 
-    private static ProfileWind Sounding(string data, int day) =>
+    internal static ProfileWind Sounding(string data, int day) =>
         new(EnvironmentProductFile.Load(Fixture(data, $"brownsville_202611{day}_12z.envbin")));
 
-    private sealed record Sample(int Index, double North, double Upstream, double Mass, double Floor, double Slew);
+    internal sealed record Sample(int Index, double North, double Upstream, double Mass, double Floor, double Slew);
 
     // Pair the same arrival draws across rates. Keep each weather/rate cell
     // separate so an early failure cannot hide later outcomes.
@@ -71,7 +71,7 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
         Assert.InRange(caught.Length, 95, samples.Length);
     }
 
-    private static Sample[] Samples(int seedValue)
+    internal static Sample[] Samples(int seedValue)
     {
         var seed = new Random(seedValue);
         double Draw(double centre, double half) => centre + (2 * seed.NextDouble() - 1) * half;
@@ -158,7 +158,7 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
         AssertStart(f);
     }
 
-    private static void AssertStart(Flight15FlownLandingBurnTests.FlownBurn f)
+    internal static void AssertStart(Flight15FlownLandingBurnTests.FlownBurn f)
     {
         Assert.InRange(f.HoldEndS, 3, 3.75);
         Assert.InRange(f.PitchUpStartS, 3, 3.75);
@@ -166,10 +166,10 @@ public sealed class Flight15DispersionTests(ITestOutputHelper output)
         Assert.InRange(f.SurfacePeakMps2, 0, 15);
     }
 
-    private static Flight15FlownLandingBurnTests.FlownBurn Fly(Sample sample, ProfileWind wind, string data, int hz,
-        TowerCatchBurnDefinition? profile = null) =>
+    internal static Flight15FlownLandingBurnTests.FlownBurn Fly(Sample sample, ProfileWind wind, string data, int hz,
+        TowerCatchBurnDefinition? profile = null, Action<Flight15CatchBench>? observe = null) =>
         Flight15FlownLandingBurnTests.Fly(FormattableString.Invariant($"game:{sample.North:R}:{sample.Upstream:R}"),
-            hz, profile: profile ?? Flight15Mission.LoadCatchEstimate(data), catalogEdit: catalog =>
+            hz, profile: profile ?? Flight15Mission.LoadCatchEstimate(data), observe: observe, catalogEdit: catalog =>
             {
                 var cluster = catalog.Parts["starship_v3_engines_flight15"];
                 cluster.MinThrottle = sample.Floor;

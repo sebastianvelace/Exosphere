@@ -25,9 +25,9 @@ means unknown. Do not infer their values from other frequencies.
 | 12 | 50 | 17132050 | 87 | 85 | 85 | 2 | 0 | 0 | 0 |
 | 12 | 60 | 17132060 | 80 | 73 | 71 | 7 | 2 | 0 | 0 |
 | 12 | 120 | 17132120 | 81 | 75 | 75 | 6 | 0 | 0 | 0 |
-| 13 | 50 | 17133050 | — | — | — | — | — | — | — |
+| 13 | 50 | 17133050 | 61 | — | 46 | — | — | — | — |
 | 13 | 60 | 17133060 | 66 | 56 | 53 | 6 | 5 | 5 | 0 |
-| 13 | 120 | 17133120 | — | — | — | — | — | — | — |
+| 13 | 120 | 17133120 | 73 | — | 55 | — | — | — | — |
 | 14 | 50 | 17134050 | 51 | 33 | 17 | 15 | 27 | 7 | 1 |
 | 14 | 60 | 17134060 | 47 | 27 | 10 | 17 | 28 | 7 | 1 |
 | 14 | 120 | 17134120 | 44 | 25 | 10 | 17 | 25 | 5 | 3 |
@@ -50,6 +50,38 @@ not the lost run log.
 01f635049c080586ead89f1bc13b0ce0e3dd6120ca9c7bfa39771773a2333a50  brownsville_20261112_12z.envbin
 d94ca14e7d4c4322cea2f057886542be2c7ab70599105c5b322d5b508d72c2af  brownsville_20261113_12z.envbin
 fd0b849ccc47b6db2915e1f2a274ffc1e409c6715823612758417d4a93a938c8  brownsville_20261114_12z.envbin
+```
+
+### Reproduction on 88bea557 (2026-12-19)
+
+The full matrix was rerun from a detached worktree of `88bea557` with the
+fixture hashes above. All seven recovered cells reproduced exactly. The two
+missing cells are now measured (rows above): November 13 caught 61 at 50 Hz
+and 73 at 120 Hz, with 46 and 55 inside every band. All 900 rows, with the
+per-flight classification, are in [flight15_fresh_held_88bea557.csv](flight15_fresh_held_88bea557.csv).
+
+Across the matrix, 422 flights met every band. The misses were 140 engines
+unavailable, 112 missed approaches, 38 losses or unsettled ends and 8 pins
+that did not settle. The out-of-band catches were mostly speed rise and late
+cutoff. "Engines unavailable" is not an engine fault here: the ship reaches
+pin height with the fittings off the rails (along-arm error beyond the
+±9.5 m zone or residual lateral speed), hovers on one engine and exhausts
+its header propellant. The speed rise correlates with the low-level wind
+along the nose at hold end. With 2 m/s or more of tailwind, 47–96% of catches
+rose more than 1 m/s. With a headwind, none did.
+
+### Experiment runner
+
+`Flight15CampaignRunner.RunConfiguredCampaign` flies the same draws, sampling
+and bands with a read-only recorder. It writes one row per flight as each
+completes, plus arm-frame state at fixed glide altitudes and burn events, and
+optional dense traces. Rerunning the matrix with the recorder reproduced every
+outcome of the plain campaign. Example:
+
+```bash
+EXOSPHERE_F15_EXPERIMENT=1 EXOSPHERE_F15_OUT="$out" EXOSPHERE_F15_PROFILE=held \
+EXOSPHERE_F15_CELLS="14:17134060:60" EXOSPHERE_F15_INDICES=0-99 \
+dotnet test ExosphereSimulation.Tests -c Release --filter FullyQualifiedName~Flight15CampaignRunner
 ```
 
 ## Acceptance contract

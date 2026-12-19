@@ -52,7 +52,8 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
     internal static FlownBurn Fly(string capture, double hz, Action<TowerCatchBurnDefinition>? edit = null,
         Action<Exosphere.Simulation.Vessel>? shipEdit = null, Action<string>? trace = null,
         Action<Exosphere.Simulation.Construction.PartCatalog>? catalogEdit = null, bool alignArms = false,
-        TowerCatchBurnDefinition? profile = null, Action<Flight15CatchBench>? prepare = null)
+        TowerCatchBurnDefinition? profile = null, Action<Flight15CatchBench>? prepare = null,
+        Action<Flight15CatchBench>? observe = null)
     {
         bool shipped = capture.StartsWith("game", StringComparison.Ordinal);
         var definition = profile ?? TowerCatchBurnTests.Bench.Definition();
@@ -87,6 +88,7 @@ public sealed class Flight15FlownLandingBurnTests(ITestOutputHelper output)
         double holdRise = 0.0, holdTilt = 0.0, lastTrace = double.NegativeInfinity;
         bench.OnControlStep = b =>
         {
+            observe?.Invoke(b);
             if (b.Burn == null) return;
             double t = b.Burn.ElapsedS(b.Universe);
             var up = ship.CatchTargetUpWorld.Normalized;
