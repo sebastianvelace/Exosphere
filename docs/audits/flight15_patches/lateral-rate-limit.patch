@@ -1,0 +1,47 @@
+diff --git a/ExosphereSimulation/Flight/TowerCatchBurn.cs b/ExosphereSimulation/Flight/TowerCatchBurn.cs
+index d052b8b2..a55cc1f0 100644
+--- a/ExosphereSimulation/Flight/TowerCatchBurn.cs
++++ b/ExosphereSimulation/Flight/TowerCatchBurn.cs
+@@ -35,6 +35,8 @@ public sealed class TowerCatchBurn
+     private Vector3d _thrustTrim;
+     private Vector3d _previousHorizontalVelocity;
+     private Vector3d _lateralAcceleration;
++    private Vector3d _lastLateralCommand;
++    private bool _hasLateralCommand;
+     private bool _hasPreviousHorizontalVelocity;
+     private const double LateralAccelerationFilterS = 0.5;
+     private bool _settlingOnPins;
+@@ -385,6 +387,17 @@ public sealed class TowerCatchBurn
+         var horizontalAcceleration = homing;
+         if (horizontalAcceleration.Magnitude > verticalAcceleration * tanTilt)
+             horizontalAcceleration = horizontalAcceleration.Normalized * (verticalAcceleration * tanTilt);
++        if (Phase == TowerCatchBurnPhase.Braking && _definition.LateralCommandRateLimitMps3 > 0.0)
++        {
++            if (_hasLateralCommand)
++            {
++                var change = horizontalAcceleration - _lastLateralCommand;
++                double step = _definition.LateralCommandRateLimitMps3 * interval;
++                if (change.Magnitude > step) horizontalAcceleration = _lastLateralCommand + change.Normalized * step;
++            }
++            _lastLateralCommand = horizontalAcceleration;
++            _hasLateralCommand = true;
++        }
+         double demandAcceleration = System.Math.Sqrt(verticalAcceleration * verticalAcceleration
+             + horizontalAcceleration.MagnitudeSquared);
+ 
+diff --git a/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs b/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs
+index e78dc536..7289a17d 100644
+--- a/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs
++++ b/ExosphereSimulation/Flight/TowerCatchBurnDefinition.cs
+@@ -157,6 +157,11 @@ public sealed class TowerCatchBurnDefinition
+     /// </summary>
+     [JsonPropertyName("lateralAuthorityMps2")] public double LateralAuthorityMps2 { get; set; }
+     /// <summary>Factor on the bang-bang lateral time for the plant's lag and reversal.</summary>
++    /// <summary>
++    /// Experimental. Fastest change of the braking side-acceleration command (m/s³); the
++    /// tilt that produces it turns at a finite rate on two engines. Zero leaves it free.
++    /// </summary>
++    [JsonPropertyName("lateralCommandRateLimitMps3")] public double LateralCommandRateLimitMps3 { get; set; }
+     [JsonPropertyName("lateralTimeMargin")] public double LateralTimeMargin { get; set; } = 1.5;
+     [JsonPropertyName("terminalProfileClearanceM")] public double TerminalProfileClearanceM { get; set; }
+     [JsonPropertyName("terminalDecelerationMps2")] public double TerminalDecelerationMps2 { get; set; }

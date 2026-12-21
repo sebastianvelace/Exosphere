@@ -135,7 +135,7 @@ are centre-of-mass state relative to the cradle, `along` on the arm axis and
 | Change | Nov 12 caught/all | Nov 13 | Nov 14 | Verdict |
 |---|---:|---:|---:|---|
 | Baseline held fixture | 80/71 | 66/53 | 47/10 | reference |
-| Approach side into the 0–1.5 km wind ([patch](flight15_intowind_side_2026-12-19.patch)) | 80/71 | 65/56 | 5/0 | rejected as is |
+| Approach side into the 0–1.5 km wind ([patch](flight15_patches/intowind-side.patch)) | 80/71 | 65/56 | 5/0 | rejected as is |
 | `maximumTiltDegrees` 26 | 57/38 | 33/4 | 44/10 | rejected |
 | `maximumTiltDegrees` 32 (game value) | 43/31 | 29/5 | 43/10 | rejected |
 
@@ -173,6 +173,55 @@ boundary rather than a missing gain:
    upright state before tuning any gain.
 4. Validate every step with paired ablations on the development seeds. Only
    then freeze, record nine new seeds and qualify.
+
+### Third session (2026-12-21): structural trials
+
+All on development seeds at 60 Hz, same draws as the baseline row above.
+
+| Change | Nov 12 caught/all | Nov 13 | Nov 14 | Verdict |
+|---|---:|---:|---:|---|
+| `lateralMinimumHorizonPerZeroTime` 3.5 (base 4.5) | — | 34/5 | 29/5 | rejected |
+| `lateralMinimumHorizonPerZeroTime` 6 | — | 26/4 | 21/4 | rejected |
+| Same value 4.5 set through the edit path | — | 66/53 | — | edit path is exact |
+| 3→2 at 12.3 s (earliest 11.8 s, inside the 9–14 s band) | — | 68/46 | 45/10 | neutral |
+| Playable profile (no hold, 32° cone) | 16/0 | 94/0 | 10/0 | fits Nov 13 only; fails the hold bands by design |
+| Ignition drift target −8 m/s ([patch](flight15_patches/ignition-drift-target.patch)) | — | 45/22 | 3/0 | rejected |
+| Same, flown only below 3 km | — | 60/20 | 35/4 | rejected |
+| Ignition drift target +8 m/s | — | 56/15 | 29/0 | rejected |
+| Rate limit on the braking side command, 3 m/s³ ([patch](flight15_patches/lateral-rate-limit.patch)) | 42/30 | 23/6 | 31/4 | rejected |
+| Same, 6 m/s³ | 69/55 | 53/30 | 52/11 | rejected |
+
+Findings:
+
+- **The held calibration is a narrow local optimum.** A ±25 % change of the
+  planner horizon halves the catches, and no structural change tried here
+  survived without retuning the rest. Treat its ~200 numbers as one coupled
+  fit, not as independent knobs.
+- **The upright state decides the braking.** Catches inside every band fall
+  from 75 % at 35 m/s of closing speed at upright (tilt below 15°) to 12 % at
+  44 m/s. Even with closing speed below 37.5 m/s and cross-arm error below
+  60 m, only 82 % catch inside every band.
+- **Two-engine attitude bandwidth is the braking limit.** In failures from good
+  upright states (for example Nov 12, seed 17132050, 50 Hz, draw 90), the
+  planner's command swings with a period of about 3 s. Meanwhile the axis turns
+  at most about 10°/s and needs about 3.5 s to reverse a 17° lean. The ship
+  over-brakes, stops 14–17 m short of the cradle outside the ±9.5 m rail
+  zone, and hovers on one engine until the header propellant is exhausted. The
+  identified linear plant (`lateralPlantByEngines`) does not carry this tilt
+  rate and acceleration saturation.
+- **Drifting away from the cradle at ignition can lower the throw, but not
+  reliably.** In one variant, 10 m/s more backward drift lowered the upright
+  closing speed from 38.9 to 34.7 m/s. In another it did not (40.8 m/s),
+  because the throw also depends on the angle of attack and position at
+  ignition. The glide's tail drift saturates at the 100° angle-of-attack limit,
+  and the low-level wind opposes it on Nov 13.
+
+Next step (not started): replace the linear lateral plan in the braking with
+one that plans the tilt itself, with the measured tilt rate and acceleration
+limits per engine count. It should reach zero offset and velocity before the
+2→1 step and never command a lean reversal it cannot fly. Then target the
+ignition state from the glide and recalibrate glide and burn as one system on
+development seeds before any qualification.
 
 ### Evidence and bookkeeping
 
