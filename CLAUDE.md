@@ -141,6 +141,13 @@ Important implemented systems:
 - The active vessel is rendered at origin through `FloatingOrigin`.
 - Render scale: `1 Godot unit = 2.8 m`.
 - Planets are scaled-space backdrops, not placed at true render distances.
+- Views live in `scripts/CameraController.Views.cs` (`CameraView`: chase, ground telephoto, hull, cabin) and the
+  cut rules in `ExosphereSimulation/Visual/BroadcastCamera.cs` (pure, tested). `[C]` cycles them and ends on the
+  automatic director, which guided explorations and the catch chapter start with. Capture harnesses and payload
+  views own the chase camera (`TakeChase`). `Ground` sits by the pad, so ground patch, globe and sky follow the
+  camera, not the vessel: cut views with the tree running, never paused.
+- Player-facing flight text goes through `scripts/UI/HudText.cs` (English key, neutral Spanish); panels use the
+  `InterfaceTheme` shades instead of boxes. See `docs/audits/visual_pass_2026-12-25.md`.
 - `CloudLayer` integrates the clouds in front of the Earth once per frame; the globe and the local ground read
   it through `surface_weather_radiance`. Compatibility keeps the in-material integral. See
   `docs/audits/cloud_layer_2026-12-25.md`.

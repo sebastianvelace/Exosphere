@@ -113,9 +113,9 @@ Lighting follows simulation time. Warp forward to see dawn and night. The full H
 | `.` `,` | Warp up / down |
 | `F5` `F9` | Quicksave / quickload |
 | `F6` | Back to the last milestone checkpoint (campaign: saved on reaching orbit, TLI, lunar arrival, LOI, lunar orbit, TEI and entry; the debrief of a failed flight offers it too) |
-| `C` | Camera presets and cockpit |
+| `C` | Next camera: chase, ground, hull, cabin, automatic direction |
 | `V` | Vehicle assembly |
-| Right-drag | Orbit camera |
+| Right-drag | Orbit the chase camera, move the ground camera, look around from the hull and the cabin |
 | Wheel | Zoom |
 
 Warp levels are `1`, `2`, `3`, `5`, `10`, `50`, `100`, `200`, `1000`, `10000`, and `100000`. The sim clamps warp during powered flight and inside the atmosphere.
@@ -229,9 +229,11 @@ Source code is [MIT](LICENSE). Fonts, terrain, and other third-party assets keep
 The exterior flight HUD uses a broadcast-style bottom band: stage-aware engine
 boards for every launch vehicle (and independent Super Heavy and Starship boards),
 the piloting navball, an observed-event timeline,
-mission clock, surface speed, altitude, vertical speed, throttle, TWR and orbital
-apsides. `[F3]` cycles Minimal → Full → Clean; Full adds diagnostics and Clean
-retains only the navball and critical alerts. The menu exposes this choice under
+mission clock, surface speed, altitude, throttle and thrust-to-weight. `[F3]` cycles
+Minimal → Full → Clean; Full adds flight, orbit, event and systems columns and Clean
+retains only the navball and critical alerts. During entry and landing the left column
+becomes an altimeter with vertical and horizontal speed and load, the right one shows
+the heat shield, and the reserve is measured against the landing (header) tanks. The menu exposes this choice under
 Settings → Flight Telemetry. Legacy Clean settings migrate once to the broadcast
 band; explicitly choosing Clean afterwards remains persistent. Cockpit and map views use their existing
 instrument policies. Loaded flights without a known liftoff epoch display `SIM`

@@ -383,6 +383,12 @@ Nubes del ascenso (2026-12-25): ✅ el globo y el suelo comparten una sola capa 
 [mediciones y límites](docs/audits/cloud_layer_2026-12-25.md). Pendiente: a 40–50 ms el ascenso
 todavía no llega a 30 cuadros por segundo.
 
+Cámaras, imagen e interfaz (2026-12-25): ✅ `C` recorre seguimiento, teleobjetivo en tierra, casco,
+cabina y dirección automática; llamas y brillos más cálidos, cabina nueva, y un solo estilo para el
+vuelo, el descenso y el menú; cono de vapor transónico en vez del aro brillante, ver
+[cambios, mediciones y límites](docs/audits/visual_pass_2026-12-25.md). Pendiente: bandas horizontales
+tenues en las nubes del cielo vistas con el teleobjetivo, y textos en inglés en la exploración del Vuelo 14.
+
 Visual en paralelo: ✅ mallas procedurales detalladas de Mercury-Redstone, Atlas, Titan II/Gemini,
 Agena y Saturn V/Apollo/LM (`HistoricalVehicleMeshes`). Pendiente: contrastar libreas contra
 fotos (bandas del Titan, franjas de la Agena, roll pattern del Redstone).
