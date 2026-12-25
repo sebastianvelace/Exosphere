@@ -1,5 +1,10 @@
 # Flight 15 handoff · 2026-12-19
 
+> **Closed on 2026-12-24.** The nine cells passed on fresh seeds and the profile is in the game:
+> [qualification](flight15_nine_cell_qualification_2026-12-24.md). The `held_start.json` fixture and
+> the `held`, `fresh` and `fresh-held` campaigns named below were removed; check out `88bea557` to
+> repeat them.
+
 **Status: open.** No verified cell passed. The playable profile still uses the
 original immediate start. The projected approach and pressure schedule are
 opt-in through the bench fixture `ExosphereSimulation.Tests/Fixtures/flight15_catch/held_start.json`.
@@ -201,6 +206,10 @@ Findings:
   from 75 % at 35 m/s of closing speed at upright (tilt below 15°) to 12 % at
   44 m/s. Even with closing speed below 37.5 m/s and cross-arm error below
   60 m, only 82 % catch inside every band.
+- **Correction (2026-12-24): the next conclusion is wrong.** The same two engines brake the ship in
+  time. The limit was the control law and its model. See
+  [what limited the earlier profiles](flight15_nine_cell_qualification_2026-12-24.md#what-limited-the-earlier-profiles).
+  The original text stays as the record of that session.
 - **Two-engine attitude bandwidth is the braking limit.** In failures from good
   upright states (for example Nov 12, seed 17132050, 50 Hz, draw 90), the
   planner's command swings with a period of about 3 s. Meanwhile the axis turns
@@ -216,7 +225,7 @@ Findings:
   ignition. The glide's tail drift saturates at the 100° angle-of-attack limit,
   and the low-level wind opposes it on Nov 13.
 
-Next step (not started): replace the linear lateral plan in the braking with
+Next step (done on 2026-12-24, see the [qualification](flight15_nine_cell_qualification_2026-12-24.md)): replace the linear lateral plan in the braking with
 one that plans the tilt itself, with the measured tilt rate and acceleration
 limits per engine count. It should reach zero offset and velocity before the
 2→1 step and never command a lean reversal it cannot fly. Then target the

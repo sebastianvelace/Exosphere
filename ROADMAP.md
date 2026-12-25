@@ -209,36 +209,25 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
    rails and header propellant, and checks upright 4.5–6.5 s, peak ≤ 15 m/s², 3→2 at
    9–14 s, 2→1 at 16–18.5 s and cutoff at 17.6–19.6 s.
 4. ✅ **The same at 60 and 120 Hz.** All 15 cases pass the tighter timing bands.
-   The 2→1 step takes 16.96–17.10 s and cutoff takes 17.96–18.86 s.
+   Current times are in item 8.
 5. ✅ **Adopt the 148 t V3 chapter.** The game and matrix share the single-burn
    seed and catch profile. [Legacy test decisions](docs/audits/flight15_fixed_arm_control.md#chapter-migration).
 6. ✅ **Godot verification.** `CAPTURE_MENU_MODAL=flight15catchverify` catches from the menu
-   at the game's rate. HUD 3→2→1→0, cutoff +18.0 s, held on both pins +21.1 s.
-7. ✅ **Provenance.** The register covers 190 profile and entry fields including
+   at the game's rate. HUD 3→2→1→0, cutoff +18.6 s, held on both pins +20.8 s.
+7. ✅ **Provenance.** The register covers every profile and entry field including
    switches and matrix elements. The Raptor 3 floor remains a calibration at 28%.
    The 10°/s slew and 148 t entry mass are estimates.
 
-**Stretch remains open across weather.** The [wind-entry observer](docs/audits/flight15_fixed_arm_control.md#wind-entry-observer)
-caught 100/100 at 60 Hz on the development sample. All 100 met the five original
-bands. The game still starts without a low-pressure hold. A separate held-start
-profile caught all three previously missed arrivals with surface speed rise below
-1 m/s but only 67/100 overall. Neither that result nor the independent November
-12 and 14 soundings meet the combined target. Keep the two profiles separate.
+8. ✅ **Nine-cell qualification (2026-12-24).** 99–100 of 100 catches in each of Nov 12/13/14 ×
+   50/60/120 Hz on seeds recorded before the run, 895 of 900 in total, every catch inside every
+   band including the low-thrust start. The qualified profile is the one the game flies, and the
+   menu run catches at 50, 60 and 120 frames per second.
+   [Result, protocol and limits](docs/audits/flight15_nine_cell_qualification_2026-12-24.md).
 
-**Nine-cell qualification (2026-12-19), open.** The target is at least 95 of 100 catches
-in each of Nov 12/13/14 × 50/60/120 Hz, with every catch inside all bands, on fresh
-seeds. The held fixture reproduces 44–87 catches per cell and 10–85 inside every
-band (`docs/audits/flight15_fresh_held_88bea557.csv`). The diagnosis, rejected ablations
-and recommended redesign (approach into the surface wind and a full ignition-state
-target with a predicted flip throw) are in [the handoff](docs/audits/flight15_handoff_2026-12-19.md#diagnosis-after-reproduction-2026-12-19-second-session).
-The experiment runner is `Flight15CampaignRunner`, and `tools/flight15_campaign_report.py` summarizes its output.
-
-**2026-12-19 · [Flight 15 handoff and next experiments](docs/audits/flight15_handoff_2026-12-19.md).**
-The projected arm approach is experimental. Seven independent-seed cells
-were observed before interruption, with 456 catches and 321 inside all
-bounds across 700 entries. None reached the per-cell target. Reproduce
-November 13 at 50 and 120 Hz and preserve the complete matrix before
-changing guidance. The [rendering benchmark](docs/audits/pad_materials_2026-12-17.md)
+**Known gaps of that result.** The guidance uses the flown sounding as its forecast, so sensitivity to
+forecast error is unknown. The ship lights at about 1.26 km and 111 m/s, higher and faster than flown
+(0.9–1.1 km, 94–102 m/s). In still air one of 300 ships cuts off late (19.96 s). The centre engines sit
+closer to the axis than their nozzles allow. The [rendering benchmark](docs/audits/pad_materials_2026-12-17.md)
 still needs cold-frame and hardware GPU verification.
 
 ## Objetivo anterior (2026-10-21)

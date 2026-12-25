@@ -32,8 +32,11 @@ once before pushing a batch of commits (GitHub Actions also runs the full suite)
 check writes `.ci_results/ci.trx`; `python3 tools/test_durations.py .ci_results/ci.trx
 --update-slow-list 60` lists the slowest tests and refreshes the slow list. Flight 14
 segment work has its own cached runner, `bash tools/flight14_segments.sh`. Flight 15 catch campaigns run
-through the opt-in `Flight15CampaignRunner` (env `EXOSPHERE_F15_*`, see
-`docs/audits/flight15_handoff_2026-12-19.md`); summarize with `tools/flight15_campaign_report.py`.
+through the opt-in `Flight15CampaignRunner` (env `EXOSPHERE_F15_*`, wrapper `tools/flight15_campaign.sh`);
+summarize with `tools/flight15_campaign_report.py`. The qualified catch, its protocol and its limits are in
+`docs/audits/flight15_nine_cell_qualification_2026-12-24.md`: a change to that guidance needs a new
+qualification on unused seeds and the menu check (`CAPTURE_MENU_MODAL=flight15catchverify`), because the
+bench holds the Earth still and the game does not.
 
 Run Godot smoke checks when scene/game-layer behavior changes:
 

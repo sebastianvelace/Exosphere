@@ -1,5 +1,10 @@
 # Flight 15 fixed-arm control audit
 
+> **Current result:** [nine-cell qualification, 2026-12-24](flight15_nine_cell_qualification_2026-12-24.md).
+> This page is the record of the work before it. Its tables describe older profiles, and the
+> `held_start.json` fixture and the `held` and `fresh-held` campaigns were removed when the held
+> start became the game's profile. Check out `88bea557` to repeat them.
+
 ## Plant prediction before changing guidance
 
 At 148,000 kg and sea level the Flight 15 map gives 784 kN per engine at 28%. With g ≈ 9.81 m/s², upright net acceleration for 3/2/1 engines is +6.08/+0.78/−4.51 m/s². Two at minimum need about 22° tilt for vertical equilibrium. One can hover at about 52%. These are static values before propellant consumption, drag and pressure corrections. At 10°/s and 30°/s² a neutral-to-15° gimbal move with zero end rates takes 1.83 s. Even instantaneous ±0.24 rad/s² needs 2.95 s to turn 30° rest-to-rest. The flip can add roughly 16 m/s per second horizontally before drag and tilt losses.

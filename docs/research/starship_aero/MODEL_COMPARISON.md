@@ -401,6 +401,13 @@ noted. The measurement history is in
     lean authority the 15° gimbal gives. Gate the result against the rows of this table: light
     at about 1 km, vertical within about 6 s, three engines down to about 0.3 km, and a burn of
     about 19 s.
+  - *Model on 2026-12-24* (895 catches from 70 km in dated winds,
+    [qualification](../../audits/flight15_nine_cell_qualification_2026-12-24.md)): light at 1.26 km
+    of pin clearance and 111 m/s, vertical at 6.2 s, 3→2 at 10.6 s, 2→1 at 17.7 s, off at 18.7 s
+    (medians), one engine alone for 0.9 s. The order and the timing now follow the broadcast. The
+    ship still lights higher and faster than flown and turns upright 0.7 s later.
+  - *Not observable:* the overlay counts burning engines without telling which mount stays lit. The
+    model keeps the one off the pin line, so that its steady lean runs along the rails.
 - **Seven flights on the SpaceX overlays (2026-12-08, `webcast_telemetry` in the same
   dataset).**
 
