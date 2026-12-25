@@ -128,6 +128,8 @@ law and from errors in what it assumed.
   limit applies to the plan plus the air moment, so a rare large air moment leaves gimbal travel
   unused. (4) The entry prediction starts from the centre of mass and the glide law from the skirt,
   about 20 m apart. They are errors of the guidance's own model, not of the simulated physics.
+- **The entry is suborbital.** The chapter starts at 70 km and 1.8 km/s, falling steeply, so the load
+  peaks at 5.8 g near 28 km. An orbital return spreads the braking over a longer and gentler entry.
 - **Ignition is higher and faster than flown.** Median 1.26 km of pin clearance at 111 m/s, against
   0.9–1.1 km and 94–102 m/s on Flights 11–15. The ship is upright 0.7 s later than the broadcast.
 - **The skirt speeds up during the flip.** The surface-speed band uses the centre of mass. The

@@ -8,9 +8,11 @@ has_not() { rg -qF -- "$1" "$2" && fail "$3" || true; }
 
 shader="$ROOT/assets/shaders/earth_ground.gdshader"
 ortho="$ROOT/assets/shaders/earth_ortho.gdshaderinc"
+transport="$ROOT/assets/shaders/surface_atmosphere.gdshaderinc"
 controller="$ROOT/scripts/EarthGroundController.cs"
 manifest="$ROOT/data/launch_sites/starbase_terrain.json"
 launch_shader="$ROOT/assets/shaders/launch_surface.gdshader"
+launch_detail="$ROOT/assets/shaders/launch_surface.gdshaderinc"
 launch_pad="$ROOT/scripts/LaunchPadController.cs"
 far_field="$ROOT/scripts/StarbaseFarField.cs"
 surface="$ROOT/assets/shaders/earth_surface.gdshader"
@@ -19,9 +21,10 @@ simulation="$ROOT/scripts/SimulationBridge.cs"
 lighting="$ROOT/scripts/PhaseLightingController.cs"
 
 [[ -f "$launch_shader" ]] || fail "launch surface shader is missing"
-has 'v_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz' "$launch_shader" "launch surface detail is not world-space stable"
-has 'float aggregate = noise01' "$launch_shader" "launch surface has no aggregate breakup"
-has 'float grain = noise01' "$launch_shader" "launch surface has no fine grain"
+has 'v_slab_position = VERTEX.xz;' "$launch_shader" "launch surface detail is not anchored to its slab"
+has_not 'ALPHA =' "$launch_shader" "opaque launch surfaces must keep their depth, or the ground patch covers them"
+has 'float aggregate = noise01' "$launch_detail" "launch surface has no aggregate breakup"
+has 'float grain = noise01' "$launch_detail" "launch surface has no fine grain"
 has 'CreateLaunchSurfaceMaterial' "$launch_pad" "launch pad does not bind procedural surface materials"
 has 'ApplySurface("OrbitalPadApron"' "$launch_pad" "starbase apron is not textured"
 
@@ -65,7 +68,7 @@ has 'float coastal_belt = 1.0 - smoothstep' "$shader" "Earth ground has no coast
 if rg -q 'StarbaseWetlandSkirt|StarbaseDuneShoulder|StarbaseCoastalFill' "$launch_pad"; then
   fail "starbase ground cookies are still authored in LaunchPadController"
 fi
-has 'uniform float edge_fade' "$launch_shader" "launch surface has no skirt edge fade"
+has 'uniform float edge_fade' "$ROOT/assets/shaders/launch_surface_fade.gdshader" "launch surface has no skirt edge fade"
 has 'edgeFade: 1f' "$launch_pad" "starbase wetland skirt does not fade into the planetary patch"
 has 'PatchRadiusUnits = 280_000f' "$controller" "Earth ground disc does not reach the geometric horizon"
 has 'EarthVisualHandoffLowM = 12_000.0' "$origin" "scaled Earth handoff starts too late for the local terrain coverage"
@@ -113,7 +116,7 @@ has '"macro_runtime_extent_m": 50000.0' "$manifest" "macro terrain extent is und
 has 'PadShadowMaxDistance = 1_100f' "$lighting" "pad directional shadows do not cover the tower/stack"
 has 'ShadowMode.Parallel4Splits' "$lighting" "pad shadows do not preserve near-field contact detail"
 has 'DirectionalShadowSplit1 = 0.08f' "$lighting" "pad shadow cascades are not biased toward nearby geometry"
-has 'ShadowNormalBias, 0.45f' "$lighting" "pad shadow normal bias is too detached from contact surfaces"
+has 'ShadowNormalBias, 1.0f' "$lighting" "pad shadow normal bias does not clear the acne on sunlit slabs, or detaches contact shadows"
 has 'LightAngularDistance, 0.53f' "$lighting" "sun shadows do not use the real solar angular diameter"
 has 'AmbientLightSkyContribution = AmbientSkyContribution' "$lighting" "procedural sky does not contribute ambient light"
 has 'ReflectedLightSource = Godot.Environment.ReflectionSource.Sky' "$lighting" "procedural sky is not a specular reflection source"
@@ -125,6 +128,11 @@ has '_env.SsrEnabled = screenSpaceEffects && forwardPlus' "$lighting" "Reflectio
 
 # The local overlay and global planet share optical transport and physical depth.
 has '#include "res://assets/shaders/surface_atmosphere.gdshaderinc"' "$shader" "detail must use bounded camera-to-ground transport"
+has 'for (int i = 0; i < 6; i++)' "$transport" "short daylight paths lost their six-sample quadrature"
+has 'for (int i = 0; i < 24; i++) {' "$transport" "long paths need the full quadrature, with a constant count: a variable one is slower on the GPU"
+has_not 'sphere_distance_m - ' "$shader" "a bias along the view ray buries slabs at grade when the camera looks down"
+has 'GradeY - 0.19f * U, 20f * U' "$ROOT/scripts/LaunchPadController.cs" "the wetland skirt must stay under the conventional apron"
+has 'sphere_distance_m * (1.0 - lift)' "$shader" "the overlay must lie a constant height above the globe"
 has 'ALPHA     = clamp(fade, 0.0, 1.0) * rim;' "$shader" "terrain handoff must use coverage instead of replacing terrain RGB with haze"
 has 'DEPTH = physical_backdrop_depth' "$shader" "overlay depth must match the geographic surface"
 has 'BindSurfaceLuts(_mat)' "$controller" "terrain must share the sky density and solar profiles"

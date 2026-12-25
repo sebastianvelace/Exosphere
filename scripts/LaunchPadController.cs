@@ -39,6 +39,7 @@ public partial class LaunchPadController : Node3D
     private const float U = 1f / 2.8f;   // metres → render units
     private static readonly LaunchComplexSpec Spec = LaunchComplexSpec.StarbasePostDeluge;
     private static Shader? _launchSurfaceShader;
+    private static Shader? _launchSurfaceFadeShader;
     private const float GradeY = 0f;
     private static readonly float VehicleInterfaceY = (float)Spec.VehicleInterfaceElevation * U;
 
@@ -287,6 +288,12 @@ public partial class LaunchPadController : Node3D
         {
             ApplySurface("OrbitalPadApron", concrete);
             ApplySurface("OlmFoundationMat", gravel);
+            // Graded caliche, as bright as the yard around it in the NAIP photograph.
+            var fill = CreateLaunchSurfaceMaterial(
+                new Color(0.76f, 0.71f, 0.60f), 0.28f, 0.22f, 0.08f, 0.0f);
+            ApplySurface("WestSupportFill", fill);
+            ApplySurface("EastUtilityFill", fill);
+            ApplySurface("PersonnelParking", asphalt);
             ApplySurface("StateHighway4Access", asphalt);
             ApplySurface("TankFarmServiceLane", asphalt);
         }
@@ -314,14 +321,18 @@ public partial class LaunchPadController : Node3D
         float edgeFade = 0f, float edgeHalfX = 1f, float edgeHalfZ = 1f)
     {
         _launchSurfaceShader ??= GD.Load<Shader>("res://assets/shaders/launch_surface.gdshader");
-        var material = new ShaderMaterial { Shader = _launchSurfaceShader };
+        _launchSurfaceFadeShader ??= GD.Load<Shader>("res://assets/shaders/launch_surface_fade.gdshader");
+        var material = new ShaderMaterial { Shader = edgeFade > 0f ? _launchSurfaceFadeShader : _launchSurfaceShader };
         material.SetShaderParameter("base_color", color);
         material.SetShaderParameter("detail_scale", scale);
         material.SetShaderParameter("detail_strength", detail);
         material.SetShaderParameter("grain_strength", grain);
         material.SetShaderParameter("wetness", wetness);
-        material.SetShaderParameter("edge_fade", edgeFade);
-        material.SetShaderParameter("edge_half", new Vector2(edgeHalfX, edgeHalfZ));
+        if (edgeFade > 0f)
+        {
+            material.SetShaderParameter("edge_fade", edgeFade);
+            material.SetShaderParameter("edge_half", new Vector2(edgeHalfX, edgeHalfZ));
+        }
         return material;
     }
 
@@ -348,7 +359,8 @@ public partial class LaunchPadController : Node3D
         var marsh = Mat(new Color(0.17f, 0.21f, 0.16f), 0.98f, 0.0f);
         Spawn("SpaceportWetlandSkirt",
             new BoxMesh { Size = new Vector3(4800f * U, 0.28f * U, 3600f * U) },
-            marsh, new Vector3(-40f * U, GradeY + 0.06f * U, 20f * U));
+            // The top lies 5 cm under the apron, which would otherwise be buried with its road.
+            marsh, new Vector3(-40f * U, GradeY - 0.19f * U, 20f * U));
         Spawn("RaisedLaunchDeck",
             new CylinderMesh
             {
@@ -577,10 +589,11 @@ public partial class LaunchPadController : Node3D
         }
 
         // Highway 4 / site access approaches from inland and terminates west of the pad.
+        const float roadYawDeg = -5f;
+        var roadCentre = new Vector3(-92f, 0.12f, 58f);
         SpawnRot("StateHighway4Access",
             new BoxMesh { Size = new Vector3(14f * U, 0.18f * U, 330f * U) },
-            asphalt, new Vector3(-92f * U, GradeY + 0.12f * U, 58f * U),
-            new Vector3(0, -5f, 0));
+            asphalt, roadCentre * U + new Vector3(0, GradeY, 0), new Vector3(0, roadYawDeg, 0));
         Spawn("TankFarmServiceLane",
             new BoxMesh { Size = new Vector3(115f * U, 0.16f * U, 11f * U) },
             asphalt, new Vector3(52f * U, GradeY + 0.11f * U, 38f * U));
@@ -596,10 +609,13 @@ public partial class LaunchPadController : Node3D
                 joint, new Vector3(0, GradeY + 0.37f * U, i * 18f * U));
         }
 
-        for (int i = 0; i < 9; i++)
-            Spawn($"HighwayCenterMark{i}", new BoxMesh
+        // The marks follow the road, which is not aligned with the pad grid.
+        var roadDirection = Vector3.Back.Rotated(Vector3.Up, Mathf.DegToRad(roadYawDeg));
+        for (int i = 0; i < 12; i++)
+            SpawnRot($"HighwayCenterMark{i}", new BoxMesh
                 { Size = new Vector3(0.35f * U, 0.04f * U, 8f * U) },
-                paint, new Vector3(-92f * U, GradeY + 0.23f * U, (-78f + i * 28f) * U));
+                paint, (roadCentre + roadDirection * (-154f + i * 28f)) * U
+                    + new Vector3(0, GradeY + 0.11f * U, 0), new Vector3(0, roadYawDeg, 0));
     }
 
     private void BuildNightFloodlights()

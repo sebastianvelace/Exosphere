@@ -227,8 +227,9 @@ one coherent commit and a push. Flown references (MODEL_COMPARISON item 7): ligh
 **Known gaps of that result.** The guidance uses the flown sounding as its forecast, so sensitivity to
 forecast error is unknown. The ship lights at about 1.26 km and 111 m/s, higher and faster than flown
 (0.9–1.1 km, 94–102 m/s). In still air one of 300 ships cuts off late (19.96 s). The centre engines sit
-closer to the axis than their nozzles allow. The [rendering benchmark](docs/audits/pad_materials_2026-12-17.md)
-still needs cold-frame and hardware GPU verification.
+closer to the axis than their nozzles allow. The December 17 rendering change
+was slower on a hardware GPU; it is [corrected and measured](docs/audits/flight15_pad_visuals_2026-12-24.md),
+cold frames included.
 
 ## Objetivo anterior (2026-10-21)
 
@@ -369,6 +370,12 @@ sol real. Pendiente: el terreno satelital y el mar siguen claros de noche (piso 
 "luz horneada" en el piso. ✅ Barra fija de controles (`ControlHintBar`) sobre la banda
 inferior con las teclas de la fase actual: plataforma, ascenso, órbita, docking, descenso o
 Control de Misión volando; Clean la oculta.
+
+Plataforma de Starbase (2026-12-24): ✅ losas, ruta y tanques completos desde cualquier cámara, grano
+fijo a cada losa, sombras sin rayas y atmósfera cercana más barata. En la GPU integrada el despegue
+pasa de 49,6 a 27,5 ms por cuadro (p50) y la captura de 33,7 a 31,0 ms, ver
+[mediciones y límites](docs/audits/flight15_pad_visuals_2026-12-24.md). Pendiente: las nubes
+volumétricas llevan el cuadro a 165 ms a 8,6 km de altura, y LC-36 no tiene foto del terreno.
 
 Visual en paralelo: ✅ mallas procedurales detalladas de Mercury-Redstone, Atlas, Titan II/Gemini,
 Agena y Saturn V/Apollo/LM (`HistoricalVehicleMeshes`). Pendiente: contrastar libreas contra

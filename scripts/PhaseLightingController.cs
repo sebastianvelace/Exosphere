@@ -396,8 +396,8 @@ public partial class PhaseLightingController : Node
             _light.ShadowBias = 0.025f;
         if (!_light.DirectionalShadowBlendSplits)
             _light.DirectionalShadowBlendSplits = true;
-        if (FloatDiffers(_light.ShadowNormalBias, 0.45f))
-            _light.ShadowNormalBias = 0.45f;
+        if (FloatDiffers(_light.ShadowNormalBias, 1.0f))
+            _light.ShadowNormalBias = 1.0f;
         if (FloatDiffers(_light.LightAngularDistance, 0.53f))
             _light.LightAngularDistance = 0.53f;
         if (FloatDiffers(_light.ShadowBlur, 1.0f))

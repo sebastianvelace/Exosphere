@@ -82,6 +82,12 @@ varying vec3 v_world_tangent_n;
 varying vec2 v_patch;   // patch-local (east, north) offset in metres
 varying vec2 v_terrain_slope; // measured dH/dEast, dH/dNorth from 3DEP
 
+// Height of the overlay above the globe (m), and its least share of the camera altitude, which
+// keeps the two apart at the resolution of the depth buffer.
+const float OVERLAY_LIFT_M = 0.05;
+const float OVERLAY_MIN_LIFT = 0.00005;
+const float GRAIN_STRENGTH = 0.32;
+
 vec2 hash2(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
 	return -1.0 + 2.0 * fract(sin(p) * 43758.5453123);
@@ -89,9 +95,9 @@ vec2 hash2(vec2 p) {
 float gnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(dot(hash2(i + vec2(0,0)), f - vec2(0,0)),
-	               dot(hash2(i + vec2(1,0)), f - vec2(1,0)), u.x),
-	           mix(dot(hash2(i + vec2(0,1)), f - vec2(0,1)),
-	               dot(hash2(i + vec2(1,1)), f - vec2(1,1)), u.x), u.y);
+		           dot(hash2(i + vec2(1,0)), f - vec2(1,0)), u.x),
+		       mix(dot(hash2(i + vec2(0,1)), f - vec2(0,1)),
+		           dot(hash2(i + vec2(1,1)), f - vec2(1,1)), u.x), u.y);
 }
 float noise01(float value) {
 	return clamp(0.5 + 0.5 * value, 0.0, 1.0);
@@ -211,24 +217,6 @@ void fragment() {
 	surface = mix(muted, coastal, coastal_grade);
 	surface *= 0.82;
 
-	// The 8K orbital map is excellent for continents, but at launch altitude one
-	// texel can cover tens of kilometres. Add four restrained spatial scales so
-	// the pad has believable coast, scrub, soil and terrain breakup instead of a
-	// stretched smooth colour field. This is a calibrated visual reconstruction,
-	// not a claim of measured Cape Canaveral topography.
-	float macro = noise01(gnoise(v_patch * 0.000012 + vec2(17.0, 43.0)));
-	float regional = noise01(gnoise(v_patch * 0.000075 + vec2(-29.0, 11.0)));
-	float terrain = noise01(gnoise(v_patch * 0.00042 + vec2(7.0, -19.0)));
-	float fine = noise01(gnoise(v_patch * 0.0032 + vec2(3.0, 5.0)));
-	// At 20–100 m camera altitude the visible footprint is only tens of metres;
-	// kilometre-scale noise is invisible there. These two final bands represent
-	// scrub/soil breakup and compact launch-site grain at the correct screen scale.
-	vec2 warp = vec2(gnoise(v_patch * 0.0009), gnoise(v_patch * 0.0009 + 19.0));
-	vec2 warped = v_patch + warp * 1800.0;
-    // Keep low-altitude detail below the pixel-frequency limit of the play
-    // camera. The previous 0.045 band produced moire stripes across the pad.
-    float local_scrub = noise01(gnoise(warped * 0.0035 + vec2(-13.0, 29.0)));
-    float ground_grain = noise01(gnoise(warped * 0.0065 + vec2(47.0, -37.0)));
 	float dist = length(v_world_pos - CAMERA_POSITION_WORLD);
 	float view_up = max(dot(N, V), 0.0);
 	// Preview the later atmospheric-perspective term so high-frequency ground
@@ -238,54 +226,77 @@ void fragment() {
 		(1.0 - smoothstep(0.002, 0.38, view_up)) * horizon_haze_strength);
 	float close_detail = (1.0 - haze_preview) * smoothstep(0.03, 0.30, view_up);
 	float land_mask = 1.0 - water_hint;
-	float macro_grade = mix(macro, regional, 0.68);
-	float soil_breakup = ((terrain - 0.5) * 0.16 + (fine - 0.5) * 0.075
-		+ (local_scrub - 0.5) * 0.08 + (ground_grain - 0.5) * 0.03) * close_detail;
-	vec3 soil_tint = vec3(1.00, 0.86, 0.66);
-	surface *= 0.62 + 0.80 * macro_grade;
-	surface += land_mask * soil_breakup * soil_tint;
-	float det = gnoise(v_patch * 0.0006) + 0.5 * gnoise(v_patch * 0.0028);
-	surface *= 1.0 + detail_strength * det * close_detail;
-
-	// Within tens of kilometres of the pad the 8K orbital map is a few stretched
-	// texels — at Boca Chica those texels are open water, which is why the play
-	// camera used to show a toy-blue tiled plane. Rebuild sand, marsh, lagoon and
-	// Gulf out to ~80 km (nadir at 6–20 km still has to read as a peninsula, not
-	// a cookie) and only then hand back to Blue Marble.
 	vec2 site_patch = v_patch + site_patch_offset_m;
 	float pad_range = length(site_patch);
-	float site_core = 1.0 - smoothstep(80.0, 1400.0, pad_range);
-	float coastal_belt = 1.0 - smoothstep(400.0, 140000.0, pad_range);
-	float map_blend = smoothstep(90000.0, 180000.0, pad_range);
-	float coast_noise = noise01(gnoise(site_patch * 0.00018 + vec2(91.0, -17.0)));
-	float inlet = noise01(gnoise(site_patch * 0.00048 + vec2(-41.0, 23.0)));
-	float gulf = smoothstep(200.0, 8000.0, site_patch.x);
-	float lagoon = smoothstep(300.0, 12000.0, -site_patch.x);
-	float reconstructed_water = max(
-		(1.0 - site_core) * coastal_belt
-			* smoothstep(0.52, 0.80, mix(inlet, coast_noise, 0.42)),
-		max(gulf, lagoon * 0.88) * coastal_belt * (1.0 - site_core * 0.55));
-	float flats_var = noise01(gnoise(warped * 0.000018 + vec2(3.0, 8.0)));
-	// Boca Chica is a low sandy barrier island with scrub and tidal flats;
-	// Kennedy/Cape Canaveral is a wetter barrier-island complex with marsh and
-	// lagoon vegetation. Keep the fallback distinct until measured coverage owns it.
-    vec3 boca_marsh = mix(vec3(0.23, 0.24, 0.18), vec3(0.31, 0.29, 0.21), flats_var);
-    vec3 florida_marsh = mix(vec3(0.16, 0.25, 0.18), vec3(0.25, 0.34, 0.22), flats_var);
-    vec3 marsh = mix(boca_marsh, florida_marsh, site_profile);
-    vec3 boca_flats = mix(vec3(0.36, 0.34, 0.25), boca_marsh, 0.32 * flats_var);
-    vec3 florida_flats = mix(vec3(0.28, 0.34, 0.24), florida_marsh, 0.40 * flats_var);
-    vec3 flats = mix(boca_flats, florida_flats, site_profile);
-	vec3 near_water = mix(vec3(0.05, 0.14, 0.20), vec3(0.04, 0.17, 0.22), site_profile);
-	vec3 pad_ground = mix(flats, near_water, reconstructed_water);
-    // A restrained concrete apron gives the launch site a readable hardstand
-    // at 20–100 m without turning the entire local patch into a grey disc.
-    // The concrete apron is the pad itself, not a kilometre-wide disc that
-    // hides the NAIP roads and berms around the tower.
-    float apron = 1.0 - smoothstep(40.0, 110.0, pad_range);
-    vec3 apron_color = vec3(0.23, 0.24, 0.23);
-    pad_ground = mix(pad_ground, apron_color, apron * 0.55);
-	surface = mix(pad_ground, surface, map_blend);
-	surface = mix(surface, pad_ground, site_core * 0.92);
+	// Observed imagery replaces this reconstruction completely where it covers, which is every
+	// pixel around the pad: do not compute thirteen noise fields to throw them away.
+	float context_weight = context_coverage(v_patch);
+	if (!open_water_patch && max(max(regional_weight, macro_weight), context_weight) < 1.0) {
+		// The 8K orbital map is excellent for continents, but at launch altitude one
+		// texel can cover tens of kilometres. Add four restrained spatial scales so
+		// the pad has believable coast, scrub, soil and terrain breakup instead of a
+		// stretched smooth colour field. This is a calibrated visual reconstruction,
+		// not a claim of measured Cape Canaveral topography.
+		float macro = noise01(gnoise(v_patch * 0.000012 + vec2(17.0, 43.0)));
+		float regional = noise01(gnoise(v_patch * 0.000075 + vec2(-29.0, 11.0)));
+		float terrain = noise01(gnoise(v_patch * 0.00042 + vec2(7.0, -19.0)));
+		float fine = noise01(gnoise(v_patch * 0.0032 + vec2(3.0, 5.0)));
+		// At 20–100 m camera altitude the visible footprint is only tens of metres;
+		// kilometre-scale noise is invisible there. These two final bands represent
+		// scrub/soil breakup and compact launch-site grain at the correct screen scale.
+		vec2 warp = vec2(gnoise(v_patch * 0.0009), gnoise(v_patch * 0.0009 + 19.0));
+		vec2 warped = v_patch + warp * 1800.0;
+		// Keep low-altitude detail below the pixel-frequency limit of the play
+		// camera. The previous 0.045 band produced moire stripes across the pad.
+		float local_scrub = noise01(gnoise(warped * 0.0035 + vec2(-13.0, 29.0)));
+		float ground_grain = noise01(gnoise(warped * 0.0065 + vec2(47.0, -37.0)));
+		float macro_grade = mix(macro, regional, 0.68);
+		float soil_breakup = ((terrain - 0.5) * 0.16 + (fine - 0.5) * 0.075
+			+ (local_scrub - 0.5) * 0.08 + (ground_grain - 0.5) * 0.03) * close_detail;
+		vec3 soil_tint = vec3(1.00, 0.86, 0.66);
+		surface *= 0.62 + 0.80 * macro_grade;
+		surface += land_mask * soil_breakup * soil_tint;
+		float det = gnoise(v_patch * 0.0006) + 0.5 * gnoise(v_patch * 0.0028);
+		surface *= 1.0 + detail_strength * det * close_detail;
+
+		// Within tens of kilometres of the pad the 8K orbital map is a few stretched
+		// texels — at Boca Chica those texels are open water, which is why the play
+		// camera used to show a toy-blue tiled plane. Rebuild sand, marsh, lagoon and
+		// Gulf out to ~80 km (nadir at 6–20 km still has to read as a peninsula, not
+		// a cookie) and only then hand back to Blue Marble.
+		float site_core = 1.0 - smoothstep(80.0, 1400.0, pad_range);
+		float coastal_belt = 1.0 - smoothstep(400.0, 140000.0, pad_range);
+		float map_blend = smoothstep(90000.0, 180000.0, pad_range);
+		float coast_noise = noise01(gnoise(site_patch * 0.00018 + vec2(91.0, -17.0)));
+		float inlet = noise01(gnoise(site_patch * 0.00048 + vec2(-41.0, 23.0)));
+		float gulf = smoothstep(200.0, 8000.0, site_patch.x);
+		float lagoon = smoothstep(300.0, 12000.0, -site_patch.x);
+		float reconstructed_water = max(
+			(1.0 - site_core) * coastal_belt
+				* smoothstep(0.52, 0.80, mix(inlet, coast_noise, 0.42)),
+			max(gulf, lagoon * 0.88) * coastal_belt * (1.0 - site_core * 0.55));
+		float flats_var = noise01(gnoise(warped * 0.000018 + vec2(3.0, 8.0)));
+		// Boca Chica is a low sandy barrier island with scrub and tidal flats;
+		// Kennedy/Cape Canaveral is a wetter barrier-island complex with marsh and
+		// lagoon vegetation. Keep the fallback distinct until measured coverage owns it.
+		vec3 boca_marsh = mix(vec3(0.23, 0.24, 0.18), vec3(0.31, 0.29, 0.21), flats_var);
+		vec3 florida_marsh = mix(vec3(0.16, 0.25, 0.18), vec3(0.25, 0.34, 0.22), flats_var);
+		vec3 marsh = mix(boca_marsh, florida_marsh, site_profile);
+		vec3 boca_flats = mix(vec3(0.36, 0.34, 0.25), boca_marsh, 0.32 * flats_var);
+		vec3 florida_flats = mix(vec3(0.28, 0.34, 0.24), florida_marsh, 0.40 * flats_var);
+		vec3 flats = mix(boca_flats, florida_flats, site_profile);
+		vec3 near_water = mix(vec3(0.05, 0.14, 0.20), vec3(0.04, 0.17, 0.22), site_profile);
+		vec3 pad_ground = mix(flats, near_water, reconstructed_water);
+		// A restrained concrete apron gives the launch site a readable hardstand
+		// at 20–100 m without turning the entire local patch into a grey disc.
+		// The concrete apron is the pad itself, not a kilometre-wide disc that
+		// hides the NAIP roads and berms around the tower.
+		float apron = 1.0 - smoothstep(40.0, 110.0, pad_range);
+		vec3 apron_color = vec3(0.23, 0.24, 0.23);
+		pad_ground = mix(pad_ground, apron_color, apron * 0.55);
+		surface = mix(pad_ground, surface, map_blend);
+		surface = mix(surface, pad_ground, site_core * 0.92);
+	}
 	// Observed footprints overlay continuous geographic context. The imagery
     // mask is independent of the geometric disc and atmospheric visibility.
 	surface = context_surface(surface, v_patch);
@@ -302,6 +313,17 @@ void fragment() {
 		regional_surface * 1.08 + (regional_surface - vec3(regional_luma)) * 0.35,
 		0.0, 1.0);
 	surface = mix(surface, near_ortho, near_pad * regional_weight);
+	// The aerial photograph resolves 2.4 m, so from the pad cameras it magnifies into a blur.
+	// Procedural soil and scrub grain fills the scales below it. It is not measured, it averages
+	// to the photograph, and each band retires before it is finer than two pixels.
+	float footprint_m = max(length(dFdx(v_patch)), length(dFdy(v_patch)));
+	if (footprint_m < 1.3 && regional_weight > 0.0 && !open_water_patch) {
+		float grain = gnoise(site_patch / 2.6) * (1.0 - smoothstep(0.6, 1.3, footprint_m));
+		if (footprint_m < 0.35)
+			grain += gnoise(site_patch / 0.7) * (1.0 - smoothstep(0.16, 0.35, footprint_m));
+		float dry = 1.0 - smoothstep(0.0, 0.10, surface.b - surface.r);
+		surface *= 1.0 + GRAIN_STRENGTH * grain * dry * regional_weight;
+	}
 
 	// A small normal perturbation makes the multi-scale breakup respond to the
 	// sun direction. It is deliberately low amplitude: this gives texture relief
@@ -360,10 +382,13 @@ void fragment() {
     float physical_distance_m = length(v_world_pos - CAMERA_POSITION_WORLD) * metres_per_unit;
     float sphere_distance_m = surface_distance_m(view_ray);
     // This material is a surface-detail overlay. Use the same geographic depth
-    // as the globe, with a metre-scale decal bias, not the coarse patch chord.
+    // as the globe, not the coarse patch chord. The overlay wins over the globe because it
+    // lies a constant height above it: a bias along the view ray instead rises with the
+    // camera's pitch, and from above it buried every slab and road built at grade.
     if (sphere_distance_m > 0.0) {
+        float lift = max(OVERLAY_LIFT_M / max(physical_camera_altitude_m, 1.0), OVERLAY_MIN_LIFT);
         vec3 physical_view = (VIEW_MATRIX * vec4(view_ray, 0.0)).xyz
-            * (max(sphere_distance_m - 1.5, 0.01) / metres_per_unit);
+            * (sphere_distance_m * (1.0 - lift) / metres_per_unit);
         DEPTH = physical_backdrop_depth(physical_view, PROJECTION_MATRIX);
     } else {
         discard;

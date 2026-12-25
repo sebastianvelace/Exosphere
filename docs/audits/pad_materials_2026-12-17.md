@@ -1,5 +1,10 @@
 # Pad materials and near-ground transport
 
+> **Corrected on 2026-12-24.** The benchmark below ran on a software renderer. On the integrated
+> GPU the variable sample count of the atmosphere loop made the ascent view 2.5 ms slower per frame,
+> not faster; the steel and tile changes cost nothing measurable. The loop is replaced, see
+> [the measurements](flight15_pad_visuals_2026-12-24.md).
+
 Steel roughness now varies by rolled sheet and across circumferential welds.
 Unwrapped pixel footprints control the visibility of seams and grain. The TPS
 grid uses half the rectangular lattice period on both axes, including √3/2

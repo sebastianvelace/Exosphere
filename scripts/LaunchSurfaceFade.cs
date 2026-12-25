@@ -43,7 +43,7 @@ internal sealed class LaunchSurfaceFade
         }
         else if (binding.Material is ShaderMaterial shader)
         {
-            // Civil shader materials are authored by CreateLaunchSurfaceMaterial.
+            // Only launch_surface_fade.gdshader can dissolve; the opaque variant ignores this.
             shader.SetShaderParameter("surface_opacity", opacity);
         }
     }

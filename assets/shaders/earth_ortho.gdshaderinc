@@ -84,9 +84,13 @@ float macro_validity(vec2 uv) {
         : raster_edge_weight(uv) * legacy_radial_weight(uv)
             * smoothstep(0.62, 0.80, mask) * macro_no_data_factor(uv);
 }
+float context_coverage(vec2 patch_m) {
+    if (!context_ortho_enabled) return 0.0;
+    vec2 uv = raster_uv(patch_m, context_size_m);
+    return smoothstep(0.0, 0.15, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+}
 vec3 context_surface(vec3 fallback, vec2 patch_m) {
     if (!context_ortho_enabled) return fallback;
-    vec2 uv = raster_uv(patch_m, context_size_m);
-    return mix(fallback, texture(context_ortho_tex, uv).rgb,
-        smoothstep(0.0, 0.15, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y))));
+    return mix(fallback, texture(context_ortho_tex, raster_uv(patch_m, context_size_m)).rgb,
+        context_coverage(patch_m));
 }
