@@ -21,25 +21,24 @@ public partial class TrainingPanel : PanelContainer
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", InterfaceTheme.PanelStyle(0.88f, 14, 11));
+        AddThemeStyleboxOverride("panel", InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Left));
         SetAnchorsPreset(LayoutPreset.TopLeft);
         CustomMinimumSize = new Vector2(360, 0);
-        OffsetLeft = 18;
-        OffsetTop = 312;
+        OffsetLeft = 0;
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 5);
         AddChild(content);
         _title = new Label();
-        InterfaceTheme.ApplyBody(_title, 13);
+        InterfaceTheme.ApplyBody(_title, 15);
         content.AddChild(_title);
         _instructions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(332, 0) };
-        InterfaceTheme.ApplyBody(_instructions, 11);
+        InterfaceTheme.ApplyBody(_instructions, 13);
         _instructions.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
         content.AddChild(_instructions);
         _status = new Label();
-        InterfaceTheme.ApplyMono(_status, 11);
+        InterfaceTheme.ApplyMono(_status, 13);
         content.AddChild(_status);
     }
 

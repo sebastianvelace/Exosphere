@@ -46,12 +46,11 @@ public partial class MissionObjectivesPanel : PanelContainer
 
     public override void _Ready()
     {
-        AddThemeStyleboxOverride("panel", InterfaceTheme.PanelStyle(0.88f, 14, 11));
+        AddThemeStyleboxOverride("panel", InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Left));
         SetAnchorsPreset(LayoutPreset.TopLeft);
         CustomMinimumSize = new Vector2(GuideWidth, 0);
-        OffsetLeft = 18;
-        // Below the TIME readout (y ≈ 232–298), which used to cover the guide's first line.
-        OffsetTop = 312;
+        OffsetLeft = 0;
+        // HUDController stacks it below the loads panel (HUDController.LeftColumnTop).
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
 
@@ -61,21 +60,21 @@ public partial class MissionObjectivesPanel : PanelContainer
 
         // Mission guide: the step to do now, how to do it, and what comes next.
         _guideNow = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(GuideWidth - 28, 0) };
-        InterfaceTheme.ApplyBody(_guideNow, 13);
+        InterfaceTheme.ApplyBody(_guideNow, 15);
         _guideNow.AddThemeColorOverride("font_color", InterfaceTheme.Text);
         content.AddChild(_guideNow);
         _guideHint = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(GuideWidth - 28, 0) };
-        InterfaceTheme.ApplyBody(_guideHint, 11);
+        InterfaceTheme.ApplyBody(_guideHint, 13);
         _guideHint.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
         content.AddChild(_guideHint);
         _guideNext = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(GuideWidth - 28, 0) };
-        InterfaceTheme.ApplyMono(_guideNext, 9);
+        InterfaceTheme.ApplyBody(_guideNext, 12);
         _guideNext.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
         content.AddChild(_guideNext);
         content.AddChild(new HSeparator());
 
         _header = new Label { Text = "MISSION OBJECTIVES" };
-        InterfaceTheme.ApplyLabel(_header, 12);
+        InterfaceTheme.ApplyLabel(_header, 15);
         _header.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
         content.AddChild(_header);
 
@@ -84,7 +83,7 @@ public partial class MissionObjectivesPanel : PanelContainer
         content.AddChild(_rowBox);
 
         _hiddenSummary = new Label();
-        InterfaceTheme.ApplyMono(_hiddenSummary, 9);
+        InterfaceTheme.ApplyBody(_hiddenSummary, 12);
         _hiddenSummary.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
         content.AddChild(_hiddenSummary);
     }

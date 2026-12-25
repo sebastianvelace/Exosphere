@@ -21,8 +21,8 @@ public partial class AttitudeNavball : Control
     // Flat instrument ball: two tones and a white horizon, no gloss and no gradient.
     private static readonly Color PanelBg     = InterfaceTheme.PanelDeep;
     private static readonly Color PanelBorder = InterfaceTheme.EdgeStrong;
-    private static readonly Color SkyCol      = new(0.145f, 0.155f, 0.170f, 1f);
-    private static readonly Color GroundCol   = new(0.048f, 0.051f, 0.055f, 1f);
+    private static readonly Color SkyCol      = new(0.13f, 0.29f, 0.47f, 1f);
+    private static readonly Color GroundCol   = new(0.24f, 0.17f, 0.11f, 1f);
     private static readonly Color HorizonCol  = InterfaceTheme.Text;
     private static readonly Color HorizonOutline = new(0f, 0f, 0f, 0.72f);
     private static readonly Color LadderCol   = new(0.80f, 0.81f, 0.83f, 0.52f);
@@ -129,7 +129,7 @@ public partial class AttitudeNavball : Control
 
         // ── Local navigation frame at the vessel ──────────────────────────────
         var up = (vessel.Position - body.Position).Normalized;          // radial out
-        var spinAxis = new Vector3d(0, 1, 0);                           // body north (sim convention)
+        var spinAxis = body.RotationAxis;                               // the real pole, as the presenter uses
         var north = (spinAxis - up * spinAxis.Dot(up));
         north = north.MagnitudeSquared > 1e-9 ? north.Normalized
                                               : AnyPerpendicular(up);
@@ -291,6 +291,7 @@ public partial class AttitudeNavball : Control
         if (_heldVisible)       DrawHeldMarker(center + RotateOffset(_held, roll));
 
         // Heading tape under the ball + numeric attitude line.
+        if (Compact) return;
         DrawHeadingTape(new Vector2(center.X, center.Y + Radius + 14f));
         DrawAttitudeText();
     }
@@ -475,6 +476,12 @@ public partial class AttitudeNavball : Control
         // Centre pointer.
         DrawLine(new Vector2(top.X, top.Y), new Vector2(top.X, top.Y + 16f), Reticle, 1.4f, true);
     }
+
+    /// <summary>
+    /// Set while the ball sits scaled down in the broadcast band, where its tape and captions
+    /// would land below a readable size. The HUD panels carry those numbers.
+    /// </summary>
+    public bool Compact { get; set; }
 
     private void DrawAttitudeText()
     {

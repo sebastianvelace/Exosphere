@@ -111,21 +111,26 @@ public partial class CockpitInstruments : Node
 }
 
 /// <summary>
-/// One cockpit screen's 2D content (Which: 0 PFD, 1 attitude, 2 engines/entry). Same flight-test
-/// tokens as the exterior HUD: flat near-black, hairline rules, condensed labels, monospaced
-/// numbers, and colour used only to carry a state.
+/// One cockpit screen's 2D content (Which: 0 primary flight, 1 orbit, 2 propulsion and entry). Same
+/// tokens as the exterior HUD: flat near-black, hairline rules, condensed labels, monospaced numbers.
+/// Drawn on a 768×512 page, the shape of the display; the square render target stretches back to it.
 /// </summary>
 public partial class ScreenPanel : Control
 {
     public int Which;
 
-    private static readonly Color Bg    = new(0.020f, 0.021f, 0.023f);
+    private const float PageWidth = 768f, PageHeight = 512f;
+    private static readonly Vector2 PageScale = new(512f / PageWidth, 1f);
+    private static readonly Color Bg    = new(0.012f, 0.013f, 0.016f);
     private static readonly Color Rule  = InterfaceTheme.Edge;
     private static readonly Color White = InterfaceTheme.Text;
     private static readonly Color Dim   = InterfaceTheme.TextMuted;
-    private static readonly Color Faint = InterfaceTheme.TextFaint;
     private static readonly Color Amber = InterfaceTheme.Warning;
-    private static readonly Color Green = InterfaceTheme.Success;
+    private static readonly Color Alert = InterfaceTheme.Alert;
+    private static readonly Color Path  = new(0.47f, 0.78f, 0.96f);
+    // The one instrument where blue over brown is the reading itself.
+    private static readonly Color Sky    = new(0.10f, 0.27f, 0.46f);
+    private static readonly Color Ground = new(0.25f, 0.17f, 0.10f);
     private Font _font = null!;
     private Font _labelFont = null!;
 
@@ -137,155 +142,196 @@ public partial class ScreenPanel : Control
 
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, new Vector2(512, 512)), Bg);
-        DrawRect(new Rect2(4, 4, 504, 504), Rule, false, 1f);
-
+        DrawSetTransform(Vector2.Zero, 0f, PageScale);
+        DrawRect(new Rect2(0, 0, PageWidth, PageHeight), Bg);
         var snapshot = HUDController.LatestSnapshot;
-        if (snapshot == null) { Text(180, 250, "NO SIGNAL", Dim, 26); return; }
-
+        if (snapshot == null)
+        {
+            Text(PageWidth / 2f, 264, HudText.Get("NO SIGNAL"), Dim, 30, HorizontalAlignment.Center);
+            return;
+        }
         switch (Which)
         {
-            case 0: DrawPfd(snapshot); break;
-            case 1: DrawAttitude(snapshot); break;
-            default: DrawEngines(snapshot); break;
+            case 0: DrawPrimary(snapshot); break;
+            case 1: DrawOrbit(snapshot); break;
+            default: DrawPropulsion(snapshot); break;
         }
     }
 
-    private void DrawPfd(FlightHudSnapshot snapshot)
+    private void DrawPrimary(FlightHudSnapshot s)
     {
-        Heading(20, 40, "PRIMARY FLIGHT", 460);
-        Label(20, 90, "SPEED");
-        Text(20, 150, $"{snapshot.SurfaceSpeedMps * 3.6:N0}", White, 60);
-        Label(360, 150, "KM/H");
-        Label(20, 210, "MACH");
-        Text(150, 210, FormatMach(snapshot.MachNumber), White, 30);
-        Label(20, 260, "ALTITUDE");
-        Text(
-            20,
-            312,
-            snapshot.AltitudeM >= 1000
-                ? $"{snapshot.AltitudeM / 1000:N1} km"
-                : $"{snapshot.AltitudeM:N0} m",
-            White,
-            44);
-        Label(20, 380, "VERT SPEED");
-        Text(
-            20,
-            425,
-            $"{snapshot.VerticalSpeedMps:+0;-0} m/s",
-            snapshot.VerticalSpeedMps >= 0 ? White : Amber,
-            32);
-        Label(300, 380, "G-LOAD");
-        Text(300, 425, double.IsFinite(snapshot.ProperAccelerationG) ? $"{snapshot.ProperAccelerationG:F2} g" : "—",
-            snapshot.ProperAccelerationG > 4.0 ? Amber : White, 32);
+        var centre = new Vector2(PageWidth / 2f, 212f);
+        DrawAttitude(centre, 164f, s);
+        Label(28, 118, "SPEED");
+        Text(28, 178, $"{s.SurfaceSpeedMps * 3.6:N0}", White, 50);
+        Label(28, 210, "KM/H");
+        Label(28, 282, "MACH");
+        Text(28, 324, Number(s.MachNumber, s.MachNumber >= 10.0 ? "F1" : "F2"), White, 34);
+        float right = PageWidth - 28f;
+        bool high = s.AltitudeM >= 1000.0;
+        Label(right, 118, "ALTITUDE", HorizontalAlignment.Right);
+        Text(right, 178, high ? $"{s.AltitudeM / 1000.0:N1}" : $"{s.AltitudeM:N0}", White, 50, HorizontalAlignment.Right);
+        Label(right, 210, high ? "KM" : "M", HorizontalAlignment.Right);
+        Label(right, 282, "VERTICAL M/S", HorizontalAlignment.Right);
+        Text(right, 324, $"{s.VerticalSpeedMps:+0;−0;0}", White, 34, HorizontalAlignment.Right);
+
+        DrawRect(new Rect2(28, 404, PageWidth - 56, 1), Rule);
+        Column(28, "PITCH", Degrees(s.VehiclePitchDeg, true), White);
+        Column(214, "HEADING", Degrees(s.HeadingDeg, false), White);
+        Column(400, "AOA", Degrees(s.AngleOfAttackDeg, false), White);
+        Column(586, "LOAD", Number(s.ProperAccelerationG, "F2") + " g", s.ProperAccelerationG > 4.0 ? Amber : White);
     }
 
-    private void DrawAttitude(FlightHudSnapshot snapshot)
+    private void Column(float x, string label, string value, Color color)
     {
-        Heading(20, 40, "ATTITUDE", 460);
-        var c = new Vector2(256, 260);
-        float r = 172f;
-        double pitch = snapshot.VehiclePitchDeg;
+        Label(x, 440, label);
+        Text(x, 482, value, color, 32);
+    }
 
-        // Sky/ground split shifted by pitch — two flat tones, white horizon.
-        DrawCircle(c, r, new Color(0.145f, 0.155f, 0.170f));
-        if (double.IsFinite(pitch))
+    /// <summary>Horizon seen past a fixed nose mark: pitch slides the ladder and bank turns it.</summary>
+    private void DrawAttitude(Vector2 centre, float radius, FlightHudSnapshot s)
+    {
+        double pitch = s.VehiclePitchDeg;
+        DrawCircle(centre, radius, Sky);
+        if (!double.IsFinite(pitch))
         {
-            float ph = (float)(pitch / 90.0) * r;
-            DrawRect(new Rect2(c.X - r, c.Y - ph, 2 * r, r + ph + 4),
-                new Color(0.048f, 0.051f, 0.055f));
-            DrawLine(new Vector2(c.X - r, c.Y - ph), new Vector2(c.X + r, c.Y - ph), White, 2f);
+            DrawCircle(centre, radius, InterfaceTheme.Track);
+            Text(centre.X, centre.Y + 8, HudText.Get("NO ATTITUDE"), Dim, 22, HorizontalAlignment.Center);
+            return;
         }
-        else Text(150, 320, "NO ATTITUDE", Dim, 22);
-        DrawArc(c, r, 0, Mathf.Tau, 48, InterfaceTheme.EdgeStrong, 1f);
-        // Fixed nose reticle.
-        DrawLine(c - new Vector2(28, 0), c - new Vector2(8, 0), White, 2f);
-        DrawLine(c + new Vector2(8, 0), c + new Vector2(28, 0), White, 2f);
-
-        Label(20, 460, "PITCH");
-        Text(110, 460, FormatDegrees(pitch, signed: true), White, 24);
-        Label(230, 460, "AOA");
-        Text(300, 460, FormatDegrees(snapshot.AngleOfAttackDeg, signed: false), White, 24);
-        Label(20, 496, "BANK");
-        Text(110, 496, FormatDegrees(snapshot.AerodynamicBankDeg, signed: true), White, 24);
-        if (snapshot.SurfaceSpeedMps > 1 && double.IsFinite(snapshot.FlightPathAngleDeg))
-            Text(300, 496, "PROGRADE", Green, 18);
+        float bank = double.IsFinite(s.AerodynamicBankDeg) ? Mathf.DegToRad((float)-s.AerodynamicBankDeg) : 0f;
+        var along = new Vector2(Mathf.Cos(bank), Mathf.Sin(bank));
+        var down = new Vector2(-along.Y, along.X);
+        const float perDegree = 3.4f;
+        float drop = Mathf.Clamp((float)pitch * perDegree, -radius, radius);
+        // Ground: the part of the disc below the horizon chord.
+        if (drop < radius - 0.5f)
+        {
+            var segment = new Vector2[41];
+            float half = Mathf.Acos(Mathf.Clamp(drop / radius, -1f, 1f));
+            for (int i = 0; i < segment.Length; i++)
+            {
+                float a = Mathf.Lerp(-half, half, i / (float)(segment.Length - 1));
+                segment[i] = centre + (down * Mathf.Cos(a) + along * Mathf.Sin(a)) * radius;
+            }
+            DrawColoredPolygon(segment, Ground);
+        }
+        for (int mark = -90; mark <= 90; mark += 10)
+        {
+            float offset = ((float)pitch - mark) * perDegree;
+            if (Mathf.Abs(offset) > radius * 0.86f) continue;
+            float limit = Mathf.Sqrt(radius * radius - offset * offset);
+            float half = mark == 0 ? limit : Mathf.Min(limit, mark % 30 == 0 ? 54f : 28f);
+            var at = centre + down * offset;
+            DrawLine(at - along * half, at + along * half, new Color(1, 1, 1, mark == 0 ? 0.95f : 0.55f),
+                mark == 0 ? 2.5f : 1.5f, true);
+            if (mark != 0 && mark % 30 == 0)
+                Text(at.X + along.X * (half + 24f), at.Y + along.Y * (half + 24f) + 6f, $"{mark}",
+                    new Color(1, 1, 1, 0.75f), 16, HorizontalAlignment.Center);
+        }
+        DrawArc(centre, radius, 0, Mathf.Tau, 72, InterfaceTheme.EdgeStrong, 2f, true);
+        foreach (float side in new[] { -1f, 1f })
+            DrawPolyline([centre + new Vector2(side * 66, 0), centre + new Vector2(side * 26, 0),
+                centre + new Vector2(side * 26, 12)], Amber, 4f, true);
+        DrawCircle(centre, 4f, Amber);
     }
 
-    private void DrawEngines(FlightHudSnapshot snapshot)
+    private void DrawOrbit(FlightHudSnapshot s)
     {
-        Heading(20, 40, "PROPULSION / ENTRY", 460);
-        Label(20, 90, "THRUST");
-        Text(250, 90, $"{snapshot.CurrentThrustN / 1000:N0} kN", White, 22);
-        Label(20, 132, "THROTTLE");
-        DrawRect(new Rect2(250, 118, 230, 16), InterfaceTheme.Track);
-        DrawRect(new Rect2(250, 118, 230 * (float)snapshot.Throttle, 16), White);
-        DrawRect(new Rect2(250, 118, 230, 16), Rule, false, 1f);
-        Label(20, 178, "TWR");
-        Text(
-            250,
-            178,
-            $"{snapshot.ThrustToWeightRatio:N2}",
-            snapshot.ThrustToWeightRatio >= 1 ? White : Amber,
-            22);
-        Label(20, 220, "STAGE Δv");
-        Text(250, 220, double.IsFinite(snapshot.StageDeltaVMps) ? $"{snapshot.StageDeltaVMps:N0} m/s" : "—", White, 22);
-
-        Heading(20, 272, "ENTRY", 460);
-        Label(20, 312, "DYN q");
-        Text(250, 312, double.IsFinite(snapshot.DynamicPressurePa) ? $"{snapshot.DynamicPressurePa / 1000:N1} kPa" : "—", White, 22);
-        if (snapshot.DynamicPressurePa > 28_000)
-            Text(400, 312, "MAX-Q", Amber, 20);
-        Label(20, 350, "HEAT FLUX");
-        Text(250, 350, FormatHeatFlux(snapshot.StagnationHeatFluxWPerM2), White, 22);
-
-        Label(20, 420, "APO");
-        Text(
-            120,
-            420,
-            snapshot.ApoapsisAltitudeM is { } apoapsis ? Fmt(apoapsis) : "—",
-            White,
-            20);
-        Label(20, 458, "PER");
-        Text(
-            120,
-            458,
-            snapshot.IsImpactTrajectory
-                ? "IMPACT"
-                : snapshot.PeriapsisAltitudeM is { } periapsis ? Fmt(periapsis) : "—",
-            snapshot.IsImpactTrajectory ? InterfaceTheme.Alert : White,
-            20);
+        double bodyRadius = SimulationBridge.Instance?.Universe.GetBody(s.ReferenceBodyId)?.Radius ?? 6_371_000.0;
+        var centre = new Vector2(240, 238);
+        const float bodyPixels = 128f;
+        DrawCircle(centre, bodyPixels, new Color(0.055f, 0.085f, 0.115f));
+        DrawArc(centre, bodyPixels, 0, Mathf.Tau, 96, new Color(0.30f, 0.45f, 0.58f), 2f, true);
+        if (s.ApoapsisAltitudeM is { } apoapsis && s.PeriapsisAltitudeM is { } periapsis
+            && double.IsFinite(apoapsis) && double.IsFinite(periapsis))
+        {
+            // Heights above the surface are drawn ten times larger than the globe under them.
+            const double lift = 10.0;
+            double ra = bodyRadius + System.Math.Clamp(apoapsis * lift, -0.9 * bodyRadius, 0.68 * bodyRadius);
+            double rp = bodyRadius + System.Math.Clamp(periapsis * lift, -0.9 * bodyRadius, 0.68 * bodyRadius);
+            double scale = bodyPixels / bodyRadius, a = 0.5 * (ra + rp), e = (ra - rp) / (ra + rp);
+            Vector2? previous = null;
+            for (int i = 0; i <= 120; i++)
+            {
+                double nu = i * System.Math.Tau / 120.0;
+                double r = a * (1.0 - e * e) / (1.0 + e * System.Math.Cos(nu));
+                var point = centre + new Vector2((float)(System.Math.Sin(nu) * r * scale), (float)(System.Math.Cos(nu) * r * scale));
+                if (previous is { } last && r > bodyRadius * 0.995) DrawLine(last, point, Path, 2.5f, true);
+                previous = point;
+            }
+        }
+        Label(28, 48, "ORBIT");
+        Label(28, 484, "HEIGHT ×10");
+        const float x = 492f;
+        Row(x, 72, "APOAPSIS", Height(s.ApoapsisAltitudeM), White);
+        Row(x, 158, "PERIAPSIS", s.IsImpactTrajectory ? "SUBORBITAL" : Height(s.PeriapsisAltitudeM),
+            s.IsImpactTrajectory ? Amber : White);
+        Row(x, 244, "TO PERIAPSIS", !s.IsImpactTrajectory && double.IsFinite(s.TimeToPeriapsisS)
+            ? $"{(int)s.TimeToPeriapsisS / 60}:{(int)s.TimeToPeriapsisS % 60:00}" : "—", White);
+        Row(x, 330, "DOWNRANGE", s.HasDownrangeReference ? Height(s.DownrangeM) : "—", White);
+        Row(x, 416, "STAGE ΔV", double.IsFinite(s.StageDeltaVMps) ? $"{s.StageDeltaVMps:N0} m/s" : "—", White);
     }
 
-    private static string Fmt(double m) =>
-        System.Math.Abs(m) >= 1e6 ? $"{m / 1e6:N1} Mm" : m >= 1000 ? $"{m / 1000:N0} km" : $"{m:N0} m";
-
-    private static string FormatMach(double mach) =>
-        !double.IsFinite(mach) ? "—" : mach >= 10.0 ? $"{mach:F1}" : $"{mach:F2}";
-
-    private static string FormatDegrees(double degrees, bool signed) =>
-        !double.IsFinite(degrees)
-            ? "—"
-            : signed ? $"{degrees:+0;-0}°" : $"{degrees:F0}°";
-
-    private static string FormatHeatFlux(double wattsPerSquareMetre)
+    private void DrawPropulsion(FlightHudSnapshot s)
     {
-        if (!double.IsFinite(wattsPerSquareMetre)) return "—";
-        double kilowatts = wattsPerSquareMetre / 1000.0;
-        return kilowatts >= 1000.0
-            ? $"{kilowatts / 1000.0:F2} MW/m²"
-            : $"{kilowatts:F0} kW/m²";
+        var dial = new Vector2(170, 176);
+        const float start = 0.75f * Mathf.Pi, sweep = 1.5f * Mathf.Pi;
+        DrawArc(dial, 112, start, start + sweep, 64, InterfaceTheme.Track, 14f, true);
+        if (s.Throttle > 0.005)
+            DrawArc(dial, 112, start, start + sweep * (float)System.Math.Clamp(s.Throttle, 0.0, 1.0), 64, White, 14f, true);
+        Text(dial.X, dial.Y + 16, $"{s.Throttle * 100:0}", White, 58, HorizontalAlignment.Center);
+        Label(dial.X, dial.Y + 52, "THROTTLE %", HorizontalAlignment.Center);
+        Label(dial.X, dial.Y + 116, $"{s.ActiveEngineCount}/{s.NominalEngineCount} {HudText.Get("ENGINES")}", HorizontalAlignment.Center,
+            s.FailedEngineCount > 0 ? Alert : Dim);
+        Row(346, 72, "THRUST", $"{s.CurrentThrustN / 1000.0:N0} kN", White);
+        Row(346, 158, "THRUST / WEIGHT", Number(s.ThrustToWeightRatio, "N2"), White);
+        Tank(346, 244, "FUEL", s.LiquidFuelFraction, s.LiquidFuelKg);
+        Tank(346, 306, "OXIDIZER", s.OxidizerFraction, s.OxidizerKg);
+        DrawRect(new Rect2(28, 384, PageWidth - 56, 1), Rule);
+        Column(28, "DYNAMIC PRESSURE", Number(s.DynamicPressurePa / 1000.0, "N1") + " kPa",
+            s.DynamicPressurePa > 28_000 ? Amber : White);
+        Column(400, "HEAT FLUX", HeatFlux(s.StagnationHeatFluxWPerM2), s.StagnationHeatFluxWPerM2 > 4e5 ? Amber : White);
     }
 
-    private void Heading(float x, float y, string s, float width)
+    private void Row(float x, float y, string label, string value, Color color)
     {
-        DrawString(_labelFont, new Vector2(x, y), s, HorizontalAlignment.Left, -1, 18, Faint);
-        DrawRect(new Rect2(x, y + 8f, width, 1f), Rule);
+        Label(x, y, label);
+        Text(x, y + 38, value, color, 32);
     }
 
-    private void Label(float x, float y, string s) =>
-        DrawString(_labelFont, new Vector2(x, y), s, HorizontalAlignment.Left, -1, 18, Dim);
+    private void Tank(float x, float y, string label, double fraction, double mass)
+    {
+        float width = PageWidth - 28f - x;
+        Label(x, y, label);
+        Text(x + width, y, $"{mass / 1000.0:N0} t", White, 22, HorizontalAlignment.Right);
+        DrawRect(new Rect2(x, y + 12, width, 10), InterfaceTheme.Track);
+        if (double.IsFinite(fraction))
+            DrawRect(new Rect2(x, y + 12, width * (float)System.Math.Clamp(fraction, 0.0, 1.0), 10), fraction < 0.08 ? Amber : White);
+    }
 
-    private void Text(float x, float y, string s, Color c, int size) =>
-        DrawString(_font, new Vector2(x, y), s, HorizontalAlignment.Left, -1, size, c);
+    private static string Height(double? metres) => metres is not { } m || !double.IsFinite(m) ? "—"
+        : System.Math.Abs(m) >= 1e7 ? $"{m / 1e6:N1} Mm" : System.Math.Abs(m) >= 1000.0 ? $"{m / 1000.0:N1} km" : $"{m:N0} m";
+
+    private static string Number(double value, string format) =>
+        double.IsFinite(value) ? value.ToString(format) : "—";
+
+    private static string Degrees(double degrees, bool signed) => !double.IsFinite(degrees) ? "—"
+        : signed ? $"{degrees:+0;−0;0}°" : $"{degrees:F0}°";
+
+    private static string HeatFlux(double wattsPerSquareMetre) => !double.IsFinite(wattsPerSquareMetre) ? "—"
+        : wattsPerSquareMetre >= 1e6 ? $"{wattsPerSquareMetre / 1e6:F2} MW/m²" : $"{wattsPerSquareMetre / 1000.0:F0} kW/m²";
+
+    private void Label(float x, float y, string s, HorizontalAlignment align = HorizontalAlignment.Left, Color? color = null) =>
+        Write(_labelFont, x, y, HudText.Get(s), color ?? Dim, 21, align);
+
+    private void Text(float x, float y, string s, Color c, int size, HorizontalAlignment align = HorizontalAlignment.Left) =>
+        Write(_font, x, y, s, c, size, align);
+
+    private void Write(Font font, float x, float y, string s, Color c, int size, HorizontalAlignment align)
+    {
+        float width = align == HorizontalAlignment.Left ? 0f : font.GetStringSize(s, fontSize: size).X;
+        x -= align == HorizontalAlignment.Right ? width : width * 0.5f;
+        DrawString(font, new Vector2(x, y), s, HorizontalAlignment.Left, -1, size, c);
+    }
 }

@@ -19,8 +19,11 @@ public partial class HUDController : Control
     private const double PresentationRefreshPeriodSeconds = 1.0 / 30.0;
     public static FlightHudSnapshot? LatestSnapshot { get; private set; }
 
+    /// <summary>First free y in the left column, below whichever readouts are showing there.</summary>
+    public static float LeftColumnTop { get; private set; } = FlightPauseMenu.HudTopInset + 6;
+
     // ── Palette ─────────────────────────────────────────────────────────────
-    private static readonly Color LabelDim    = InterfaceTheme.TextMuted;
+    private static readonly Color LabelDim    = InterfaceTheme.TextOverlay;
     private static readonly Color ValueBright = InterfaceTheme.Text;
     private static readonly Color Accent      = InterfaceTheme.Text;
     private static readonly Color GaugeTrack  = InterfaceTheme.Track;
@@ -54,6 +57,7 @@ public partial class HUDController : Control
     private Label _oxValue = null!;
     private float _lfTrackW, _oxTrackW;
     private Label _eventLog = null!;
+    private VBoxContainer _eventRoot = null!;
 
     // ── Bottom-centre big telemetry band ────────────────────────────────────
     private Label _bigSpeed = null!;
@@ -64,6 +68,7 @@ public partial class HUDController : Control
     private Label _phaseLabel  = null!;
     private HBoxContainer _navRow = null!;
     private HBoxContainer _phaseTrack = null!;
+    private bool _edlCueShown;
     private readonly System.Collections.Generic.List<ColorRect> _phaseDots = new();
     private Label _countdownLabel = null!;
     private Label _countdownMilestone = null!;
@@ -136,6 +141,7 @@ public partial class HUDController : Control
         AddChild(_trainingPanel);
         _controlHints = new ControlHintBar { Name = "ControlHintBar" };
         AddChild(_controlHints);
+        AddChild(new CameraCaption { Name = "CameraCaption" });
     }
 
     private void BuildAttitudeCluster()
@@ -206,7 +212,8 @@ public partial class HUDController : Control
         var panel = MakePanel();
         panel.Name = "FlightLoadsPanel";
         _leftRoot = panel;
-        panel.OffsetLeft = 18; panel.OffsetTop = FlightPauseMenu.HudTopInset;
+        panel.AddThemeStyleboxOverride("panel", InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Left));
+        panel.OffsetLeft = 0; panel.OffsetTop = FlightPauseMenu.HudTopInset + 6;
         AddChild(panel);
 
         var vbox = new VBoxContainer();
@@ -224,7 +231,7 @@ public partial class HUDController : Control
         _maxqFlag = new Label { Text = "" };
         InterfaceTheme.ApplyLabel(_maxqFlag, 13);
         _maxqFlag.AddThemeColorOverride("font_color", WarnCol);
-        _maxqFlag.HorizontalAlignment = HorizontalAlignment.Center;
+        _maxqFlag.Visible = false;
         vbox.AddChild(_maxqFlag);
     }
 
@@ -233,9 +240,10 @@ public partial class HUDController : Control
         var panel = MakePanel();
         panel.Name = "FlightOrbitPanel";
         _rightRoot = panel;
+        panel.AddThemeStyleboxOverride("panel", InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Right));
         panel.SetAnchorsPreset(LayoutPreset.TopRight);
         panel.GrowHorizontal = GrowDirection.Begin;
-        panel.OffsetRight = -18; panel.OffsetTop = FlightPauseMenu.HudTopInset;
+        panel.OffsetRight = 0; panel.OffsetTop = FlightPauseMenu.HudTopInset + 6;
         AddChild(panel);
 
         var vbox = new VBoxContainer();
@@ -245,8 +253,8 @@ public partial class HUDController : Control
         vbox.AddChild(MakeHeader("ORBIT / VEHICLE"));
         _massValue = AddRow(vbox, "MASS", "—");
         _dvValue   = AddRow(vbox, "STAGE Δv", "—");
-        _apValue   = AddRow(vbox, "APOAPSIS", "—", valueFontSize: 24);
-        _peValue   = AddRow(vbox, "PERIAPSIS", "—", valueFontSize: 24);
+        _apValue   = AddRow(vbox, "APOAPSIS", "—", valueFontSize: 22);
+        _peValue   = AddRow(vbox, "PERIAPSIS", "—", valueFontSize: 22);
         _apValue.Name = "ApoapsisValue";
         _peValue.Name = "PeriapsisValue";
 
@@ -257,23 +265,25 @@ public partial class HUDController : Control
         _suborbitalWarn = new Label { Text = "" };
         InterfaceTheme.ApplyLabel(_suborbitalWarn, 12);
         _suborbitalWarn.AddThemeColorOverride("font_color", FuelLowCol);
-        _suborbitalWarn.HorizontalAlignment = HorizontalAlignment.Center;
+        _suborbitalWarn.Visible = false;
         _suborbitalWarn.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _suborbitalWarn.CustomMinimumSize = new Vector2(246, 0);
         vbox.AddChild(_suborbitalWarn);
 
-        vbox.AddChild(MakeGaugeLabel("LIQUID FUEL"));
-        (_lfFill, _lfValue, _lfTrackW) = AddGauge(vbox, FuelCol);
-        vbox.AddChild(MakeGaugeLabel("OXIDIZER"));
-        (_oxFill, _oxValue, _oxTrackW) = AddGauge(vbox, OxCol);
+        (_lfFill, _lfValue, _lfTrackW) = AddGauge(vbox, "LIQUID FUEL", FuelCol);
+        (_oxFill, _oxValue, _oxTrackW) = AddGauge(vbox, "OXIDIZER", OxCol);
 
-        vbox.AddChild(MakeHeader("EVENT LOG"));
-        _eventLog = new Label { Text = "-" };
-        InterfaceTheme.ApplyMono(_eventLog, 10);
+        // Empty until something has happened.
+        _eventRoot = new VBoxContainer { Visible = false };
+        _eventRoot.AddThemeConstantOverride("separation", 6);
+        vbox.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+        vbox.AddChild(_eventRoot);
+        _eventRoot.AddChild(MakeHeader("EVENT LOG"));
+        _eventLog = new Label { Text = "" };
+        InterfaceTheme.ApplyMono(_eventLog, 13);
+        InterfaceTheme.ShadeText(_eventLog);
         _eventLog.AddThemeColorOverride("font_color", LabelDim);
-        _eventLog.CustomMinimumSize = new Vector2(246, 56);
-        _eventLog.VerticalAlignment = VerticalAlignment.Top;
-        vbox.AddChild(_eventLog);
+        _eventRoot.AddChild(_eventLog);
     }
 
     private void BuildPhaseBanner()
@@ -283,10 +293,11 @@ public partial class HUDController : Control
         center.Name = "FlightPhaseBanner";
         center.SetAnchorsPreset(LayoutPreset.CenterTop);
         center.GrowHorizontal = GrowDirection.Both;
-        center.OffsetLeft = -320;
-        center.OffsetTop = FlightPauseMenu.HudTopInset;
-        center.OffsetRight = 320;
-        center.AddThemeStyleboxOverride("panel", InterfaceTheme.PanelStyle(0.62f, 12, 6));
+        center.OffsetLeft = -340;
+        center.OffsetTop = 10;
+        center.OffsetRight = 340;
+        center.AddThemeStyleboxOverride("panel", InterfaceTheme.Shade(
+            InterfaceTheme.ShadeFrom.Centre, 0.70f, 90, 90, 10));
         center.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(center);
 
@@ -303,15 +314,15 @@ public partial class HUDController : Control
 
         _phaseLabel = new Label { Text = "PRE-LAUNCH", Name = "PhaseTitleLabel" };
         _phaseLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        InterfaceTheme.ApplyLabel(_phaseLabel, 22);
+        InterfaceTheme.ApplyLabel(_phaseLabel, 27);
         _phaseLabel.AddThemeColorOverride("font_color", PhaseColor(MissionPhase.PRE_LAUNCH));
-        _phaseLabel.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.85f));
-        _phaseLabel.AddThemeConstantOverride("outline_size", 3);
+        InterfaceTheme.ShadeText(_phaseLabel);
         phaseTitle.AddChild(_phaseLabel);
 
         _launchPathLabel = new Label { Text = "" };
         _launchPathLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        InterfaceTheme.ApplyLabel(_launchPathLabel, 13);
+        InterfaceTheme.ApplyLabel(_launchPathLabel, 15);
+        InterfaceTheme.ShadeText(_launchPathLabel);
         _launchPathLabel.AddThemeColorOverride("font_color", LabelDim);
         _launchPathLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _launchPathLabel.CustomMinimumSize = new Vector2(580, 0);
@@ -321,7 +332,8 @@ public partial class HUDController : Control
         // and EDLController no longer draw banners of their own; they publish here.
         _guidanceLabel = new Label { Text = "" };
         _guidanceLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        InterfaceTheme.ApplyMono(_guidanceLabel, 10);
+        InterfaceTheme.ApplyBody(_guidanceLabel, 14);
+        InterfaceTheme.ShadeText(_guidanceLabel);
         _guidanceLabel.AddThemeColorOverride("font_color", LabelDim);
         _guidanceLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _guidanceLabel.CustomMinimumSize = new Vector2(580, 0);
@@ -331,7 +343,8 @@ public partial class HUDController : Control
         // and publish Super Heavy status on its own line under Ship guidance.
         _boosterLabel = new Label { Text = "" };
         _boosterLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        InterfaceTheme.ApplyMono(_boosterLabel, 10);
+        InterfaceTheme.ApplyBody(_boosterLabel, 14);
+        InterfaceTheme.ShadeText(_boosterLabel);
         _boosterLabel.AddThemeColorOverride("font_color", InterfaceTheme.Warning);
         _boosterLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _boosterLabel.CustomMinimumSize = new Vector2(580, 0);
@@ -344,8 +357,8 @@ public partial class HUDController : Control
         foreach (FlightNavigationMode mode in System.Enum.GetValues<FlightNavigationMode>())
         {
             var label = new Label { Text = mode.ToString().ToUpperInvariant() };
-            label.AddThemeColorOverride("font_color", InterfaceTheme.TextFaint);
-            InterfaceTheme.ApplyLabel(label, 10);
+            label.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
+            InterfaceTheme.ApplyLabel(label, 13);
             nav.AddChild(label);
             _navLabels[mode] = label;
         }
@@ -361,8 +374,7 @@ public partial class HUDController : Control
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             Visible = false,
         };
-        _alertRoot.AddThemeStyleboxOverride(
-            "panel", InterfaceTheme.PanelStyle(0.94f, 12, 7, deep: true));
+        _alertRoot.AddThemeStyleboxOverride("panel", new StyleBoxEmpty { ContentMarginTop = 2 });
         var alertBox = new VBoxContainer { Name = "AlertRows" };
         alertBox.AddThemeConstantOverride("separation", 2);
         _alertRoot.AddChild(alertBox);
@@ -377,7 +389,8 @@ public partial class HUDController : Control
             MaxLinesVisible = 1,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimWordEllipsis,
         };
-        InterfaceTheme.ApplyLabel(_alertLabel, 14);
+        InterfaceTheme.ApplyLabel(_alertLabel, 17);
+        InterfaceTheme.ShadeText(_alertLabel);
         alertBox.AddChild(_alertLabel);
 
         _alertAction = new Label
@@ -390,7 +403,8 @@ public partial class HUDController : Control
             MaxLinesVisible = 2,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimWordEllipsis,
         };
-        InterfaceTheme.ApplyBody(_alertAction, 10);
+        InterfaceTheme.ApplyBody(_alertAction, 13);
+        InterfaceTheme.ShadeText(_alertAction);
         _alertAction.AddThemeColorOverride("font_color", LabelDim);
         alertBox.AddChild(_alertAction);
         vbox.AddChild(_alertRoot);
@@ -549,34 +563,28 @@ public partial class HUDController : Control
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 3);
 
-        var lbl = new Label { Text = text };
-        InterfaceTheme.ApplyLabel(lbl, 12);
-        lbl.AddThemeColorOverride("font_color", LabelDim);
+        var lbl = new Label { Text = HudText.Get(text) };
+        InterfaceTheme.ApplyLabel(lbl, 17);
+        InterfaceTheme.ShadeText(lbl);
+        lbl.AddThemeColorOverride("font_color", ValueBright);
         box.AddChild(lbl);
         box.AddChild(new ColorRect
         {
-            Color = InterfaceTheme.Edge,
+            Color = InterfaceTheme.EdgeStrong,
             CustomMinimumSize = new Vector2(0, 1),
             MouseFilter = MouseFilterEnum.Ignore,
         });
         return box;
     }
 
-    private static Label MakeGaugeLabel(string text)
-    {
-        var lbl = new Label { Text = text };
-        InterfaceTheme.ApplyLabel(lbl, 11);
-        lbl.AddThemeColorOverride("font_color", LabelDim);
-        return lbl;
-    }
-
-    private static Label AddRow(VBoxContainer parent, string caption, string initial, int valueFontSize = 12)
+    private static Label AddRow(VBoxContainer parent, string caption, string initial, int valueFontSize = 15)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
 
-        var cap = new Label { Text = caption };
-        InterfaceTheme.ApplyLabel(cap, 12);
+        var cap = new Label { Text = HudText.Get(caption) };
+        InterfaceTheme.ApplyLabel(cap, 14);
+        InterfaceTheme.ShadeText(cap);
         cap.AddThemeColorOverride("font_color", LabelDim);
         cap.CustomMinimumSize = new Vector2(118, 0);
         row.AddChild(cap);
@@ -584,6 +592,7 @@ public partial class HUDController : Control
         // Numeric readouts are monospaced so a changing digit never shifts the column.
         var val = new Label { Text = initial };
         InterfaceTheme.ApplyMono(val, valueFontSize);
+        InterfaceTheme.ShadeText(val);
         val.AddThemeColorOverride("font_color", ValueBright);
         val.HorizontalAlignment = HorizontalAlignment.Right;
         val.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -594,9 +603,10 @@ public partial class HUDController : Control
     }
 
     private static (ColorRect fill, Label value, float trackWidth) AddGauge(
-        VBoxContainer parent, Color fillColor)
+        VBoxContainer parent, string caption, Color fillColor)
     {
-        const float TrackW = 246f, TrackH = 8f;
+        const float TrackW = 246f, TrackH = 4f;
+        var value = AddRow(parent, caption, "0 t");
 
         var track = new ColorRect
         {
@@ -613,18 +623,6 @@ public partial class HUDController : Control
         };
         fill.MouseFilter = MouseFilterEnum.Ignore;
         track.AddChild(fill);
-
-        var value = new Label { Text = "0%" };
-        value.SetAnchorsPreset(LayoutPreset.FullRect);
-        value.HorizontalAlignment = HorizontalAlignment.Right;
-        value.VerticalAlignment = VerticalAlignment.Center;
-        InterfaceTheme.ApplyMono(value, 9);
-        value.AddThemeColorOverride("font_color", ValueBright);
-        value.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.8f));
-        value.AddThemeConstantOverride("outline_size", 3);
-        value.OffsetLeft = 6; value.OffsetRight = -6;
-        value.MouseFilter = MouseFilterEnum.Ignore;
-        track.AddChild(value);
 
         parent.AddChild(track);
         return (fill, value, TrackW);
@@ -778,10 +776,11 @@ public partial class HUDController : Control
         else if (_maxqSeen)
         {
             // A milestone the vehicle has cleared: the one place a pale green belongs.
-            _maxqFlag.Text = "MAX-Q PASSED";
+            _maxqFlag.Text = HudText.Get("MAX-Q PASSED");
             _maxqFlag.AddThemeColorOverride("font_color", InterfaceTheme.Success);
         }
         else _maxqFlag.Text = "";
+        _maxqFlag.Visible = _maxqFlag.Text.Length > 0;
 
         _massValue.Text = $"{snapshot.TotalMassKg / 1000.0:F1} t";
         _dvValue.Text = snapshot.StageDeltaVMps > 0.0
@@ -790,10 +789,13 @@ public partial class HUDController : Control
         _apValue.Text = snapshot.ApoapsisAltitudeM is { } apoapsis
             ? FormatDistance(apoapsis)
             : "—";
+        var trajectoryAlert = snapshot.Alerts.FirstOrDefault(a => a.Code == "TRAJECTORY");
+        bool expectedArc = trajectoryAlert is not { Severity: not FlightAlertSeverity.Advisory };
         if (snapshot.IsImpactTrajectory)
         {
-            _peValue.Text = "IMPACT";
-            _peValue.AddThemeColorOverride("font_color", FuelLowCol);
+            // Every launch flies a suborbital arc until insertion; only a falling one is an alarm.
+            _peValue.Text = HudText.Get(expectedArc ? "SUBORBITAL" : "IMPACT");
+            _peValue.AddThemeColorOverride("font_color", expectedArc ? ValueBright : FuelLowCol);
         }
         else
         {
@@ -802,9 +804,10 @@ public partial class HUDController : Control
                 : "—";
             _peValue.AddThemeColorOverride("font_color", ValueBright);
         }
-        _suborbitalWarn.Text = snapshot.Alerts.Any(a => a.Code == "TRAJECTORY")
-            ? "SUBORBITAL / IMPACT TRAJECTORY"
+        _suborbitalWarn.Text = trajectoryAlert != null && !expectedArc
+            ? HudText.Get("SUBORBITAL / IMPACT TRAJECTORY")
             : "";
+        _suborbitalWarn.Visible = _suborbitalWarn.Text.Length > 0;
 
         double peAlt = snapshot.PeriapsisAltitudeM ?? double.NaN;
         var refBody = universe.GetDominantBody(vessel.Position);
@@ -813,9 +816,9 @@ public partial class HUDController : Control
         _lfValue.Text = $"{snapshot.LiquidFuelKg / 1000.0:F1} t";
         _oxValue.Text = $"{snapshot.OxidizerKg / 1000.0:F1} t";
         _lfFill.Size = new Vector2(
-            _lfTrackW * (float)System.Math.Clamp(snapshot.LiquidFuelFraction, 0, 1), 8);
+            _lfTrackW * (float)System.Math.Clamp(snapshot.LiquidFuelFraction, 0, 1), 4);
         _oxFill.Size = new Vector2(
-            _oxTrackW * (float)System.Math.Clamp(snapshot.OxidizerFraction, 0, 1), 8);
+            _oxTrackW * (float)System.Math.Clamp(snapshot.OxidizerFraction, 0, 1), 4);
         _lfFill.Color = snapshot.LiquidFuelFraction < 0.12 ? FuelLowCol : FuelCol;
         _oxFill.Color = snapshot.OxidizerFraction < 0.12 ? FuelLowCol : OxCol;
 
@@ -842,7 +845,7 @@ public partial class HUDController : Control
             UpdateEntryInterfaceLatch(mission.Phase);
             _phaseLabel.Text = SimulationBridge.Instance?.Flight14Preview?.Run.PoweredReturnController?.Landing?.Phase
                 is Exosphere.Simulation.Flight.Flight14LandingPhase.WaterEntry or Exosphere.Simulation.Flight.Flight14LandingPhase.SplashdownReached
-                ? "WATER ENTRY / ESTIMATE" : FormatPhase(mission.Phase);
+                ? "WATER ENTRY / ESTIMATE" : HudText.Get(FormatPhase(mission.Phase));
             _phaseLabel.AddThemeColorOverride("font_color", PhaseColor(mission.Phase));
             UpdatePhaseTrack(mission.Phase);
             UpdateEventLog(mission.Phase, universe.CurrentTime);
@@ -860,6 +863,11 @@ public partial class HUDController : Control
         UpdateBoosterLine();
         _attitudeStrip.UpdateFromSnapshot(snapshot);
         ApplyViewMode(snapshot.ViewMode);
+        LeftColumnTop = EDLController.Instance is { IsPresentationActive: true } descent
+            ? descent.LeftColumnBottom + 10
+            : _leftRoot.Visible
+            ? _leftRoot.Position.Y + _leftRoot.Size.Y + 10 : FlightPauseMenu.HudTopInset + 6;
+        _objectives.OffsetTop = _trainingPanel.OffsetTop = LeftColumnTop;
     }
 
     /// <summary>
@@ -884,7 +892,8 @@ public partial class HUDController : Control
             // EDL replaces the large reference sidebars. Keep reserve and aero-load
             // safety data visible alongside the dedicated thermal/load instruments.
             _guidanceLabel.Text = _snapshot is { } data
-                ? $"{edl} · LF {data.LiquidFuelFraction:P0} · OX {data.OxidizerFraction:P0} · q {data.DynamicPressurePa / 1000.0:F1} kPa"
+                ? $"{edl}  ·  {HudText.Get("LANDING RESERVE")} {100.0 * System.Math.Min(data.LiquidFuelReserve, data.OxidizerReserve):F0}%"
+                    + $"  ·  q {data.DynamicPressurePa / 1000.0:F1} kPa"
                 : edl;
             return;
         }
@@ -937,13 +946,13 @@ public partial class HUDController : Control
             foreach (var (mode, label) in _navLabels)
             {
                 bool active = mode == snapshot.NavigationMode;
-                label.AddThemeColorOverride("font_color", active ? ValueBright : InterfaceTheme.TextFaint);
-                label.AddThemeFontSizeOverride("font_size", active ? 11 : 10);
+                label.AddThemeColorOverride("font_color", active ? ValueBright : InterfaceTheme.TextMuted);
             }
             _lastRenderedNavigationMode = snapshot.NavigationMode;
         }
 
-        var alert = snapshot.Alerts.FirstOrDefault();
+        // The suborbital arc of a launch is reported beside the periapsis, not as an alert.
+        var alert = snapshot.Alerts.FirstOrDefault(a => a.Severity != FlightAlertSeverity.Advisory);
         if (alert == null)
         {
             _hasRenderedAlert = false;
@@ -953,15 +962,15 @@ public partial class HUDController : Control
         }
 
         _hasRenderedAlert = true;
-        string acknowledgement = alert.Acknowledged ? "  ACK" : "  F2 ACK";
+        string acknowledgement = "  " + HudText.Get(alert.Acknowledged ? "ACK" : "F2\u00A0ACK");
         _alertLabel.Text =
-            $"{alert.Severity.ToString().ToUpperInvariant()}  {alert.Title}";
+            $"{HudText.Get(alert.Severity.ToString().ToUpperInvariant())}  {HudText.Get(alert.Title)}";
         _alertLabel.AddThemeColorOverride(
             "font_color",
             alert.Severity == FlightAlertSeverity.Critical ? FuelLowCol
                 : alert.Severity == FlightAlertSeverity.Advisory ? ValueBright : WarnCol);
         _alertAction.Text =
-            $"{alert.Value} / LIMIT {alert.Limit}  ·  ACTION: {alert.RecommendedAction}{acknowledgement}";
+            $"{alert.Value} / {HudText.Get("LIMIT")} {alert.Limit}  ·  {HudText.Get("ACTION:")} {HudText.Get(alert.RecommendedAction)}{acknowledgement}";
     }
 
     /// <summary>
@@ -976,7 +985,8 @@ public partial class HUDController : Control
         bool cockpit = viewMode == FlightHudViewMode.Cockpit;
         bool full = density == HudDensity.Full;
         bool clean = density == HudDensity.Clean;
-        bool banner = (exterior || cockpit) && !clean;
+        // The cabin has its own displays; the banner joins them only to carry an alert.
+        bool banner = (exterior || cockpit && _hasRenderedAlert) && !clean;
         bool criticalOnly = clean && (exterior || cockpit) && HasCriticalAlert();
 
         // Alert state can change without a view-mode/density transition. Keep this before
@@ -991,6 +1001,9 @@ public partial class HUDController : Control
         _boosterLabel.Visible = banner && _boosterLabel.Text.Length > 0;
         _phaseRoot.Size = new Vector2(_phaseRoot.Size.X, 0f);
         bool edlActive = EDLController.Instance?.BannerStatus != null;
+        // Automatic flights leave no reference frame to choose.
+        _navRow.Visible = banner && full && !edlActive
+            && SimulationBridge.Instance?.IsGuidedStarshipExploration != true;
         _leftRoot.Visible = exterior && full && !edlActive;
         _rightRoot.Visible = exterior && full && !edlActive;
         Vector2 viewportSize = GetViewportRect().Size;
@@ -1019,10 +1032,11 @@ public partial class HUDController : Control
         {
             float broadcastScale = Mathf.Min(viewportSize.X / 1600f, 1f);
             _broadcast.OffsetTop = -FlightBroadcastHUD.DesignHeight * broadcastScale;
-            _navball.Scale = Vector2.One * (0.58f * broadcastScale);
-            _navball.SetClusterHorizontalOffset(210f * broadcastScale - viewportSize.X * 0.5f);
-            _navball.SetClusterBottomOffset(-24f * broadcastScale
-                + _navball.Size.Y * (1f - 0.58f * broadcastScale) * 0.5f);
+            _navball.Compact = true;
+            _navball.Scale = Vector2.One * (0.66f * broadcastScale);
+            _navball.SetClusterHorizontalOffset(FlightBroadcastHUD.NavballX * broadcastScale - viewportSize.X * 0.5f);
+            _navball.SetClusterBottomOffset(-10f * broadcastScale
+                + _navball.Size.Y * (1f - 0.66f * broadcastScale) * 0.5f);
         }
 
         if (_lastAppliedViewMode == viewMode && _lastAppliedHudDensity == density)
@@ -1041,8 +1055,8 @@ public partial class HUDController : Control
         _launchPathLabel.Visible = banner && _launchPathLabel.Text.Length > 0;
         _guidanceLabel.Visible = banner && _guidanceLabel.Text.Length > 0;
         _boosterLabel.Visible = banner && _boosterLabel.Text.Length > 0;
-        _navRow.Visible = banner && full;
-        _phaseTrack.Visible = banner;
+        // The broadcast timeline already shows progress outside.
+        _phaseTrack.Visible = banner && exterior && !broadcast;
         // Keep mission state separate from presentation filtering. Using `&=` here
         // made the visibility one-way: once cockpit/clean hid the countdown, a later
         // return to exterior could not show it again until the node was rebuilt.
@@ -1161,13 +1175,13 @@ public partial class HUDController : Control
         {
             // Clear only when we previously wrote a deorbit/EDL cue (don't blank pad leftovers
             // after liftoff — those are already cleared by UpdateLaunchPathCallout).
-            if (_launchPathLabel.Text.Contains("ENTRY INTERFACE")
-                || _launchPathLabel.Text.Contains("DEORBIT"))
-                _launchPathLabel.Text = "";
+            if (_edlCueShown) _launchPathLabel.Text = "";
+            _edlCueShown = false;
             return;
         }
 
-        _launchPathLabel.Text = cue;
+        _edlCueShown = true;
+        _launchPathLabel.Text = HudText.EntryCue(cue);
         _launchPathLabel.AddThemeColorOverride("font_color",
             mission.Phase is MissionPhase.RETRO_BURN or MissionPhase.ENTRY
                 ? WarnCol
@@ -1278,10 +1292,11 @@ public partial class HUDController : Control
     {
         if (phase != _lastPhase)
         {
-            string stamp = FormatClock(t);
             string ev = phase switch
             {
                 MissionPhase.LIFTOFF     => "LIFTOFF",
+                // A guided flight can be first seen already climbing.
+                MissionPhase.ASCENT_SH when _events.Count == 0 => "LIFTOFF",
                 MissionPhase.MAX_Q       => "MAX-Q",
                 MissionPhase.MECO        => "MECO",
                 MissionPhase.SEPARATION  => "STAGE SEP",
@@ -1300,13 +1315,15 @@ public partial class HUDController : Control
             };
             if (ev != null)
             {
-                _events.Insert(0, $"{stamp}  {ev}");
+                // The mission clock starts at liftoff, however late the log first saw the climb.
+                string stamp = FormatClock(ev == "LIFTOFF" ? 0.0 : _broadcast.ElapsedSeconds ?? t);
+                _events.Insert(0, $"{stamp}  {HudText.Get(ev)}");
                 if (_events.Count > 5) _events.RemoveAt(_events.Count - 1);
                 _eventLog.Text = string.Join("\n", _events);
             }
             _lastPhase = phase;
         }
-        if (_events.Count == 0) _eventLog.Text = "Awaiting launch";
+        _eventRoot.Visible = _events.Count > 0;
     }
 
     private void UpdatePhaseTrack(MissionPhase current)
@@ -1460,7 +1477,7 @@ public partial class HUDController : Control
     private static string FormatDistance(double meters)
     {
         if (System.Math.Abs(meters) >= 1e9)  return $"{meters / 1e9:F3} Gm";
-        if (System.Math.Abs(meters) >= 1e6)  return $"{meters / 1e6:F3} Mm";
+        if (System.Math.Abs(meters) >= 1e6)  return $"{meters / 1000.0:N0} km";
         if (System.Math.Abs(meters) >= 1000) return $"{meters / 1000.0:F1} km";
         return $"{meters:F0} m";
     }

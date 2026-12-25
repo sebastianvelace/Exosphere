@@ -22,7 +22,9 @@ public partial class LandingAidIndicator : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         _status = new Label { HorizontalAlignment = HorizontalAlignment.Center };
-        InterfaceTheme.ApplyMono(_status, 13);
+        InterfaceTheme.ApplyMono(_status, 15);
+        InterfaceTheme.ShadeText(_status);
+        _status.AddThemeStyleboxOverride("normal", InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Centre, marginY: 8));
         AddChild(_status);
     }
 
@@ -30,7 +32,9 @@ public partial class LandingAidIndicator : Control
     {
         var bridge = SimulationBridge.Instance;
         var vessel = bridge?.ActiveVessel;
-        if (bridge == null || vessel == null || vessel.IsDestroyed || !DensityAllowed)
+        // An automatic descent shows its own altimeter and flies its own braking burn.
+        if (bridge == null || vessel == null || vessel.IsDestroyed || !DensityAllowed
+            || EDLController.Instance?.IsPresentationActive == true)
         {
             Visible = false;
             return;
@@ -47,8 +51,8 @@ public partial class LandingAidIndicator : Control
         if (!Visible) return;
 
         var size = GetViewportRect().Size;
-        _status.Position = new Vector2(size.X * 0.5f - 400f, 184f);
-        _status.Size = new Vector2(800f, 22f);
+        _status.Position = new Vector2(size.X * 0.5f - 480f, 184f);
+        _status.Size = new Vector2(960f, 38f);
 
         bool es = UserInterfaceSettings.Language == InterfaceLanguage.Spanish;
         string altitude = status.AltitudeM >= 10_000.0 ? $"{status.AltitudeM / 1000.0:F1} km" : $"{status.AltitudeM:N0} m";
@@ -59,7 +63,7 @@ public partial class LandingAidIndicator : Control
         {
             if (status.BurnMarginM <= 0.0)
             {
-                text += es ? " · QUEMÁ YA" : " · BURN NOW";
+                text += es ? " · FRENAR YA" : " · BURN NOW";
                 color = InterfaceTheme.Alert;
             }
             else

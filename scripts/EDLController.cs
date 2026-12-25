@@ -102,7 +102,6 @@ public partial class EDLController : Control
     private bool _blackout;
     private double _blackoutSeconds;
 
-    private Font _font = null!;
     private bool _legsDeployed;
     private bool _flipInProgress;
     private bool _landingCutoffCommitted;
@@ -149,7 +148,6 @@ public partial class EDLController : Control
         // must run after ascent guidance and HUD systems so a stale ascent
         // command cannot cancel a landing ignition in the same frame.
         ProcessPriority = 200;
-        _font = ThemeDB.GetFallbackFont();
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
@@ -1240,7 +1238,7 @@ public partial class EDLController : Control
 
     public override void _Draw()
     {
-        if (_phase == Edl.Inactive) return;
+        if (_phase == Edl.Inactive || MapViewController.Instance?.Visible == true) return;
         var vp = GetViewportRect().Size;
 
         // Plasma vignette during high heating.
@@ -1250,39 +1248,54 @@ public partial class EDLController : Control
             DrawPlasma(vp, intensity);
         }
 
+        if (_blackout)
+            DrawBlackoutBanner(vp);
+        if (!InstrumentsVisible) return;
+
         var layout = EdlOverlayLayout.Build(vp);
         DrawAltimeter(layout);
         DrawTelemetry(layout);
-
-        // The aero phases are the ones that can burn the vehicle; below them the panel would
-        // just be noise on a descent that is already thermally over.
-        if (_phase is Edl.Entry or Edl.Peak or Edl.Aero)
+        if (ThermalVisible)
             DrawThermal(layout);
-
-        if (_blackout)
-            DrawBlackoutBanner(vp);
     }
+
+    /// <summary>The cabin has its own displays, and Clean asks for none.</summary>
+    private static bool InstrumentsVisible => CameraController.Instance?.IsCockpitView != true
+        && UserInterfaceSettings.HudDensity != HudDensity.Clean;
+
+    // The aero phases are the ones that can burn the vehicle; below them the panel would
+    // just be noise on a descent that is already thermally over.
+    private bool ThermalVisible => _phase is Edl.Entry or Edl.Peak or Edl.Aero;
+
+    /// <summary>Where the next block of each side column may start while this overlay is up.</summary>
+    public float LeftColumnBottom => EdlOverlayLayout.Build(GetViewportRect().Size).TelemetryRect.End.Y;
+    public float RightColumnBottom => ThermalVisible
+        ? ThermalPanel(EdlOverlayLayout.Build(GetViewportRect().Size)).End.Y : FlightPauseMenu.HudTopInset;
+
+    /// <summary>The part of the thermal reservation in use: it grows only to report damage.</summary>
+    private Rect2 ThermalPanel(EdlOverlayLayout layout) => new(layout.ThermalRect.Position,
+        new Vector2(layout.ThermalRect.Size.X, (_thermalDamage > 0.0 ? 176f : 148f) * layout.Scale));
 
     private void DrawPlasma(Vector2 vp, float k)
     {
-        // Layered translucent bands from screen edge — brighter at the bottom (windward).
-        var hot = new Color(1.0f, 0.45f, 0.12f);
-        int bands = 7;
-        for (int i = 0; i < bands; i++)
-        {
-            float t = i / (float)(bands - 1);
-            float thick = vp.Y * 0.10f * (1f - t);
-            float a = k * 0.08f * (1f - t);
-            DrawRect(new Rect2(0, vp.Y - thick, vp.X, thick), new Color(hot, a));   // bottom glow
-            DrawRect(new Rect2(0, 0, vp.X, thick * 0.5f), new Color(hot, a * 0.4f)); // top
-        }
+        // Glow entering from the screen edges, strongest at the bottom (windward).
+        EdgeGlow(vp.X, vp.Y, vp.Y * 0.84f, 0.30f * k);
+        EdgeGlow(vp.X, 0f, vp.Y * 0.07f, 0.12f * k);
+    }
+
+    private void EdgeGlow(float width, float edgeY, float fadedY, float alpha)
+    {
+        var hot = new Color(1.0f, 0.45f, 0.12f, alpha);
+        var clear = new Color(hot, 0f);
+        DrawPolygon(new[] { new Vector2(0, edgeY), new Vector2(width, edgeY), new Vector2(width, fadedY), new Vector2(0, fadedY) },
+            new[] { hot, hot, clear, clear });
     }
 
     /// <summary>
-    /// Screen-space reservation for the EDL readouts.  The columns intentionally do not
-    /// share x coordinates: telemetry (including HIGH G) occupies the middle column and
-    /// thermal occupies the next column.  Keeping the reservation in one value object makes
-    /// it impossible for a later readout adjustment to silently reintroduce an overlap.
+    /// Screen-space reservation for the EDL readouts. Altimeter and telemetry share one shade on
+    /// the left edge, in the place of the ascent loads; thermal takes the orbit block's place on
+    /// the right edge. Keeping the reservation in one value object makes it impossible for a
+    /// later readout adjustment to silently reintroduce an overlap.
     /// </summary>
     private readonly struct EdlOverlayLayout
     {
@@ -1320,72 +1333,77 @@ public partial class EDLController : Control
             // composition bound and does not affect simulation resolution or timing.
             float scale = Mathf.Clamp(
                 Mathf.Min(viewport.X / 1280f, viewport.Y / 720f), 0.85f, 1.00f);
-            float margin = 56f * scale;
 
-            // Side rails reserve the center for the vehicle. At 720p telemetry
-            // ends at y=370, above the attitude cluster; thermal hugs the right edge.
-            float top = 180f * scale;
+            // Side columns reserve the center for the vehicle. A narrow window has no room
+            // beside the phase banner, so the columns start below it.
+            float top = viewport.X < 1400f ? 190f * scale : FlightPauseMenu.HudTopInset + 6f;
+            Rect2 telemetry = new(new Vector2(0f, top), new Vector2(500f, 222f) * scale);
             Rect2 altimeter = new(
-                new Vector2(margin, top),
-                new Vector2(30f * scale, 190f * scale));
-            Rect2 telemetry = new(
-                new Vector2(margin + 120f * scale, top),
-                new Vector2(230f * scale, 190f * scale));
+                new Vector2(34f * scale, top + 58f * scale),
+                new Vector2(2f, 144f) * scale);
             Rect2 thermal = new(
-                new Vector2(viewport.X - 266f * scale, top),
-                new Vector2(250f * scale, 250f * scale));
+                new Vector2(viewport.X - 376f * scale, top),
+                new Vector2(376f, 222f) * scale);
 
-            Vector2 telemetryOrigin = telemetry.Position + new Vector2(12f, 28f) * scale;
-            Vector2 gLoadOrigin = telemetryOrigin + new Vector2(0f, 104f) * scale;
-            Vector2 highGOrigin = gLoadOrigin + new Vector2(138f, 20f) * scale;
+            Vector2 telemetryOrigin = telemetry.Position + new Vector2(142f, 64f) * scale;
+            Vector2 gLoadOrigin = telemetryOrigin + new Vector2(0f, 56f) * scale;
+            Vector2 highGOrigin = gLoadOrigin + new Vector2(0f, 66f) * scale;
             return new EdlOverlayLayout(
                 scale, altimeter, telemetry, thermal,
                 telemetryOrigin, gLoadOrigin, highGOrigin);
         }
     }
 
+    private const float RowWidth = 206f;
+
     private void DrawAltimeter(EdlOverlayLayout layout)
     {
-        float maxAlt = AltimeterMaxAltitude(_phase);
+        // The shade is shared with telemetry, which is drawn over it.
+        DrawStyleBox(LeftShade, layout.TelemetryRect);
+        float scale = layout.Scale;
+        Heading(HudText.Get("DESCENT"), layout.TelemetryRect.Position + new Vector2(28f * scale, 0f), 320f, scale);
+
         // Entry may start above 70 km. Keep the marker on-scale without altering
         // the underlying altitude or the tighter landing reference range.
-        maxAlt = Mathf.Max(maxAlt, Mathf.Ceil((float)_alt / 10_000f) * 10_000f);
+        float maxAlt = AltimeterMaxAltitude(_phase);
+        if (_alt > maxAlt) maxAlt = Mathf.Ceil((float)_alt / 10_000f) * 10_000f;
         Rect2 rail = layout.AltimeterRect;
         float x = rail.Position.X;
         float top = rail.Position.Y;
         float h = rail.Size.Y;
-        float w = rail.Size.X;
-        DrawRect(new Rect2(x, top, w, h), new Color(0.05f, 0.07f, 0.10f, 0.75f));
-        DrawRect(new Rect2(x, top, w, h), new Color(0.45f, 0.65f, 0.95f, 0.6f), false, 1.4f);
-
         float frac = (float)System.Math.Clamp(_alt / maxAlt, 0, 1);
         float markY = top + h * (1f - frac);
-        var col = _legsDeployed ? new Color(0.45f, 1f, 0.6f) : new Color(1f, 0.8f, 0.25f);
-        DrawRect(new Rect2(x - 5, markY - 2, w + 10, 4), col);
-        Text(FormatAltitudeReadout(_alt),
-            new Vector2(x + w + 10f * layout.Scale, markY + 5f), col, 16);
+        DrawRect(rail, InterfaceTheme.EdgeStrong);
+        DrawRect(new Rect2(x, markY, rail.Size.X, top + h - markY), InterfaceTheme.Text);
 
         // Five fixed ticks keep the rail readable at both the 70 km entry scale and the
         // 5 km landing scale without changing the physical altitude readout.
         for (int i = 0; i <= 5; i++)
         {
             float ty = top + h * (i / 5f);
-            DrawLine(new Vector2(x, ty), new Vector2(x + 6, ty), new Color(0.5f, 0.6f, 0.7f, 0.7f), 1f);
+            DrawRect(new Rect2(x, ty - 0.5f, 7f * scale, 1f), InterfaceTheme.EdgeStrong);
             float tickAltitude = maxAlt * (1f - i / 5f);
-            Text(FormatAltitudeTick(tickAltitude),
-                new Vector2(x - 48f * layout.Scale, ty + 5f),
-                new Color(0.55f, 0.62f, 0.72f), 11);
+            if (Mathf.Abs(ty - markY) > 17f * scale)
+                Text(FormatAltitudeTick(tickAltitude),
+                    new Vector2(x + 14f * scale, ty + 4f * scale), InterfaceTheme.TextMuted, 12, scale);
         }
+        DrawColoredPolygon(new[]
+        {
+            new Vector2(x + 2f * scale, markY), new Vector2(x + 10f * scale, markY - 5f * scale),
+            new Vector2(x + 10f * scale, markY + 5f * scale),
+        }, InterfaceTheme.Text);
+        Text(FormatAltitudeReadout(_alt),
+            new Vector2(x + 14f * scale, markY + 6f * scale), InterfaceTheme.Text, 17, scale);
     }
 
     private static float AltimeterMaxAltitude(Edl phase) =>
         phase is Edl.Entry or Edl.Peak or Edl.Aero ? 70_000f : 5_000f;
 
     private static string FormatAltitudeReadout(double altitude) =>
-        altitude >= 10_000.0 ? $"{altitude / 1000.0:F1} km" : $"{altitude:F0} m";
+        altitude >= 10_000.0 ? $"{altitude / 1000.0:F1} km" : $"{altitude:N0} m";
 
     private static string FormatAltitudeTick(float altitude) =>
-        altitude >= 10_000f ? $"{altitude / 1000f:F0} km" : $"{altitude:F0} m";
+        altitude >= 1_000f ? $"{altitude / 1000f:F0} km" : $"{altitude:F0} m";
 
     /// <summary>
     /// Reads the same thermal state the simulation is actually integrating, so the crew sees
@@ -1419,72 +1437,48 @@ public partial class EDLController : Control
 
     private void DrawThermal(EdlOverlayLayout layout)
     {
-        // Thermal owns a separate column to the right of telemetry.  Its bounds are
-        // reserved by EdlOverlayLayout so the warning cannot collide with HIGH G.
-        Rect2 panel = layout.ThermalRect;
+        // Thermal owns the right column. Its bounds are reserved by EdlOverlayLayout so the
+        // warnings cannot collide with telemetry or with the block stacked below.
+        Rect2 panel = ThermalPanel(layout);
         float scale = layout.Scale;
-        float px = panel.Position.X + 12f * scale;
-        float py = panel.Position.Y + 50f * scale;
+        DrawStyleBox(RightShade, panel);
+        float x = panel.End.X - (28f + 258f) * scale;
+        const float width = 258f;
+        Heading(HudText.Get("THERMAL"), new Vector2(x, panel.Position.Y), width, scale);
 
-        DrawRect(panel, new Color(0.04f, 0.06f, 0.09f, 0.78f));
-        DrawRect(panel, new Color(0.45f, 0.65f, 0.95f, 0.35f), false, 1.2f);
-        Text("THERMAL", new Vector2(panel.Position.X + 8f * scale,
-            panel.Position.Y + 20f * scale), new Color(0.55f, 0.68f, 0.85f), 13);
-
-        float x = px, y = py + 14f * scale;
-        var label = new Color(0.6f, 0.7f, 0.82f);
-
-        Text("TPS FACE", new Vector2(x, y), label, 13);
-        Text($"{_skinTemp:F0} K", new Vector2(x, y + 20f * scale),
-            _skinTemp > 1200 ? new Color(1f, 0.62f, 0.25f) : new Color(0.9f, 0.95f, 1f), 20);
+        float y = panel.Position.Y + 64f * scale;
+        Row("TILES", $"{_skinTemp:N0} K", new Vector2(x, y), width, scale,
+            _skinTemp > 1200 ? InterfaceTheme.Warning : InterfaceTheme.Text);
 
         // The hull bar is the one that matters: at 1.0 the structure is failing.
-        Text("HULL", new Vector2(x, y + 52f * scale), label, 13);
-        float ratio = (float)System.Math.Clamp(_hullRatio, 0.0, 1.2);
-        Color hullCol = _hullRatio > 0.9 ? new Color(1f, 0.3f, 0.25f)
-                      : _hullRatio > 0.65 ? new Color(1f, 0.8f, 0.3f)
-                      : new Color(0.45f, 1f, 0.6f);
+        Color hullCol = _hullRatio > 0.9 ? InterfaceTheme.Alert
+            : _hullRatio > 0.65 ? InterfaceTheme.Warning : InterfaceTheme.Text;
+        Row("HULL", $"{_hullRatio * 100.0:F0}%", new Vector2(x, y + 28f * scale), width, scale, hullCol);
+        Bar(new Vector2(x, y + 38f * scale), width, scale, (float)(_hullRatio / 1.2), hullCol, 1f / 1.2f);
 
-        float barW = 130f * scale, barH = 12f * scale;
-        DrawRect(new Rect2(x, y + 60f * scale, barW, barH), new Color(0.05f, 0.07f, 0.10f, 0.8f));
-        DrawRect(new Rect2(x, y + 60f * scale, barW * ratio / 1.2f, barH), hullCol);
-        DrawRect(new Rect2(x, y + 60f * scale, barW, barH), new Color(0.45f, 0.65f, 0.95f, 0.5f), false, 1.2f);
-        Text($"{_hullRatio * 100.0:F0}%", new Vector2(x + barW + 10f * scale, y + 71f * scale), hullCol, 16);
-
-        // Shield alignment is the ACTIONABLE number — it is the one the pilot can fix.
-        Text("SHIELD", new Vector2(x, y + 92f * scale), label, 13);
-        Color alignCol = _shieldAlign > 0.85 ? new Color(0.45f, 1f, 0.6f)
-                       : _shieldAlign > 0.5  ? new Color(1f, 0.8f, 0.3f)
-                       : new Color(1f, 0.3f, 0.25f);
-        Text($"{_shieldAlign * 100.0:F0}%", new Vector2(x, y + 112f * scale), alignCol, 20);
-
-        // Only shout when it actually matters: a shield off the flow with real heat behind it.
-        if (_shieldAlign < 0.7 && _fluxNow > 5.0e4)
-            Text("SHIELD OFF FLOW", new Vector2(x, y + 140f * scale), new Color(1f, 0.3f, 0.25f), 18);
+        // Shield alignment is the ACTIONABLE number: it is the one the pilot can fix. The row only
+        // shouts when it matters: a shield off the flow with real heat behind it.
+        bool offFlow = _shieldAlign < 0.7 && _fluxNow > 5.0e4;
+        Row(offFlow ? "SHIELD OFF FLOW" : "SHIELD TO FLOW", $"{_shieldAlign * 100.0:F0}%", new Vector2(x, y + 66f * scale), width, scale,
+            _shieldAlign > 0.85 ? InterfaceTheme.Text
+                : !offFlow && _shieldAlign > 0.5 ? InterfaceTheme.Warning : InterfaceTheme.Alert);
 
         if (_thermalDamage > 0.0)
-            Text($"TPS DAMAGE {_thermalDamage * 100.0:F0}%",
-                new Vector2(x, y + 164f * scale), new Color(1f, 0.45f, 0.3f), 16);
+            Row("TILE DAMAGE", $"{_thermalDamage * 100.0:F0}%",
+                new Vector2(x, y + 94f * scale), width, scale, InterfaceTheme.Alert);
     }
 
     private void DrawTelemetry(EdlOverlayLayout layout)
     {
-        DrawRect(layout.TelemetryRect, new Color(0.04f, 0.06f, 0.09f, 0.56f));
-        DrawRect(layout.TelemetryRect, new Color(0.45f, 0.65f, 0.95f, 0.30f), false, 1.2f);
-
-        float x = layout.TelemetryOrigin.X;
-        float y = layout.TelemetryOrigin.Y;
+        Vector2 origin = layout.TelemetryOrigin;
         float scale = layout.Scale;
-        double vDown = -_vUp;
-        Color vsCol = System.Math.Abs(vDown) > 50 ? new Color(1f, 0.35f, 0.3f)
-                    : System.Math.Abs(vDown) > 10 ? new Color(1f, 0.82f, 0.3f)
-                    : new Color(0.4f, 1f, 0.5f);
-        Text("VERTICAL (DOWN +)", new Vector2(x, y), new Color(0.6f, 0.7f, 0.82f), 13);
-        Text($"{vDown:+0;-0} m/s", new Vector2(x, y + 20f * scale), vsCol, 22);
-        Text("HORIZONTAL", new Vector2(x, y + 52f * scale), new Color(0.6f, 0.7f, 0.82f), 13);
-        Text($"{_horiz:F0} m/s", new Vector2(x, y + 72f * scale), new Color(0.9f, 0.95f, 1f), 20);
+        Row("VERT SPEED", $"{Unsigned(_vUp, 0):+0;-0;0} m/s", origin, RowWidth, scale, InterfaceTheme.Text);
+        Row("HORIZ SPEED", $"{_horiz:N0} m/s", origin + new Vector2(0f, 28f * scale), RowWidth, scale, InterfaceTheme.Text);
         DrawGLoad(layout.GLoadOrigin, layout);
     }
+
+    /// <summary>Rounds first, so a hovering vehicle reads 0 instead of a signed zero.</summary>
+    private static double Unsigned(double value, int digits) => System.Math.Round(value, digits) + 0.0;
 
     /// <summary>
     /// Instantaneous load, the held peak, and a bar that escalates through the bands a real
@@ -1494,35 +1488,21 @@ public partial class EDLController : Control
     /// </summary>
     private void DrawGLoad(Vector2 origin, EdlOverlayLayout layout)
     {
-        float x = origin.X, y = origin.Y;
         float scale = layout.Scale;
-        var label = new Color(0.6f, 0.7f, 0.82f);
         Color gCol = BandColor(_load.Band);
-
-        Text("G-FORCE", new Vector2(x, y), label, 13);
-        Text($"{_gForce:F1} g", new Vector2(x, y + 20f * scale), gCol, 20);
-
-        // Escalation bar: full scale is the severe band, with a tick at the 4 g wall.
-        float barW = 130f * scale, barH = 8f * scale;
-        float barY = y + 28f * scale;
-        float frac = (float)System.Math.Clamp(_gForce / EntryLoadTracker.SevereG, 0.0, 1.0);
-        DrawRect(new Rect2(x, barY, barW, barH), new Color(0.05f, 0.07f, 0.10f, 0.8f));
-        DrawRect(new Rect2(x, barY, barW * frac, barH), gCol);
-        float wallX = x + barW * (float)(EntryLoadTracker.HighG / EntryLoadTracker.SevereG);
-        DrawLine(new Vector2(wallX, barY - 2f * scale), new Vector2(wallX, barY + barH + 2f * scale),
-            InterfaceTheme.Alert, 1.4f);
-        DrawRect(new Rect2(x, barY, barW, barH), new Color(0.45f, 0.65f, 0.95f, 0.45f), false, 1.1f);
+        Row("G-FORCE", $"{_gForce:F1} g", origin, RowWidth, scale, gCol);
+        // Full scale is the severe band, with a tick at the 4 g wall.
+        Bar(origin + new Vector2(0f, 10f * scale), RowWidth, scale,
+            (float)(_gForce / EntryLoadTracker.SevereG), gCol,
+            (float)(EntryLoadTracker.HighG / EntryLoadTracker.SevereG));
 
         // The held peak is what the crew debriefs on, so it never disappears once recorded.
-        if (_load.HasSample && _load.PeakG > 0.05)
-        {
-            Color peakCol = BandColor(_load.PeakBand);
-            Text($"PEAK {_load.PeakG:F1} g",
-                new Vector2(x, barY + barH + 16f * scale), peakCol, 15);
-            // Only shout while the wall is actually being felt.
-            if (_load.Band >= GLoadBand.High)
-                Text("HIGH G", layout.HighGOrigin, InterfaceTheme.Alert, 15);
-        }
+        if (!_load.HasSample || _load.PeakG <= 0.05) return;
+        Row("PEAK", $"{_load.PeakG:F1} g", origin + new Vector2(0f, 38f * scale), RowWidth, scale,
+            BandColor(_load.PeakBand));
+        // Only shout while the wall is actually being felt.
+        if (_load.Band >= GLoadBand.High)
+            Caption("HIGH G", layout.HighGOrigin, scale, InterfaceTheme.Alert);
     }
 
     private static Color BandColor(GLoadBand band) => band switch
@@ -1535,33 +1515,23 @@ public partial class EDLController : Control
 
     /// <summary>
     /// Comms blackout callout. The state itself is owned by the simulation
-    /// (<c>CommsSystem.PlasmaBlackout</c>); this only renders it, centred low on the screen
-    /// so it stays clear of the phase/telemetry blocks the rest of the HUD owns.
+    /// (<c>CommsSystem.PlasmaBlackout</c>); this only renders it, centred above the broadcast
+    /// band so it stays clear of the vehicle and of both side columns.
     /// </summary>
     private void DrawBlackoutBanner(Vector2 vp)
     {
-        const string headline = "SIGNAL LOST — PLASMA BLACKOUT";
-        string sub = $"IONISED SHEATH · {_blackoutSeconds:F0}s ELAPSED";
-        const string recovery = "Signal returns as speed decreases";
-
-        var headSize = _font.GetStringSize(headline, HorizontalAlignment.Center, -1, 18);
-        var subSize = _font.GetStringSize(sub, HorizontalAlignment.Center, -1, 12);
-        var recoverySize = _font.GetStringSize(recovery, HorizontalAlignment.Center, -1, 12);
-        // Right half of the lower lane, clear of the complete left attitude cluster.
-        float cx = vp.X * 0.75f;
-        float top = vp.Y - 182f;
-
-        var panel = new Rect2(cx - headSize.X * 0.5f - 16f, top - 22f,
-            headSize.X + 32f, 64f);
-        DrawRect(panel, new Color(0.04f, 0.06f, 0.09f, 0.72f));
-        DrawRect(panel, new Color(InterfaceTheme.Alert, 0.55f), false, 1.2f);
-
-        DrawString(_font, new Vector2(cx - headSize.X * 0.5f, top), headline,
-            HorizontalAlignment.Left, -1, 18, InterfaceTheme.Alert);
-        DrawString(_font, new Vector2(cx - subSize.X * 0.5f, top + 17f), sub,
-            HorizontalAlignment.Left, -1, 12, InterfaceTheme.TextMuted);
-        DrawString(_font, new Vector2(cx - recoverySize.X * 0.5f, top + 33f), recovery,
-            HorizontalAlignment.Left, -1, 12, InterfaceTheme.TextMuted);
+        string headline = HudText.Get("PLASMA BLACKOUT");
+        string detail = UserInterfaceSettings.Language == InterfaceLanguage.Spanish
+            ? $"Sin señal desde hace {_blackoutSeconds:F0} s. Vuelve al perder velocidad."
+            : $"No signal for {_blackoutSeconds:F0} s. It returns as speed drops.";
+        const float width = 620f, height = 74f;
+        float band = FlightBroadcastHUD.DesignHeight * Mathf.Min(vp.X / 1600f, 1f);
+        var panel = new Rect2((vp.X - width) * 0.5f, vp.Y - band - 58f - height, width, height);
+        DrawStyleBox(CentreShade, panel);
+        DrawString(InterfaceTheme.LabelFont, panel.Position + new Vector2(0f, 33f), headline,
+            HorizontalAlignment.Center, width, 21, InterfaceTheme.Warning);
+        DrawString(InterfaceTheme.BodyFont, panel.Position + new Vector2(0f, 57f), detail,
+            HorizontalAlignment.Center, width, 15, InterfaceTheme.TextOverlay);
     }
 
     /// <summary>
@@ -1571,12 +1541,45 @@ public partial class EDLController : Control
     /// </summary>
     public string? BannerStatus => _phase == Edl.Inactive
         ? null
-        : $"EDL · {_bodyName.ToUpperInvariant()}" + (_legsDeployed ? "  ·  LEGS DOWN" : "");
+        : HudText.Get("AUTOMATIC DESCENT") + (_legsDeployed ? $"  ·  {HudText.Get("LEGS DOWN")}" : "");
 
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
-    private void Text(string s, Vector2 pos, Color c, int size) =>
-        DrawString(_font, pos, s, HorizontalAlignment.Left, -1, size, c);
+    private static StyleBoxTexture? _leftShade, _rightShade, _centreShade;
+    private static StyleBoxTexture LeftShade => _leftShade ??= InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Left);
+    private static StyleBoxTexture RightShade => _rightShade ??= InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Right);
+    private static StyleBoxTexture CentreShade => _centreShade ??= InterfaceTheme.Shade(InterfaceTheme.ShadeFrom.Centre);
+
+    private void Text(string s, Vector2 pos, Color c, int size, float scale, float rightAlignedIn = -1f) =>
+        DrawString(InterfaceTheme.MonoFont, pos, s,
+            rightAlignedIn > 0f ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            rightAlignedIn, Mathf.RoundToInt(size * scale), c);
+
+    private void Caption(string label, Vector2 baseline, float scale, Color color) =>
+        DrawString(InterfaceTheme.LabelFont, baseline, HudText.Get(label),
+            HorizontalAlignment.Left, -1, Mathf.RoundToInt(14 * scale), color);
+
+    private void Heading(string text, Vector2 topLeft, float width, float scale)
+    {
+        DrawString(InterfaceTheme.LabelFont, topLeft + new Vector2(0f, 25f * scale), text,
+            HorizontalAlignment.Left, -1, Mathf.RoundToInt(17 * scale), InterfaceTheme.Text);
+        DrawRect(new Rect2(topLeft + new Vector2(0f, 34f * scale), new Vector2(width * scale, 1f)), InterfaceTheme.EdgeStrong);
+    }
+
+    private void Row(string label, string value, Vector2 baseline, float width, float scale, Color color)
+    {
+        Caption(label, baseline, scale, InterfaceTheme.TextOverlay);
+        Text(value, baseline, color, 16, scale, width * scale);
+    }
+
+    private void Bar(Vector2 topLeft, float width, float scale, float fraction, Color color, float limit)
+    {
+        var size = new Vector2(width, 4f) * scale;
+        DrawRect(new Rect2(topLeft, size), InterfaceTheme.Track);
+        DrawRect(new Rect2(topLeft, new Vector2(size.X * Mathf.Clamp(fraction, 0f, 1f), size.Y)), color);
+        DrawRect(new Rect2(topLeft + new Vector2(size.X * limit - 1f, -3f * scale),
+            new Vector2(2f, size.Y + 6f * scale)), InterfaceTheme.Alert);
+    }
 
     private static double MaxThrustAccel(Vessel vessel, CelestialBody body, double mass)
     {

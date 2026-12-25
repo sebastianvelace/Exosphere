@@ -33,8 +33,8 @@ public partial class Flight14ExplorationHUD : Control
         if (IsFlight15)
         {
             _controls.SetAnchorsPreset(LayoutPreset.TopLeft);
-            _controls.OffsetLeft = 20;
-            _controls.OffsetRight = 436;
+            _controls.OffsetLeft = 0;
+            _controls.OffsetRight = 400;
         }
         else
         {
@@ -46,21 +46,23 @@ public partial class Flight14ExplorationHUD : Control
         _controls.OffsetTop = 96;
         _controls.AddThemeConstantOverride("separation", 8);
         AddChild(_controls);
-        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        var row = new HBoxContainer
+        {
+            Alignment = IsFlight15 ? BoxContainer.AlignmentMode.Begin : BoxContainer.AlignmentMode.Center,
+        };
         row.AddThemeConstantOverride("separation", 10);
         _status = new Label
         {
             Name = "ExplorationStatus",
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            HorizontalAlignment = IsFlight15 ? HorizontalAlignment.Left : HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
-        InterfaceTheme.ApplyLabel(_status, 12);
+        InterfaceTheme.ApplyLabel(_status, 15);
+        InterfaceTheme.ShadeText(_status);
         _statusPanel = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-        var panel = InterfaceTheme.FieldPanel(paddingX: 14, paddingY: 10);
-        panel.BgColor = new Color(0.025f, 0.045f, 0.067f, 0.94f);
-        panel.BorderColor = new Color(0.30f, 0.54f, 0.68f, 0.6f);
-        _statusPanel.AddThemeStyleboxOverride("panel", panel);
+        _statusPanel.AddThemeStyleboxOverride("panel", InterfaceTheme.Shade(
+            IsFlight15 ? InterfaceTheme.ShadeFrom.Left : InterfaceTheme.ShadeFrom.Centre));
         var readout = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         readout.AddThemeConstantOverride("separation", 6);
         _statusPanel.AddChild(readout);
@@ -71,12 +73,20 @@ public partial class Flight14ExplorationHUD : Control
             CustomMinimumSize = new Vector2(0, 3),
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        _payloadProgress.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.13f, 0.21f, 0.29f) });
+        _payloadProgress.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = InterfaceTheme.EdgeStrong });
         _payloadProgress.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color(0.47f, 0.78f, 0.96f) });
         readout.AddChild(_payloadProgress);
         _controls.AddChild(_statusPanel);
-        _controls.AddChild(row);
-        _pause = AddButton(row, "PAUSE", () =>
+        if (IsFlight15)
+        {
+            // Line the buttons up with the text of the column above.
+            var inset = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+            inset.AddThemeConstantOverride("margin_left", 28);
+            inset.AddChild(row);
+            _controls.AddChild(inset);
+        }
+        else _controls.AddChild(row);
+        _pause = AddButton(row, HudText.Get("PAUSE"), () =>
         {
             if (SimulationBridge.Instance?.Flight14Preview is { } preview && !preview.IsStopped)
             {
@@ -91,7 +101,7 @@ public partial class Flight14ExplorationHUD : Control
                 && preview.ObserveBooster(!preview.IsObservingBooster))
                 CameraController.Instance?.EnterShipChaseView();
         });
-        _payloadView = AddButton(row, "PAYLOAD VIEW", CyclePayloadView);
+        _payloadView = AddButton(row, HudText.Get("PAYLOAD VIEW"), CyclePayloadView);
         _payloadView.CustomMinimumSize = new Vector2(124, 34);
         _payloadView.TooltipText = "Cycle the camera through released payloads, then return to Starship.";
         _entry = AddButton(row, "SKIP TO ENTRY", () =>
@@ -122,7 +132,8 @@ public partial class Flight14ExplorationHUD : Control
     private static Button AddButton(HBoxContainer row, string text, Action action)
     {
         var button = new Button { Text = text, CustomMinimumSize = new Vector2(80, 34) };
-        InterfaceTheme.StyleButton(button, minSize: new Vector2(84, 34), paddingX: 12, paddingY: 8);
+        InterfaceTheme.StyleButton(button, minSize: new Vector2(84, 34), fontSize: 15, paddingX: 14, paddingY: 6);
+        button.FocusMode = FocusModeEnum.None;
         button.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         button.Pressed += action;
         row.AddChild(button);
@@ -171,11 +182,17 @@ public partial class Flight14ExplorationHUD : Control
         var inverse = GetGlobalTransform().AffineInverse();
         float bannerBottom = _phaseBanner is { Visible: true }
             ? (inverse * _phaseBanner.GetGlobalRect().End).Y : 86;
-        float controlsTop = Mathf.Max(96, bannerBottom + 10);
+        // Flight 15 stacks in the left column, clear of the loads panel; Flight 14 keeps the centre.
+        float controlsTop = flight15 ? HUDController.LeftColumnTop : Mathf.Max(96, bannerBottom + 10);
         if (!Mathf.IsEqualApprox(_controls.OffsetTop, controlsTop)) _controls.OffsetTop = controlsTop;
+        // The cabin and the map are their own displays; a held flight still needs its button.
+        _controls.Visible = preview.IsPaused || preview.IsAdvancingToEntry
+            || UserInterfaceSettings.HudDensity != HudDensity.Clean
+                && CameraController.Instance?.IsCockpitView != true
+                && MapViewController.Instance?.Visible != true;
         if (preview.IsAdvancingToEntry)
             _advancePresentation.ShowProgress(preview, inverse * _controls.GetGlobalRect().End);
-        _pause.Text = preview.IsAdvancingToEntry ? "CANCEL SKIP" : preview.IsPaused ? "RESUME" : "PAUSE";
+        _pause.Text = preview.IsAdvancingToEntry ? "CANCEL SKIP" : HudText.Get(preview.IsPaused ? "RESUME" : "PAUSE");
         _entry.Disabled = !preview.CanAdvanceToEntry;
         _entry.TooltipText = preview.IsAdvancingToEntry
             ? "Advancing continuously to entry. CANCEL SKIP pauses at the current state."
@@ -192,8 +209,15 @@ public partial class Flight14ExplorationHUD : Control
         _payloadView.Text = _payloadFocusIndex >= 0
             && _payloadFocusIndex < releasedPayloads
                 ? $"PAYLOAD {_payloadFocusIndex + 1:00}/{releasedPayloads:00}"
-                : "PAYLOAD VIEW";
+                : HudText.Get("PAYLOAD VIEW");
         if (_payloadFocusIndex >= releasedPayloads) _payloadFocusIndex = -1;
+        if (flight15)
+        {
+            // Nothing to report about the satellites until the ship has reached orbit.
+            _payloadView.Visible = releasedPayloads > 0;
+            _statusPanel.Visible = releasedPayloads > 0 || preview.IsPaused || preview.BlockReason != null
+                || preview.Run.Ship.IsDestroyed || double.IsFinite(preview.Run.Controller.OrbitElapsedSeconds);
+        }
         _payloadProgress.MaxValue = preview.Run.PayloadDefinition.Count;
         _payloadProgress.Value = releasedPayloads;
         string state = flight15 && preview.IsTerminal ? UiText.Get("flight15_deployment_complete")
@@ -215,8 +239,8 @@ public partial class Flight14ExplorationHUD : Control
             var elapsed = TimeSpan.FromSeconds(preview.MissionElapsedSeconds);
             state = $"ADVANCING TO ENTRY · T+ {elapsed:hh\\:mm\\:ss} · CANCEL SKIP TO PAUSE";
         }
-        string status = (flight15 ? UiText.Get("flight15_ascent_hud") : "FLIGHT 14 / ENGINEERING EXPLORATION")
-            + "\n" + state;
+        // The band already names Flight 15; the exploration title belongs to the Flight 14 preview.
+        string status = flight15 ? state : "FLIGHT 14 / ENGINEERING EXPLORATION\n" + state;
         if (_status.Text != status) _status.Text = status;
     }
 }

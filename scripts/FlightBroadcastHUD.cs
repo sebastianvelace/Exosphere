@@ -9,7 +9,14 @@ using Exosphere.Simulation.Presentation;
 /// <summary>Broadcast-style instruments backed by live telemetry and observed events.</summary>
 public partial class FlightBroadcastHUD : Control
 {
-    public const float DesignHeight = 182f;
+    public const float DesignHeight = 204f;
+    /// <summary>Centre of the attitude ball, between the left engine board and the timeline.</summary>
+    public const float NavballX = 226f;
+    private const float BoardX = 88f, InstrumentY = 96f, TimelineInset = 330f;
+
+    /// <summary>Seconds since the observed liftoff, or null before it.</summary>
+    public double? ElapsedSeconds => _launchEpoch is { } epoch && _snapshot is { } s
+        ? System.Math.Max(0, s.MissionTimeS - epoch) : null;
     private FlightHudSnapshot? _snapshot;
     private MissionManager? _mission;
     private SimulationBridge? _bridge;
@@ -25,9 +32,19 @@ public partial class FlightBroadcastHUD : Control
     private string _vehicleLabel = "FLIGHT OPERATIONS";
     private bool _starship;
     private (string Label, string Event)[] _milestones = Milestones;
-    private static readonly Color Dim = new(0.46f, 0.47f, 0.49f);
-    private static readonly Color Readout = new(0.78f, 0.79f, 0.81f);
-    private static readonly Color Track = new(0.22f, 0.23f, 0.24f);
+    private static readonly Color Readout = InterfaceTheme.TextOverlay;
+    private static readonly Color Track = new(1f, 1f, 1f, 0.24f);
+    private static readonly Color Halo = new(0f, 0f, 0f, 0.55f);
+    private static readonly GradientTexture2D Shade = new()
+    {
+        Width = 1, Height = 128, FillFrom = Vector2.Zero, FillTo = Vector2.Down,
+        Gradient = new Gradient
+        {
+            Offsets = [0f, 0.22f, 0.55f, 1f],
+            Colors = [new(0.008f, 0.010f, 0.013f, 0f), new(0.008f, 0.010f, 0.013f, 0.34f),
+                new(0.008f, 0.010f, 0.013f, 0.74f), new(0.008f, 0.010f, 0.013f, 0.92f)],
+        },
+    };
     private static readonly Color TimelineAccent = new(0.47f, 0.78f, 0.96f);
     private const int TimelineSegments = 80;
     private readonly Vector2[] _timelinePath = new Vector2[TimelineSegments + 1];
@@ -169,19 +186,22 @@ public partial class FlightBroadcastHUD : Control
             foreach (var vessel in bridge.Universe.Vessels)
             {
                 if (!vessel.Parts.Parts.Any(p => _enginePartIds.Contains(p.InstanceId))) continue;
+                // A spent stage that has come down is out of the flight, not an engine failure.
+                bool spent = vessel.IsDestroyed && vessel != bridge.ActiveVessel;
                 foreach (var part in vessel.Parts.Parts.Where(p => _enginePartIds.Contains(p.InstanceId)))
                 {
                     if (part.HasEngineRuntime)
                         foreach (var state in part.EngineStates)
-                            _engines[state.InstanceId] = part.IsBroken || vessel.IsDestroyed
-                                || state.FailureCode != null || state.State == Exosphere.Simulation.Propulsion.EngineLifecycleState.Failed
+                            _engines[state.InstanceId] = !spent && (part.IsBroken || vessel.IsDestroyed
+                                || state.FailureCode != null || state.State == Exosphere.Simulation.Propulsion.EngineLifecycleState.Failed)
                                 ? EngineHudIndicatorState.Failed : EngineHudIndicatorState.Off;
                     else if (part.IsBroken || vessel.IsDestroyed)
-                        _engines[part.InstanceId] = EngineHudIndicatorState.Failed;
+                        _engines[part.InstanceId] = spent
+                            ? EngineHudIndicatorState.Off : EngineHudIndicatorState.Failed;
                 }
                 vessel.FillEngineReadouts(bridge.Universe.GetDominantBody(vessel.Position), _readouts);
                 foreach (var row in _readouts)
-                    _engines[row.InstanceId] = vessel.IsDestroyed
+                    _engines[row.InstanceId] = spent ? EngineHudIndicatorState.Off : vessel.IsDestroyed
                         ? EngineHudIndicatorState.Failed : EngineHudPresentation.Classify(row);
             }
         }
@@ -219,35 +239,57 @@ public partial class FlightBroadcastHUD : Control
         float scale = Mathf.Min(Size.X / 1600f, 1f);
         float width = Size.X / scale;
         DrawSetTransform(Vector2.Zero, 0, Vector2.One * scale);
-        DrawRect(new Rect2(0, 0, width, DesignHeight), new Color(0.008f, 0.009f, 0.011f, 0.88f));
-        DrawLine(new Vector2(28, 1), new Vector2(width - 28, 1), new Color(1, 1, 1, 0.12f), 1);
-        DrawEngineBoard(new Vector2(83, 90), _leftBoard);
-        DrawTimeline(330, width - 330);
-        double seconds = _launchEpoch is { } epoch ? System.Math.Max(0, s.MissionTimeS - epoch) : s.MissionTimeS;
+        // The picture sinks into the instruments; there is no slab edge across the frame.
+        DrawTextureRect(Shade, new Rect2(0, -36, width, DesignHeight + 36), false);
+        DrawEngineBoard(new Vector2(BoardX, InstrumentY), _leftBoard);
+        DrawTimeline(TimelineInset, width - TimelineInset);
         string prefix = _launchEpoch.HasValue ? "T+" : "SIM";
-        string clock = $"{prefix} {Clock(seconds)}";
+        string clock = $"{prefix} {Clock(ElapsedSeconds ?? s.MissionTimeS)}";
         if (_mission?.IsCountingDown == true) clock = $"T− {Clock(_mission.CountdownTimer)}";
         else if (s.MissionPhase == "PRE_LAUNCH") clock = "T− HOLD";
-        Text(clock, new Vector2(width * 0.5f, 95), 36, Colors.White, mono: true);
-        Text(_vehicleLabel, new Vector2(width * 0.5f, 117), 13, Dim, maxWidth: width - 680);
-        string periapsis = s.IsImpactTrajectory ? "IMPACT" : Distance(s.PeriapsisAltitudeM);
-        Text($"ALT {Distance(s.AltitudeM)}   ·   VERT {s.VerticalSpeedMps:+0;−0;0} M/S   ·   THR {s.Throttle * 100:0}%   ·   TWR {s.ThrustToWeightRatio:0.00}",
-            new Vector2(width * 0.5f, 140), 12, Readout, mono: true);
-        float orbitCentre = width * 0.5f;
-        Text($"APOAPSIS  {Distance(s.ApoapsisAltitudeM)}", new Vector2(orbitCentre - 180, 171), 22, Colors.White, mono: true);
-        Text($"PERIAPSIS  {periapsis}", new Vector2(orbitCentre + 180, 171), 22,
-            s.IsImpactTrajectory ? InterfaceTheme.Warning : Colors.White, mono: true);
-        DrawGauge(new Vector2(width - 222, 90), "SURFACE SPEED", $"{s.SurfaceSpeedMps * 3.6:0}", "KM/H",
+        Text(clock, new Vector2(width * 0.5f, 112), 38, Colors.White, mono: true);
+        Text(_vehicleLabel, new Vector2(width * 0.5f, 134), 15, Readout, maxWidth: width - 2 * TimelineInset);
+        DrawReadouts(s, TimelineInset, width - TimelineInset);
+        DrawGauge(new Vector2(width - NavballX, InstrumentY), HudText.Get("SPEED"), $"{s.SurfaceSpeedMps * 3.6:0}", "km/h",
             (float)System.Math.Clamp(s.SurfaceSpeedMps / 8000.0, 0, 1));
-        if (_rightBoard != null) DrawEngineBoard(new Vector2(width - 83, 90), _rightBoard);
-        else DrawGauge(new Vector2(width - 83, 90), "ALTITUDE", $"{s.AltitudeM / 1000:0.0}", "KM",
+        if (_rightBoard != null) DrawEngineBoard(new Vector2(width - BoardX, InstrumentY), _rightBoard);
+        else DrawGauge(new Vector2(width - BoardX, InstrumentY), HudText.Get("ALTITUDE"), $"{s.AltitudeM / 1000:0.0}", "km",
             (float)System.Math.Clamp(s.AltitudeM / 200000.0, 0, 1));
     }
+
+    /// <summary>
+    /// One row of labelled numbers. The diagnostics layout already lists vertical speed and the
+    /// orbit in its side panels, so the band repeats neither there.
+    /// </summary>
+    private void DrawReadouts(FlightHudSnapshot s, float left, float right)
+    {
+        _cells.Clear();
+        _cells.Add(("ALTITUDE", Distance(s.AltitudeM), Colors.White));
+        bool full = UserInterfaceSettings.HudDensity == HudDensity.Full;
+        if (!full) _cells.Add(("VERTICAL SPEED", $"{s.VerticalSpeedMps:+0;−0;0} m/s", Colors.White));
+        _cells.Add(("THROTTLE", $"{s.Throttle * 100:0}%", Colors.White));
+        _cells.Add(("THRUST / WEIGHT", $"{s.ThrustToWeightRatio:0.00}", Colors.White));
+        if (!full)
+        {
+            _cells.Add(("APOAPSIS", Distance(s.ApoapsisAltitudeM), Colors.White));
+            _cells.Add(("PERIAPSIS", s.IsImpactTrajectory ? "—" : Distance(s.PeriapsisAltitudeM), Colors.White));
+        }
+        float step = Mathf.Min((right - left) / _cells.Count, 180f);
+        float x = (left + right - step * (_cells.Count - 1)) * 0.5f;
+        foreach (var (label, value, color) in _cells)
+        {
+            Text(HudText.Get(label), new Vector2(x, 163), 13, Readout);
+            Text(value, new Vector2(x, 187), 21, color, mono: true);
+            x += step;
+        }
+    }
+
+    private readonly List<(string Label, string Value, Color Color)> _cells = new();
 
     private void DrawTimeline(float left, float right)
     {
         if (right <= left) return;
-        Vector2 Point(float t) => new(Mathf.Lerp(left, right, t), 43 + 26 * Mathf.Pow(2 * t - 1, 2));
+        Vector2 Point(float t) => new(Mathf.Lerp(left, right, t), 46 + 24 * Mathf.Pow(2 * t - 1, 2));
         int lastReached = -1;
         for (int i = 0; i < _milestones.Length; i++)
             if (_events.Contains(_milestones[i].Event)) lastReached = i;
@@ -271,18 +313,18 @@ public partial class FlightBroadcastHUD : Control
                 _timelineProgress[^1] = Point(reachedT);
             }
         }
-        DrawPolyline(_timelinePath, Track, 1.6f, true);
+        DrawPolyline(_timelinePath, Track, 1.8f, true);
         if (_timelineProgress.Length >= 2)
-            DrawPolyline(_timelineProgress, TimelineAccent, 1.8f, true);
+            DrawPolyline(_timelineProgress, TimelineAccent, 2.2f, true);
         for (int i = 0; i < _milestones.Length; i++)
         {
             var milestone = _milestones[i];
             var point = Point((i + 0.5f) / _milestones.Length);
             bool reached = _events.Contains(milestone.Event);
-            DrawCircle(point, 4.5f, new Color(0.01f, 0.01f, 0.01f));
-            DrawArc(point, 4.5f, 0, Mathf.Tau, 20, reached ? TimelineAccent : Track, 1.5f, true);
-            if (reached) DrawCircle(point, 1.8f, TimelineAccent);
-            Text(milestone.Label, point + new Vector2(0, i % 2 == 0 ? -11 : 19), 11, reached ? Colors.White : Dim);
+            DrawCircle(point, 5f, new Color(0.03f, 0.035f, 0.04f));
+            DrawArc(point, 5f, 0, Mathf.Tau, 24, reached ? TimelineAccent : Readout, 1.6f, true);
+            if (reached) DrawCircle(point, 2.4f, TimelineAccent);
+            Text(HudText.Get(milestone.Label), point + new Vector2(0, -14), 14, reached ? Colors.White : Readout);
         }
     }
 
@@ -294,15 +336,23 @@ public partial class FlightBroadcastHUD : Control
 
     private void DrawEngineBoard(Vector2 centre, FlightEngineBoard? board)
     {
-        DrawArc(centre, 49, 0, Mathf.Tau, 72, Track, 1.7f, true);
+        // A vehicle with a single stage has nothing to show on the booster's side.
+        if (board == null && _boards.Count > 0) return;
         var dots = board?.Engines ?? Array.Empty<FlightEngineDot>();
         int on = RunningCount(board);
-        DrawArc(centre, 55, Mathf.DegToRad(150), Mathf.DegToRad(390), 72, Dim, 2.8f, true);
+        DrawArc(centre, 55, Mathf.DegToRad(150), Mathf.DegToRad(390), 72, Track, 2.8f, true);
         if (dots.Count > 0 && on > 0)
             DrawArc(centre, 55, Mathf.DegToRad(150), Mathf.DegToRad(150 + 240f * on / dots.Count), 72, Colors.White, 2.8f, true);
         double extent = dots.Count == 0 ? 0 : dots.Max(d => System.Math.Sqrt(d.X * d.X + d.Z * d.Z));
         double nozzleMax = dots.Count == 0 ? 1 : dots.Max(d => d.NozzleRadius);
         float maxRadius = dots.Count > 16 ? 4 : dots.Count > 6 ? 7 : 11;
+        // Neighbouring nozzles must stay apart as separate lights.
+        for (int i = 0; i < dots.Count && extent > 1e-9; i++)
+            for (int j = i + 1; j < dots.Count; j++)
+                maxRadius = Mathf.Min(maxRadius, 0.46f * 36f * (float)(System.Math.Sqrt(
+                    (dots[i].X - dots[j].X) * (dots[i].X - dots[j].X)
+                    + (dots[i].Z - dots[j].Z) * (dots[i].Z - dots[j].Z)) / extent));
+        maxRadius = Mathf.Max(maxRadius, 3.5f);
         foreach (var dot in dots)
         {
             var point = extent > 1e-9
@@ -310,10 +360,9 @@ public partial class FlightBroadcastHUD : Control
             float radius = Mathf.Clamp((float)(maxRadius * dot.NozzleRadius / nozzleMax), 3.5f, maxRadius);
             DrawEngine(centre + point, dot.Id, radius);
         }
-        if (dots.Count == 0) Text("—", centre + new Vector2(0, 8), 24, Dim);
-        Text(board?.Label ?? "NO ENGINES", centre + new Vector2(0, 67), 10, Dim);
+        Text(HudText.Get(board?.Label ?? "NO ENGINES"), centre + new Vector2(0, 74), 14, Readout);
         if (dots.Count > 0)
-            Text($"{on}/{dots.Count} {(dots.Any(d => d.IsAggregate) ? "GROUPS ON" : "RUNNING")}", centre + new Vector2(0, 81), 9, Dim, mono: true);
+            Text($"{on}/{dots.Count}", centre + new Vector2(0, 93), 15, on > 0 ? Colors.White : Readout, mono: true);
     }
 
     /// <summary>Read-only instrument identities for real-scene validation and diagnostics.</summary>
@@ -344,10 +393,11 @@ public partial class FlightBroadcastHUD : Control
     {
         float start = Mathf.DegToRad(150), end = Mathf.DegToRad(390);
         DrawArc(centre, 55, start, end, 72, Track, 3, true);
-        DrawArc(centre, 55, start, Mathf.Lerp(start, end, System.Math.Max(fraction, 0.04f)), 72, Colors.White, 3, true);
-        Text(caption, centre + new Vector2(0, -20), 11, Dim);
-        Text(value, centre + new Vector2(0, 11), 28, Colors.White, mono: true);
-        Text(unit, centre + new Vector2(0, 30), 11, Dim);
+        if (fraction > 0.004f)
+            DrawArc(centre, 55, start, Mathf.Lerp(start, end, fraction), 72, Colors.White, 3, true);
+        Text(caption, centre + new Vector2(0, 74), 14, Readout);
+        Text(value, centre + new Vector2(0, 10), value.Length > 5 ? 25 : 29, Colors.White, mono: true);
+        Text(unit, centre + new Vector2(0, 32), 14, Readout, mono: true);
     }
 
     private void Text(string text, Vector2 centre, int size, Color color, bool mono = false, float maxWidth = -1)
@@ -357,7 +407,9 @@ public partial class FlightBroadcastHUD : Control
             while (text.Length > 3 && font.GetStringSize(text, fontSize: size).X > maxWidth)
                 text = text[..^2] + "…";
         float width = font.GetStringSize(text, fontSize: size).X;
-        DrawString(font, centre - new Vector2(width * 0.5f, 0), text, fontSize: size, modulate: color);
+        var origin = centre - new Vector2(width * 0.5f, 0);
+        DrawStringOutline(font, origin, text, fontSize: size, size: 3, modulate: Halo);
+        DrawString(font, origin, text, fontSize: size, modulate: color);
     }
 
     private static string Clock(double seconds)
@@ -366,5 +418,5 @@ public partial class FlightBroadcastHUD : Control
         return $"{t / 3600:00}:{t / 60 % 60:00}:{t % 60:00}";
     }
     private static string Distance(double? value) => value is { } v && double.IsFinite(v)
-        ? System.Math.Abs(v) >= 1e6 ? $"{v / 1e6:0.0} MM" : $"{v / 1000:0.0} KM" : "—";
+        ? System.Math.Abs(v) >= 1e6 ? $"{v / 1000:N0} km" : $"{v / 1000:0.0} km" : "—";
 }

@@ -188,6 +188,25 @@ public sealed class FlightHudPresenterTests
         Assert.DoesNotContain(cleared.Alerts, a => a.Code == "FUEL-LOW");
     }
 
+    [Theory]
+    [InlineData("ASCENT_SHIP", 0.05, true)]
+    [InlineData("FINAL_DESCENT", 1.0, false)]
+    [InlineData("FINAL_DESCENT", 0.5, false)]
+    [InlineData("FINAL_DESCENT", 0.1, true)]
+    [InlineData("CAUGHT", 0.0, false)]
+    public void LandingReserve_IsMeasuredAgainstTheHeaderTanks(string phase, double headerLoad, bool alerts)
+    {
+        var (universe, _, vessel, tank) = CreateVehicle();
+        // Five percent of the whole load, all of it in the tank the vehicle lands on.
+        tank.Definition.HeaderTanks.Add(new HeaderTankDef { Id = "h", Propellant = "liquid_fuel", CapacityKg = 5.0 });
+        tank.LiquidFuel = 5.0 * headerLoad;
+
+        var snapshot = new FlightHudPresenter().Capture(universe, vessel, phase, FlightHudViewMode.Exterior);
+
+        Assert.Equal(alerts, snapshot.Alerts.Any(a => a.Code == "FUEL-LOW"));
+        if (phase is "FINAL_DESCENT" or "CAUGHT") Assert.Equal(headerLoad, snapshot.LiquidFuelReserve, 9);
+    }
+
     [Fact]
     public void EngineFailure_ProducesActionableEngineOutAlert()
     {

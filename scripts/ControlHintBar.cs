@@ -22,10 +22,12 @@ public partial class ControlHintBar : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         _label = new Label { HorizontalAlignment = HorizontalAlignment.Center };
-        InterfaceTheme.ApplyMono(_label, 11);
+        InterfaceTheme.ApplyLabel(_label, 14);
+        InterfaceTheme.ShadeText(_label);
         _label.AddThemeColorOverride("font_color", InterfaceTheme.Text);
-        // A dark strip so the keys read over bright sand, sky or plume.
-        _label.AddThemeStyleboxOverride("normal", InterfaceTheme.PanelStyle(0.78f, 12, 4));
+        // A strip that fades out at both ends keeps the keys readable over sand, sky or plume.
+        _label.AddThemeStyleboxOverride("normal", InterfaceTheme.Shade(
+            InterfaceTheme.ShadeFrom.Centre, 0.72f, 90, 90, 9));
         AddChild(_label);
     }
 
@@ -42,7 +44,8 @@ public partial class ControlHintBar : Control
         var size = GetViewportRect().Size;
         _label.Text = string.Join("   ·   ", Hints(bridge, vessel));
         _label.Size = _label.GetMinimumSize();
-        _label.Position = new Vector2((size.X - _label.Size.X) * 0.5f, size.Y - 214f);
+        _label.Position = new Vector2((size.X - _label.Size.X) * 0.5f, size.Y
+            - FlightBroadcastHUD.DesignHeight * Mathf.Min(size.X / 1600f, 1f) - 48f);
     }
 
     private static IEnumerable<string> Hints(SimulationBridge bridge, Exosphere.Simulation.Vessel vessel)
@@ -54,10 +57,14 @@ public partial class ControlHintBar : Control
             && bridge.ActiveFlightProfileId != "manual";
         var hints = new List<string>();
 
-        if (bridge.IsGuidedStarshipExploration)
+        bool automaticDescent = EDLController.Instance?.IsPresentationActive == true;
+        if (bridge.IsGuidedStarshipExploration || automaticDescent)
         {
-            hints.Add(T(", .  TIME ACCELERATION", ", .  ACELERAR TIEMPO"));
-            hints.Add(T("DRAG / SCROLL  CAMERA", "ARRASTRAR / RUEDA  CÁMARA"));
+            hints.Add(T("C  CAMERA", "C  CÁMARA"));
+            hints.Add(T("DRAG / SCROLL  LOOK", "ARRASTRAR / RUEDA  MIRAR"));
+            // An automatic descent runs at real time.
+            if (!automaticDescent) hints.Add(T(", .  TIME ACCELERATION", ", .  ACELERAR TIEMPO"));
+            hints.Add(T("F3  HUD", "F3  INTERFAZ"));
             return hints;
         }
         if (HistoricalFlightProfileController.Instance?.IsEngaged == true)
@@ -72,7 +79,7 @@ public partial class ControlHintBar : Control
         {
             hints.Add(T("L  AUTO COUNT", "L  CUENTA AUTOMÁTICA"));
             if (historical) hints.Add(T("K  MISSION CONTROL", "K  CONTROL DE MISIÓN"));
-            hints.Add(T("hold Z  IGNITE", "mantené Z  ENCENDER"));
+            hints.Add(T("hold Z  IGNITE", "mantén Z  ENCENDER"));
             hints.Add(T("G  ASCENT AUTOPILOT", "G  PILOTO DE ASCENSO"));
             hints.Add(T("F1  ALL CONTROLS", "F1  TODOS LOS CONTROLES"));
             return hints;
@@ -105,6 +112,7 @@ public partial class ControlHintBar : Control
             hints.Add(T("Space  STAGE", "Espacio  SEPARAR ETAPA"));
             hints.Add(T("Z X  THROTTLE", "Z X  ACELERADOR"));
             hints.Add(T("G  AUTOPILOT", "G  PILOTO AUTOMÁTICO"));
+            hints.Add(T("C  CAMERA", "C  CÁMARA"));
             if (historical) hints.Add(T("K  MISSION CONTROL", "K  CONTROL DE MISIÓN"));
             return hints;
         }

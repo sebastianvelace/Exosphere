@@ -153,7 +153,7 @@ def main():
                     "starship_flight12_v3_2026": (33, 6, 2), "starship_flight7_block2_2025": (33, 6, 2),
                     "falcon9_block5_standard_2025": (9, 1, 2), "falcon9_block5_extended_2025": (9, 1, 2),
                     "newglenn_7x2_public_2026": (7, 2, 2), "mercury_redstone3_freedom7_1961": (1, 1, 2),
-                    "mercury_atlas6_friendship7_1962": (3, 1, 2), "gemini8_titan2_1966": (2, 1, 2),
+                    "mercury_atlas6_friendship7_1962": (3, 1, 2), "gemini8_titan2_1966": (2, 1, 3),  # the third board is the solid retro module
                     "apollo8_saturn5_as503_1968": (5, 5, 4), "apollo11_saturn5_as506_1969": (5, 5, 4),
                 }
                 actual = (len(state["left_ids"]), len(state["right_ids"]), state["stage_count"])
@@ -165,7 +165,7 @@ def main():
                 current_counts = {
                     "starship_flight12_v3_2026": [33], "starship_flight7_block2_2025": [33],
                     "newglenn_7x2_public_2026": [2], "apollo8_saturn5_as503_1968": [5, 1, 1],
-                    "apollo11_saturn5_as506_1969": [5, 1, 1],
+                    "apollo11_saturn5_as506_1969": [5, 1, 1], "gemini8_titan2_1966": [1, 1],
                 }.get(name, [1])
                 if len(staged) != len(current_counts) or [len(s["left_ids"]) for s in staged] != current_counts:
                     raise SystemExit(f"FAIL {name}: staging did not update the live boards: {staged}")

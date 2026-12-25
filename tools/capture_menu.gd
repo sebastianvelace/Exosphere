@@ -415,6 +415,15 @@ func _find_button(node: Node, labels: Array) -> Button:
 			if button.text.to_upper().begins_with(label): return button
 	return null
 
+# Leave or restart a flight as a player does: flight menu, the action, its confirmation.
+func _flight_menu_transition(labels: Array) -> bool:
+	for step in [["FLIGHT MENU", "MENÚ DE VUELO"], labels, labels]:
+		var button := _find_button(root, step)
+		if button == null or not button.is_visible_in_tree(): return false
+		button.emit_signal("pressed")
+		for _frame in range(6): await process_frame
+	return true
+
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
@@ -502,7 +511,7 @@ func _explore_flight14() -> void:
 		if state["terminal"] or state["met"] >= target_met:
 			bridge.call("SetWarpIndex", 0)
 			if render_sparse: RenderingServer.set_render_loop_enabled(true)
-			var pause := _find_button(root.get_node("Flight"), ["PAUSE"])
+			var pause := _find_button(root.get_node("Flight"), ["PAUSE", "PAUSA"])
 			if not state["terminal"]:
 				if pause == null: _fail("Preview pause button missing"); return
 				pause.emit_signal("pressed")
@@ -535,24 +544,22 @@ func _explore_flight14() -> void:
 					if unchanged[field] != paused[field]:
 						_fail("Manual/free-flight input changed automatic preview: " + field)
 						return
-				var resume := _find_button(root.get_node("Flight"), ["RESUME"])
+				var resume := _find_button(root.get_node("Flight"), ["RESUME", "REANUDAR"])
 				if resume == null: _fail("Resume missing"); return
 				resume.emit_signal("pressed")
 				for _frame in range(8): await process_frame
 				var resumed: Dictionary = bridge.call("GetFlight14ExplorationSnapshot")
 				if resumed["paused"] or resumed["met"] <= paused["met"]:
 					_fail("Resume did not advance physics"); return
-				var restart := _find_button(root.get_node("Flight"), ["RESTART"])
-				if restart == null: _fail("Restart missing"); return
-				restart.emit_signal("pressed")
+				if not await _flight_menu_transition(["RESTART FLIGHT", "REINICIAR VUELO"]):
+					_fail("Restart missing"); return
 				for _frame in range(12): await process_frame
 				bridge = root.find_child("SimulationBridge", true, false)
 				var restarted: Dictionary = bridge.call("GetFlight14ExplorationSnapshot")
 				if restarted.is_empty() or restarted["ship_id"] == paused["ship_id"] or restarted["payloads"] != 0:
 					_fail("Restart did not create a fresh loaded pad mission"); return
-				var back := _find_button(root.get_node("Flight"), ["MENU"])
-				if back == null: _fail("Menu missing"); return
-				back.emit_signal("pressed")
+				if not await _flight_menu_transition(["RETURN TO MAIN MENU", "VOLVER AL MENÚ PRINCIPAL"]):
+					_fail("Menu missing"); return
 				for _frame in range(4): await process_frame
 				if current_scene.scene_file_path != "res://scenes/ui/MainMenu.tscn":
 					_fail("Preview menu exit failed"); return

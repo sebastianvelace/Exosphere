@@ -96,6 +96,69 @@ public static class InterfaceTheme
         return style;
     }
 
+    /// <summary>Label colour over live imagery, where <see cref="TextMuted"/> would sink.</summary>
+    public static readonly Color TextOverlay = new(0.79f, 0.81f, 0.83f, 1f);
+
+    /// <summary>Where a flight readout's shade is densest.</summary>
+    public enum ShadeFrom { Left, Right, Centre }
+
+    /// <summary>
+    /// Backing for readouts over live imagery: a shade that leaves the screen edge and dissolves
+    /// into the picture, instead of a box cut out of it.
+    /// </summary>
+    public static StyleBoxTexture Shade(ShadeFrom from, float opacity = 0.78f,
+        float marginNear = 28, float marginFar = 90, float marginY = 12)
+    {
+        const int feather = 12;
+        var style = new StyleBoxTexture
+        {
+            Texture = ShadeTexture(from, feather),
+            ModulateColor = new Color(1f, 1f, 1f, opacity),
+            // Only the top and bottom rows feather; the sideways fade stretches with the block.
+            TextureMarginTop = feather,
+            TextureMarginBottom = feather,
+            ContentMarginTop = marginY,
+            ContentMarginBottom = marginY,
+            ContentMarginLeft = from == ShadeFrom.Left ? marginNear : marginFar,
+            ContentMarginRight = from == ShadeFrom.Right ? marginNear : marginFar,
+        };
+        return style;
+    }
+
+    private static readonly Dictionary<ShadeFrom, ImageTexture> ShadeTextures = new();
+
+    private static ImageTexture ShadeTexture(ShadeFrom from, int feather)
+    {
+        if (ShadeTextures.TryGetValue(from, out var cached)) return cached;
+        const int width = 256;
+        int height = feather * 2 + 2;
+        var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        for (int x = 0; x < width; x++)
+        {
+            float u = (x + 0.5f) / width;
+            float across = from switch
+            {
+                ShadeFrom.Left => 1f - Mathf.SmoothStep(0.58f, 1f, u),
+                ShadeFrom.Right => Mathf.SmoothStep(0f, 0.42f, u),
+                _ => Mathf.SmoothStep(0f, 0.36f, u) * (1f - Mathf.SmoothStep(0.64f, 1f, u)),
+            };
+            for (int y = 0; y < height; y++)
+            {
+                float edge = Mathf.Min(y + 0.5f, height - y - 0.5f) / feather;
+                image.SetPixel(x, y, new Color(0.010f, 0.012f, 0.015f, across * Mathf.SmoothStep(0f, 1f, edge)));
+            }
+        }
+        return ShadeTextures[from] = ImageTexture.CreateFromImage(image);
+    }
+
+    /// <summary>A one-pixel drop shadow for text over a shade.</summary>
+    public static void ShadeText(Label label)
+    {
+        label.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.55f));
+        label.AddThemeConstantOverride("shadow_offset_x", 0);
+        label.AddThemeConstantOverride("shadow_offset_y", 1);
+    }
+
     public static StyleBoxFlat Button(
         bool primary, bool hover = false, bool pressed = false, int paddingX = 20, int paddingY = 12)
     {
@@ -236,6 +299,50 @@ public static class InterfaceTheme
         label.AddThemeFontSizeOverride("font_size", 12);
         label.AddThemeConstantOverride("outline_size", 0);
         return label;
+    }
+
+    /// <summary>
+    /// A menu entry: text over a hairline, no box. Hover and focus light the line and the text, so a
+    /// list of destinations never competes with the page's one filled action.
+    /// </summary>
+    public static void StyleMenuRow(Button button, int fontSize = 17, int trailingSpace = 0)
+    {
+        button.CustomMinimumSize = new Vector2(0, 48);
+        button.Alignment = HorizontalAlignment.Left;
+        button.AddThemeFontOverride("font", LabelFont);
+        button.AddThemeFontSizeOverride("font_size", fontSize);
+        button.AddThemeColorOverride("font_color", TextOverlay);
+        foreach (string state in new[] { "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" })
+            button.AddThemeColorOverride(state, Colors.White);
+        button.AddThemeColorOverride("font_disabled_color", TextFaint);
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
+        {
+            bool lit = state is "hover" or "pressed" or "focus";
+            var style = new StyleBoxFlat
+            {
+                BgColor = new Color(1f, 1f, 1f, state == "pressed" ? 0.12f : 0f),
+                BorderColor = lit ? new Color(1f, 1f, 1f, 0.85f) : EdgeStrong,
+                BorderWidthBottom = lit ? 2 : 1,
+                ContentMarginLeft = 0, ContentMarginRight = trailingSpace,
+                ContentMarginTop = 8, ContentMarginBottom = 8,
+                AntiAliasing = false,
+            };
+            button.AddThemeStyleboxOverride(state, style);
+        }
+    }
+
+    /// <summary>A thin scroll marker instead of the engine's wide grey bar.</summary>
+    public static void StyleScroll(ScrollContainer scroll)
+    {
+        var bar = scroll.GetVScrollBar();
+        bar.CustomMinimumSize = new Vector2(4, 0);
+        bar.AddThemeStyleboxOverride("scroll", new StyleBoxFlat { BgColor = new Color(1f, 1f, 1f, 0.06f) });
+        foreach (string state in new[] { "grabber", "grabber_highlight", "grabber_pressed" })
+            bar.AddThemeStyleboxOverride(state, new StyleBoxFlat
+            {
+                BgColor = new Color(1f, 1f, 1f, state == "grabber" ? 0.38f : 0.7f),
+                ContentMarginLeft = 2, ContentMarginRight = 2,
+            });
     }
 
     public static void StyleDossierButton(Button button, bool primary = false)

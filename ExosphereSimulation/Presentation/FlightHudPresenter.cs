@@ -75,6 +75,12 @@ public sealed record FlightHudSnapshot
     public required string? PrimaryEngineFailureCode { get; init; }
     public required double LiquidFuelKg { get; init; }
     public required double LiquidFuelFraction { get; init; }
+    /// <summary>
+    /// Propellant left for what the vehicle still has to do: of the whole load in general, of the
+    /// header tanks from the controlled descent of a vehicle that lands on them.
+    /// </summary>
+    public double LiquidFuelReserve { get; init; }
+    public double OxidizerReserve { get; init; }
     public required double OxidizerKg { get; init; }
     public required double OxidizerFraction { get; init; }
     public required double? ApoapsisAltitudeM { get; init; }
@@ -197,6 +203,8 @@ public sealed class FlightHudPresenter
         }
         double liquidFraction = liquidCapacity > 0.0 ? liquidFuel / liquidCapacity : 0.0;
         double oxidizerFraction = oxidizerCapacity > 0.0 ? oxidizer / oxidizerCapacity : 0.0;
+        var (liquidReserve, oxidizerReserve) = MissionReserve(
+            vessel, missionPhase, liquidFuel, liquidFraction, oxidizer, oxidizerFraction);
         vessel.FillEngineReadouts(body, _engineReadoutScratch, out var engineTelemetry);
         int declaredNominal = System.Math.Max(1, engineTelemetry.NominalEngineCount);
         bool hasOneRowPerEngine = engineTelemetry.ReadoutEngineCount == declaredNominal;
@@ -226,9 +234,9 @@ public sealed class FlightHudPresenter
             _smoothedG,
             dynamicPressure,
             liquidCapacity,
-            liquidFraction,
+            liquidReserve,
             oxidizerCapacity,
-            oxidizerFraction,
+            oxidizerReserve,
             impactTrajectory,
             verticalSpeed > 0.0 && engineTelemetry.ThrustN > 1.0,
             nominalEngines,
@@ -277,6 +285,8 @@ public sealed class FlightHudPresenter
             PrimaryEngineFailureCode = primaryEngineFailureCode,
             LiquidFuelKg = liquidFuel,
             LiquidFuelFraction = liquidFraction,
+            LiquidFuelReserve = liquidReserve,
+            OxidizerReserve = oxidizerReserve,
             OxidizerKg = oxidizer,
             OxidizerFraction = oxidizerFraction,
             ApoapsisAltitudeM = apoapsis,
@@ -374,14 +384,16 @@ public sealed class FlightHudPresenter
             "DYNAMIC PRESSURE", AlertValueFormat.KiloPascal, "35.0 kPa",
             "Throttle down until aerodynamic load decreases");
 
+        // Nothing left to burn for once the vehicle is down.
+        bool down = phase is "LANDED" or "CAUGHT";
         if (liquidCapacity > 0.0)
             AddLowAlert(
-                _alertScratch, "FUEL-LOW", liquidFraction, 0.12, 0.15,
+                _alertScratch, "FUEL-LOW", down ? 1.0 : liquidFraction, 0.12, 0.15,
                 "FUEL RESERVE", "12%",
                 "Review burn plan and reserve margin");
         if (oxidizerCapacity > 0.0)
             AddLowAlert(
-                _alertScratch, "OX-LOW", oxidizerFraction, 0.12, 0.15,
+                _alertScratch, "OX-LOW", down ? 1.0 : oxidizerFraction, 0.12, 0.15,
                 "OXIDIZER RESERVE", "12%",
                 "Review burn plan and reserve margin");
 
@@ -606,6 +618,25 @@ public sealed class FlightHudPresenter
     private static bool IsLaunchPhase(string phase) =>
         phase is "LIFTOFF" or "ASCENT_SH" or "MAX_Q" or "MECO"
             or "SEPARATION" or "ASCENT_SHIP";
+
+    private static (double Liquid, double Oxidizer) MissionReserve(
+        Vessel vessel, string phase, double liquidKg, double liquidFraction, double oxidizerKg, double oxidizerFraction)
+    {
+        if (!IsControlledDescentPhase(phase) && phase is not ("LANDED" or "CAUGHT")) return (liquidFraction, oxidizerFraction);
+        double liquidHeader = 0.0, oxidizerHeader = 0.0;
+        for (int i = 0; i < vessel.Parts.Parts.Count; i++)
+        {
+            var headers = vessel.Parts.Parts[i].Definition.HeaderTanks;
+            for (int j = 0; j < headers.Count; j++)
+            {
+                if (headers[j].IsLiquidFuel) liquidHeader += headers[j].CapacityKg;
+                else if (headers[j].IsOxidizer) oxidizerHeader += headers[j].CapacityKg;
+            }
+        }
+        return (
+            liquidHeader > 0.0 ? System.Math.Min(1.0, liquidKg / liquidHeader) : liquidFraction,
+            oxidizerHeader > 0.0 ? System.Math.Min(1.0, oxidizerKg / oxidizerHeader) : oxidizerFraction);
+    }
 
     private static bool IsControlledDescentPhase(string phase) =>
         phase is "ENTRY" or "PEAK_HEATING" or "AERO_DESCENT"
