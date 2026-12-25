@@ -28,6 +28,8 @@ public sealed class TowerCatchBurn
     private readonly List<TowerCatchEngineStep> _engineSteps = [];
     private readonly Dictionary<string, int> _startsAtIgnition = [];
     private double _steeringDelayS;
+    private double _tiltDelayS;
+    private double _throwAcceleration = double.NaN;
     private double _lastDescent = double.NaN;
     private double _verticalBias;
     private int _engineCount = 3;
@@ -45,6 +47,25 @@ public sealed class TowerCatchBurn
     private const double LateralObserverTimeConstantS = 1.0;
     private Vector3d _lateralDisturbance;
     private double _disturbanceFilterS;
+    private Vector3d _steeredVelocity;
+    private Vector3d _leanRate;
+    private bool _hasLeanRate, _steeringEngaged;
+    private readonly LeanTrajectoryPlanner _alongPlanner = new(), _acrossPlanner = new();
+    private double _nextPlanTime = double.NegativeInfinity;
+    private Vector3d _plannedLeanAcceleration, _plannedLeanSlew;
+    // Measured lean acceleration, and the parts of it and of the side acceleration that neither
+    // the engines nor the predicted air explain.
+    private Vector3d _filteredMeasurement, _residualMoment, _residualForce;
+    /// <summary>Time constant of the measured lean acceleration and of the moment the engines and the air leave unexplained (s).</summary>
+    public const double MomentFilterS = 0.15;
+    /// <summary>How far the plan may run ahead of the moment the engines deliver (rad/s²).</summary>
+    public const double PlanTrackingGapRadPerS2 = 0.05;
+    /// <summary>Lean off retrograde at which the air's moment and side force are sampled (rad).</summary>
+    public const double AirSampleLeanRad = 0.15;
+    /// <summary>Largest lean off retrograde the predicted air slopes are taken at (rad).</summary>
+    public const double MaximumAirSampleLeanRad = 0.6;
+    /// <summary>Largest change of the pitch start for the attitude drift of the held start (s).</summary>
+    public const double MaximumTiltTimingS = 0.4;
     /// <summary>Miss, as a multiple of the alignment tolerance, that abandons the settle onto the pins.</summary>
     private const double SettleReleaseFactor = 1.5;
 
@@ -117,10 +138,13 @@ public sealed class TowerCatchBurn
         if (Phase is TowerCatchBurnPhase.Blocked or TowerCatchBurnPhase.Caught) return;
         if (_ship.IsDestroyed || _ship.StructuralControlLost) { Block("vehicle-lost"); return; }
 
-        var windStart = _body.Wind == null ? null : _definition.DriftGuidance?.WindEntry?.WindStart;
+        var windStart = TowerCatchWindEntry.For(_definition, _body)?.WindStart;
         if (double.IsNaN(_ignitionTime))
         {
+            // First: a ship without these mounts cannot fly the profile, and must not start half set up.
+            _engines.SetEngineSelectionOrder(_definition.EngineSelectionOrder);
             _ignitionTime = universe.CurrentTime;
+            _ship.Parts.GimbalRollShare = _definition.GimbalRollShare;
             foreach (var engine in _engines.EngineStates)
                 _startsAtIgnition[engine.InstanceId] = engine.StartAttempts;
             IgnitionClearanceM = UprightPinClearanceM(_ship, universe.CurrentTime);
@@ -378,6 +402,13 @@ public sealed class TowerCatchBurn
                 noseHorizontal = noseHorizontal.Normalized;
                 homing = noseHorizontal * homing.Dot(noseHorizontal);
             }
+        }
+        var steering = Phase == TowerCatchBurnPhase.Braking ? _definition.TerminalSteering : null;
+        if (steering != null)
+        {
+            var axisNow = _ship.Orientation.Rotate(Vector3d.Up).Normalized;
+            double rise = System.Math.Max(0.5, axisNow.Dot(up));
+            homing = (axisNow - up * axisNow.Dot(up)) / rise * verticalAcceleration;
         }
         // No integral term: the thrust trim below already removes the steady side force of an
         // off-axis Raptor, and a velocity integral is a spring on position (∫v dt = r) that
@@ -655,7 +686,15 @@ public sealed class TowerCatchBurn
         }
         // Start steering at low pressure to allow for gimbal slew. Only the
         // attitude reference moves to this clock. Staging still uses ignition.
-        double steeringTime = time - _definition.HeldSteeringStartS - _steeringDelayS;
+        double steeringTime = time - _definition.HeldSteeringStartS - _steeringDelayS - _tiltDelayS;
+        if (startHold && steeringTime < 0.0 && _definition.HeldTiltTimingSPerDeg > 0.0)
+        {
+            // The held ship drifts a degree or so either way before the pitch begins. Start that much
+            // sooner or later, so that it leaves the ignition attitude on time all the same.
+            double raised = (System.Math.Acos(System.Math.Clamp(_ignitionAxis.Dot(up), -1.0, 1.0))
+                - System.Math.Acos(System.Math.Clamp(_ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up), -1.0, 1.0))) * MathUtils.RAD_TO_DEG;
+            _tiltDelayS = System.Math.Clamp(_definition.HeldTiltTimingSPerDeg * raised, -MaximumTiltTimingS, MaximumTiltTimingS);
+        }
         if (timing != null && Phase == TowerCatchBurnPhase.Flip)
             aim = timing.PitchAim(_ship, up, aim, steeringTime, floor);
         if (startHold && (_definition.HeldSteeringStartS == 0 || steeringTime < 0)) aim = _ignitionAxis;
@@ -692,6 +731,8 @@ public sealed class TowerCatchBurn
             // An off-axis Raptor rolls the ship; a free roll turns its steady side force around
             // the vertical and the homing then orbits the cradle instead of closing on it.
             rollDampingGain: gainScale * (Phase == TowerCatchBurnPhase.Flip ? _definition.FlipRollDampingGain : _definition.RollDampingGain));
+        if (steering != null)
+            SteerPercussionPoint(steering, up, cradle, pressure, time, interval, clearance);
         // Upright and sliding sideways, the forward flaps on the ogive sit in a strong
         // crossflow far from the centre of mass: driven by the full, often saturated, attitude
         // command they disturb more than they help, and the gimbals lose the tilt the braking
@@ -704,6 +745,18 @@ public sealed class TowerCatchBurn
         // at ±30°/s and stalled the flip (2026-12-15 sweep). Symmetric pairs keep the pitch
         // authority and leave roll to the gimbals.
         _ship.BodyFlapSymmetricPairs = Phase == TowerCatchBurnPhase.Flip && _definition.FlipFlapsSymmetric;
+        if (steering != null)
+        {
+            // The flaps stay where the flip leaves them. Extended forward and folded aft they
+            // steady a hull that descends tail first. Allocated with the engines they swept through
+            // their travel as the braking began, which changed the moments under the plan, and ran to
+            // unequal stops for the hull's small pitch moment: the roll that made, 0.02–0.07 rad/s²,
+            // cost two gimbals 0.5 m off the axis 5–10° of differential deflection and one of them
+            // then slewed at its limit. The engines hold pitch, yaw and roll.
+            _ship.FlapCommandOverride = Vector3d.Zero;
+            _ship.BodyFlapStow = BodyFlapStow.ForwardExtended;
+        }
+        else _ship.BodyFlapStow = BodyFlapStow.None;
         if (Phase == TowerCatchBurnPhase.Braking && _ship.CatchTargetRails.IsDefined)
         {
             double rollError = PinRollErrorRad(_ship.Orientation, up, _ship.CatchTargetRails.ArmAxisWorld);
@@ -731,7 +784,19 @@ public sealed class TowerCatchBurn
             // only throw the ship sideways.
             double flipThrottle = _engines.Definition.MinThrottle;
             if (timing != null)
-                flipThrottle = System.Math.Max(flipThrottle, timing.MinimumFlipAccelerationMps2 * _ship.TotalMass / ratedFlip);
+            {
+                if (timing.FlipThrow is { } flipThrow && !startHold && double.IsNaN(_throwAcceleration))
+                {
+                    var arms = _ship.CatchTargetRails.ArmAxisWorld;
+                    arms = (arms - up * arms.Dot(up)).Normalized;
+                    double along = (_ship.CenterOfMass - cradle).Dot(arms);
+                    double closing = -System.Math.Sign(along) * (_ship.CenterOfMassVelocity - _ship.CatchTargetVelocityWorld).Dot(arms);
+                    _throwAcceleration = flipThrow.AccelerationMps2(System.Math.Abs(along), closing);
+                }
+                double flipAcceleration = timing.MinimumFlipAccelerationMps2
+                    + (double.IsNaN(_throwAcceleration) ? 0.0 : _throwAcceleration);
+                flipThrottle = System.Math.Max(flipThrottle, flipAcceleration * _ship.TotalMass / ratedFlip);
+            }
             double cosTilt = _ship.Orientation.Rotate(Vector3d.Up).Normalized.Dot(up);
             if (_definition.FlipThrottleUpTiltDegrees > 0.0
                 && cosTilt >= System.Math.Cos(_definition.FlipThrottleUpTiltDegrees * MathUtils.DEG_TO_RAD))
@@ -781,6 +846,193 @@ public sealed class TowerCatchBurn
         }
         _ship.Throttle = _engines.ApplyThrottleFloor(System.Math.Max(_engines.Definition.MinThrottle,
             verticalAcceleration * _ship.TotalMass / axisUp / System.Math.Max(1, rated)));
+    }
+
+    /// <summary>Lean acceleration the terminal steering plans and the one it measures (rad/s²), its side-force estimate (m/s²).</summary>
+    public Vector3d PlannedLeanAcceleration => _plannedLeanAcceleration;
+    public Vector3d MeasuredLeanAcceleration => _filteredMeasurement;
+    public Vector3d SideForceEstimate => _residualForce;
+    /// <summary>Offset along and across the arms the last plan leaves at the end of its horizon (m).</summary>
+    public (double Along, double Across) PlannedArrivalOffsetM => (_alongPlanner.PredictedPosition, _acrossPlanner.PredictedPosition);
+
+    /// <summary>Commands pitch and yaw so the centre of percussion comes to rest over the cradle.</summary>
+    private void SteerPercussionPoint(TowerCatchTerminalSteering steering, Vector3d up, Vector3d cradle,
+        double pressure, double time, double interval, double clearance)
+    {
+        var axis = _ship.Orientation.Rotate(Vector3d.Up).Normalized;
+        double rise = System.Math.Max(0.5, axis.Dot(up));
+        var lean = (axis - up * axis.Dot(up)) / rise;
+        var axisRate = _ship.AngularVelocity.Cross(axis);
+        var leanRate = (axisRate - up * axisRate.Dot(up)) / rise - lean * (axisRate.Dot(up) / rise);
+        var thrust = _ship.Orientation.Rotate(_ship.Parts.GetTotalThrust(pressure)) / _ship.TotalMass;
+        double verticalThrust = thrust.Dot(up);
+        var authority = _ship.Parts.GetDifferentialTVCAngularAccelerationEnvelope(pressure);
+        if (authority.X <= 0.0 || verticalThrust <= 0.0) return;
+        // A deflection pushes the centre of mass and turns the ship; the point where the two cancel
+        // lies I/(m·l) above the centre of mass, l the lever of the gimbals.
+        double lever = _ship.Parts.GetGimbalLeverM(pressure);
+        double height = _ship.Parts.TransverseMomentOfInertia / (_ship.TotalMass * lever);
+        var offset = _ship.CenterOfMass - cradle;
+        offset -= up * offset.Dot(up);
+        var velocity = _ship.CenterOfMassVelocity - _ship.CatchTargetVelocityWorld;
+        velocity -= up * velocity.Dot(up);
+        var percussionVelocity = velocity + leanRate * height;
+        double transverseInertia = _ship.Parts.TransverseMomentOfInertia;
+        var air = _ship.PredictStaticAerodynamics(_body, _ship.Orientation);
+        var gimbals = LeanAccelerationFor(up, axis, rise, _ship.Parts.GetPitchYawRollAngularAcceleration(pressure));
+        // Side acceleration of the steered point from an engine off the axis: the deflection that
+        // holds its moment pushes sideways.
+        var engineForce = thrust - up * verticalThrust + gimbals * height - lean * verticalThrust;
+        if (_hasLeanRate)
+        {
+            var measured = (leanRate - _leanRate) / interval;
+            var residualMoment = measured - gimbals - LeanAccelerationFor(up, axis, rise, air.TorqueBody / transverseInertia);
+            var residualForce = (velocity - _steeredVelocity + (leanRate - _leanRate) * height) / interval - lean * verticalThrust - engineForce
+                - AirSideAcceleration(air, _ship.Orientation, axis, rise, height);
+            if (!_steeringEngaged)
+            {
+                _filteredMeasurement = measured;
+                _residualMoment = residualMoment;
+                _residualForce = Vector3d.Zero;
+                _plannedLeanAcceleration = gimbals;
+                _steeringEngaged = true;
+            }
+            double blend = System.Math.Min(1.0, interval / MomentFilterS);
+            _filteredMeasurement += (measured - _filteredMeasurement) * blend;
+            _residualMoment += (residualMoment - _residualMoment) * blend;
+            _residualForce += (residualForce - _residualForce) * System.Math.Min(1.0, interval / steering.SideForceTimeConstantS);
+        }
+        _steeredVelocity = velocity;
+        _leanRate = leanRate;
+        _hasLeanRate = true;
+        if (!_steeringEngaged) return;
+        if (time >= _nextPlanTime)
+        {
+            var arms = _ship.CatchTargetRails.ArmAxisWorld;
+            var along = (arms - up * arms.Dot(up)).Normalized;
+            var across = up.Cross(along);
+            double horizon = LastTimeToGoS = steering.HorizonS(time, _engineCount);
+            double gravity = _body.GM / (_ship.Position - _body.Position).MagnitudeSquared;
+            double down = -(_ship.CenterOfMassVelocity - _ship.CatchTargetVelocityWorld).Dot(up);
+            double toLastEngine = _engineCount > 1 && _definition.DriftGuidance?.TimedBurn is { } schedule
+                ? schedule.TimeToSingleEngineS(time, clearance, down, _definition.SingleEngineMaximumClearanceM)
+                : double.PositiveInfinity;
+            // An engine off the axis holds its moment by pushing along the line through the centre of
+            // mass. The last engine sits further out than the pair did, so its push is known before it
+            // flies alone and the ship can lean against it in time.
+            var thrustOffset = _ship.Orientation.Rotate(MeanMountOffset(_engineCount)) * (-1.0 / lever);
+            var shutdownOffset = _ship.Orientation.Rotate(MeanMountOffset(1)) * (-1.0 / lever) - thrustOffset;
+            double thrustEnd = ArrivalThrustMps2(gravity, down, verticalThrust, time, horizon, clearance);
+            var airVelocity = _ship.GetAirRelativeVelocity(_body);
+            var wind = velocity - (airVelocity - up * airVelocity.Dot(up));
+            _plannedLeanAcceleration = gimbals + Limited(_plannedLeanAcceleration - gimbals, PlanTrackingGapRadPerS2);
+            _plannedLeanSlew = along * PlanAxis(_alongPlanner, along, false) + across * PlanAxis(_acrossPlanner, across, true);
+            _nextPlanTime = time + steering.PlanIntervalS - 0.5 * interval;
+
+            double PlanAxis(LeanTrajectoryPlanner planner, Vector3d direction, bool cross)
+            {
+                // Two engines off the axis give four fifths of their moment without rolling the ship; one
+                // leaves the roll to the jets and gives all of it, at the thrust that carries the ship.
+                var turnAxis = _ship.Orientation.Inverse().Rotate(up.Cross(direction));
+                double leanAuthority = _ship.Parts.GetDecoupledGimbalTorque(
+                    new Vector3d(turnAxis.X, 0.0, turnAxis.Z).Normalized, pressure) / transverseInertia;
+                if (leanAuthority <= 0.0) return 0.0;
+                var limits = steering.Limits(cross, leanAuthority, _model.GimbalRangeDeg, _model.GimbalRateDegPerS,
+                    _model.GimbalAccelerationDegPerS2, _plannedLeanSlew.Dot(direction), toLastEngine,
+                    authority.X * System.Math.Min(1.0, gravity / verticalThrust) / leanAuthority);
+                var (airMoment, airForce) = AirSlopes(direction);
+                return planner.Plan(new LeanState((offset + lean * height).Dot(direction), percussionVelocity.Dot(direction),
+                        lean.Dot(direction), leanRate.Dot(direction), _plannedLeanAcceleration.Dot(direction)), horizon, steering.TimeToRestS(time),
+                    new LeanDynamics(verticalThrust, thrustEnd, gravity, System.Math.Max(0.0, down), height, airMoment, airForce, wind.Dot(direction),
+                        _residualMoment.Dot(direction), _residualForce.Dot(direction), thrustOffset.Dot(direction), shutdownOffset.Dot(direction)), limits, steering.Weights(cross, limits));
+            }
+
+            // Slope of the predicted moment and side force between two attitudes either side of retrograde,
+            // as far from it as the ship is now: neither grows in proportion to a large angle. The flaps
+            // make the sides differ, so away from retrograde only the ship's own side counts.
+            (double Moment, double Force) AirSlopes(Vector3d direction)
+            {
+                if (airVelocity.Magnitude < 1.0) return (0.0, 0.0);
+                var retrograde = -airVelocity.Normalized;
+                var turnAxis = retrograde.Cross(direction).Normalized;
+                double off = System.Math.Asin(System.Math.Clamp(axis.Dot(direction), -1.0, 1.0))
+                    - System.Math.Asin(System.Math.Clamp(retrograde.Dot(direction), -1.0, 1.0));
+                double sample = System.Math.Clamp(System.Math.Abs(off), AirSampleLeanRad, MaximumAirSampleLeanRad);
+                double side = System.Math.Clamp(off / AirSampleLeanRad, -1.0, 1.0);
+                double moment = 0.0, force = 0.0;
+                foreach (double sign in (ReadOnlySpan<double>)[1.0, -1.0])
+                {
+                    var toRetrograde = Between(axis, retrograde);
+                    var attitude = Quaterniond.FromAxisAngle(turnAxis, sign * sample) * toRetrograde * _ship.Orientation;
+                    var sampled = _ship.PredictStaticAerodynamics(_body, attitude);
+                    var sampledAxis = attitude.Rotate(Vector3d.Up).Normalized;
+                    double share = 0.5 * (1.0 + sign * side) * sign / sample;
+                    moment += share * attitude.Rotate(sampled.TorqueBody / transverseInertia).Cross(sampledAxis).Dot(direction);
+                    force += share * AirSideAcceleration(sampled, attitude, sampledAxis, sampledAxis.Dot(up), height).Dot(direction);
+                }
+                return (moment, force);
+            }
+        }
+        _plannedLeanAcceleration += _plannedLeanSlew * interval;
+        LastHorizontalAccelerationCommand = (lean + _plannedLeanAcceleration) * verticalThrust;
+        // The vessel subtracts the static moment it predicts, so add it: the engines then make the plan.
+        var turn = _ship.Orientation.Inverse().Rotate(axis.Cross(_plannedLeanAcceleration * rise))
+            + air.TorqueBody / transverseInertia;
+        _ship.PitchYawRoll = new Vector3d(System.Math.Clamp(turn.X / authority.X, -1.0, 1.0),
+            System.Math.Clamp(turn.Z / authority.X, -1.0, 1.0), _ship.PitchYawRoll.Z);
+
+        // The air's force moves the centre of mass and its moment turns the ship: together they
+        // accelerate the steered point, whose response to the gimbals alone is the lean.
+        Vector3d AirSideAcceleration(Physics.AeroWrench wrench, Quaterniond attitude, Vector3d attitudeAxis, double attitudeRise, double arm)
+        {
+            var side = wrench.ForceWorld / _ship.TotalMass;
+            var turning = attitude.Rotate(wrench.TorqueBody / transverseInertia).Cross(attitudeAxis) / System.Math.Max(0.5, attitudeRise);
+            var total = side + turning * arm;
+            return total - up * total.Dot(up);
+        }
+    }
+
+    /// <summary>Mean offset from the axis (body, m) of the first healthy engines, the ones a step-down keeps lit.</summary>
+    private Vector3d MeanMountOffset(int count)
+    {
+        if (_engines.Definition.ResolvedEngineCluster is not { } cluster) return Vector3d.Zero;
+        var sum = Vector3d.Zero;
+        int found = 0;
+        for (int place = 0; place < _engines.EngineStates.Count && found < count; place++)
+        {
+            int i = _engines.EngineIndexInSelection(place);
+            if (_engines.EngineStates[i] is { State: EngineLifecycleState.Failed } or { FailureCode: not null }) continue;
+            sum += cluster.Engines[i].Position;
+            found++;
+        }
+        return found == 0 ? Vector3d.Zero : new Vector3d(sum.X / found, 0.0, sum.Z / found);
+    }
+
+    private static Vector3d Limited(Vector3d value, double magnitude) =>
+        value.Magnitude <= magnitude ? value : value.Normalized * magnitude;
+
+    private static Quaterniond Between(Vector3d from, Vector3d to)
+    {
+        var cross = from.Cross(to);
+        double angle = System.Math.Atan2(cross.Magnitude, from.Dot(to));
+        return cross.MagnitudeSquared < 1e-18 ? Quaterniond.Identity : Quaterniond.FromAxisAngle(cross.Normalized, angle);
+    }
+
+    private Vector3d LeanAccelerationFor(Vector3d up, Vector3d axis, double rise, Vector3d angularAccelerationBody)
+    {
+        var rate = _ship.Orientation.Rotate(angularAccelerationBody).Cross(axis);
+        return (rate - up * rate.Dot(up)) / rise;
+    }
+
+    // The timed descent is a cubic in time, so its thrust runs linearly to the cutoff.
+    private double ArrivalThrustMps2(double gravity, double down, double thrustNow, double time, double horizon, double clearance)
+    {
+        if (_definition.DriftGuidance?.TimedBurn is not { } timing) return gravity;
+        double remaining = timing.CutoffTargetS - time;
+        if (remaining <= timing.TerminalTimeS) return gravity;
+        double final = 6.0 * clearance / (remaining * remaining) - 2.0 * down / remaining;
+        double end = thrustNow + (gravity + final - thrustNow) * System.Math.Min(1.0, horizon / remaining);
+        return System.Math.Clamp(end, 0.7 * gravity, 2.5 * gravity);
     }
 
     /// <summary>Lateral miss (m) of the braking end the retrograde predictor saw last.</summary>
@@ -868,6 +1120,9 @@ public sealed class TowerCatchBurn
         return _lateralPlanner;
     }
 
+    /// <summary>Shuts the engines down and gives the ship back the actuator settings the burn changed.</summary>
+    public void Release() => CutEngines();
+
     private void CutEngines()
     {
         _engines.SelectEngineCount(0);
@@ -875,6 +1130,9 @@ public sealed class TowerCatchBurn
         _ship.PitchYawRoll = Vector3d.Zero;
         _ship.FlapCommandOverride = null;
         _ship.BodyFlapSymmetricPairs = false;
+        _ship.BodyFlapStow = BodyFlapStow.None;
+        _ship.Parts.GimbalRollShare = 1.0;
+        _engines.SetEngineSelectionOrder(null);
     }
 
     private void RecordEngines(Universe universe, int count) =>

@@ -39,7 +39,7 @@ public sealed class TowerCatchDriftGuidance
 
     internal (Vector3d Heading, double AngleOffset, Vector3d Acceleration) Steer(
         TowerCatchBurnDefinition d, Vector3d offset, Vector3d velocity, Vector3d axis,
-        Vector3d across, Vector3d up, Vector3d nose, double altitude, double tau)
+        Vector3d across, Vector3d up, Vector3d nose, double altitude, double tau, Vector3d plannedDrift = default)
     {
         // Integrating dv/dt = -v/tau gives v*tau remaining displacement. Keep the
         // extra flip throw separate from the long-range entry footprint target.
@@ -60,8 +60,13 @@ public sealed class TowerCatchDriftGuidance
         double projection = actual.Dot(across);
         double drift = System.Math.Clamp(-residual.Dot(actual) * ClosingGainPerS, -MaxTailSpeedMps, MaxNoseSpeedMps);
         // Prioritize the direction that will lose authority when the nose aligns.
-        if (altitude < TrackingAltitudeM && cross > 0 && projection < -MinimumProjection)
-            drift = System.Math.Clamp(-cross * CrossGainPerS / projection, 0, MaxNoseSpeedMps);
+        // With an entry prediction the cross drift is also stopped tail first: the nose needs some
+        // 20 s to come back to the arms, and what it carries across meanwhile cannot be undone later.
+        bool brakes = WindEntry?.Prediction != null;
+        if (altitude < TrackingAltitudeM && (cross > 0 || brakes) && projection < -MinimumProjection)
+            drift = System.Math.Clamp(-cross * CrossGainPerS / projection, brakes ? -MaxTailSpeedMps : 0, MaxNoseSpeedMps);
+        // The part of the drift the coast prediction already counts on.
+        drift += plannedDrift.Dot(actual);
         double angle = altitude > TrackingAltitudeM ? d.GlideTerminalAngleOfAttackDegrees
             : d.GlideZeroDriftAngleDegrees - drift / (tau * d.GlideLiftPerDegreeMps2);
         angle = System.Math.Clamp(angle, d.GlideMinimumAngleOfAttackDegrees, d.GlideMaximumAngleOfAttackDegrees);

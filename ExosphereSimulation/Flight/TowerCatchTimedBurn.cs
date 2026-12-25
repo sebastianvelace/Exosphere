@@ -56,6 +56,9 @@ public sealed record TowerCatchTimedBurn(
     [property: JsonPropertyName("brakeRampEndS")] double BrakeRampEndS,
     [property: JsonPropertyName("uprightTiltDeg")] double UprightTiltDeg)
 {
+    /// <summary>Flip thrust matched to the distance left to the cradle. Null keeps one thrust.</summary>
+    [JsonPropertyName("flipThrow")] public TowerCatchFlipThrow? FlipThrow { get; init; }
+
     internal void Validate(TowerCatchBurnDefinition d)
     {
         double[] positive = [
@@ -78,6 +81,7 @@ public sealed record TowerCatchTimedBurn(
             || TrackingEndS >= UprightTargetS || TerminalMinSinkMps >= TerminalMaxSinkMps
             || MinimumTimeToGoS >= TerminalTimeS || BrakeRampS > BrakeRampEndS)
             throw new InvalidDataException($"Invalid timedBurn calibration for {d.Id}.");
+        FlipThrow?.Validate(d);
     }
 
     internal double Blend(double floor) => System.Math.Clamp((floor - StagingFloorMps2) / StagingBlendMps2, 0, 1);
@@ -117,14 +121,67 @@ public sealed record TowerCatchTimedBurn(
         return axis * along - up.Cross(axis) * (axis.Dot(arms) < 0 ? -ReverseCrossLeadM : CrossLeadM);
     }
 
+    /// <summary>Time until the last engine flies alone: not before its target, nor above its highest clearance (0: any).</summary>
+    internal double TimeToSingleEngineS(double time, double clearance, double down, double maximumClearance)
+    {
+        double scheduled = System.Math.Max(0.0, SingleEngineTargetS - time);
+        double remaining = CutoffTargetS - time;
+        if (maximumClearance <= 0.0 || clearance <= maximumClearance) return scheduled;
+        if (remaining <= TerminalTimeS) return System.Math.Max(scheduled, (clearance - maximumClearance) / System.Math.Max(0.5, down));
+        // Height over the cubic of Braking, r seconds before the cutoff: a r² + b r³.
+        double a = (3.0 * clearance - down * remaining) / (remaining * remaining);
+        double b = (down * remaining - 2.0 * clearance) / (remaining * remaining * remaining);
+        double low = 0.0, high = remaining;
+        for (int i = 0; i < 30; i++)
+        {
+            double r = 0.5 * (low + high);
+            if (a * r * r + b * r * r * r < maximumClearance) low = r; else high = r;
+        }
+        return System.Math.Max(scheduled, remaining - low);
+    }
+
     // Cubic clearance trajectory to zero height and velocity. A bounded sink
     // controller takes over before the time-to-go denominator becomes singular.
     internal double Braking(double time, double down, double clearance, double bias)
     {
         double remaining = System.Math.Max(MinimumTimeToGoS, CutoffTargetS - time);
-        double planned = remaining < TerminalTimeS
-            ? TerminalGainPerS * (down - System.Math.Clamp(TerminalSinkGainPerS * clearance, TerminalMinSinkMps, TerminalMaxSinkMps))
-            : 4 * down / remaining - 6 * clearance / (remaining * remaining);
+        double planned;
+        if (remaining < TerminalTimeS)
+        {
+            // Where the sink follows the height it slows at gain × speed. Without that
+            // deceleration the ship trails the schedule and reaches the pins too fast to release.
+            double sink = TerminalSinkGainPerS * clearance;
+            double slowing = sink > TerminalMinSinkMps && sink < TerminalMaxSinkMps ? TerminalSinkGainPerS * down : 0.0;
+            planned = TerminalGainPerS * (down - System.Math.Clamp(sink, TerminalMinSinkMps, TerminalMaxSinkMps)) + slowing;
+        }
+        else planned = 4 * down / remaining - 6 * clearance / (remaining * remaining);
         return System.Math.Clamp(planned - bias, MinAccelerationMps2, MaxAccelerationMps2);
     }
+}
+
+/// <summary>
+/// The flip throws the ship at the tower: the thrust of the pitch-over sets the speed it brakes
+/// from. When the start hold ends, the distance left and the speed already gained tell how far short
+/// or long a fixed thrust would leave it; the flip thrust takes up the difference. The engines cannot
+/// go below their floor, so a ship that arrives close keeps the floor.
+/// </summary>
+public sealed record TowerCatchFlipThrow(
+    [property: JsonPropertyName("referenceM")] double ReferenceM,
+    [property: JsonPropertyName("closingS")] double ClosingS,
+    [property: JsonPropertyName("gainPerS2")] double GainPerS2,
+    [property: JsonPropertyName("limitMps2")] double LimitMps2)
+{
+    internal void Validate(TowerCatchBurnDefinition d)
+    {
+        double[] positive = [ReferenceM, ClosingS, GainPerS2, LimitMps2];
+        if (positive.Any(v => !double.IsFinite(v) || v <= 0))
+            throw new InvalidDataException($"Invalid flipThrow calibration for {d.Id}.");
+    }
+
+    /// <summary>
+    /// Change of the flip thrust (m/s²) for a centre of mass <paramref name="distance"/> metres short
+    /// of the cradle along the arms and closing at <paramref name="speed"/>.
+    /// </summary>
+    public double AccelerationMps2(double distance, double speed) =>
+        System.Math.Clamp((distance - ClosingS * speed - ReferenceM) * GainPerS2, -LimitMps2, LimitMps2);
 }

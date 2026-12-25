@@ -16,9 +16,9 @@ using Xunit.Abstractions;
 /// <see cref="Flight15CampaignRecorder"/>, so an interrupted run keeps its evidence. Set
 /// <c>EXOSPHERE_F15_EXPERIMENT=1</c> and <c>EXOSPHERE_F15_OUT</c>; without them this test does nothing.
 /// <list type="bullet">
-/// <item><c>EXOSPHERE_F15_CELLS</c>: <c>day:seed:hz</c> separated by <c>;</c>.</item>
+/// <item><c>EXOSPHERE_F15_CELLS</c>: <c>day:seed:hz</c> separated by <c>;</c>; day 0 is still air.</item>
 /// <item><c>EXOSPHERE_F15_INDICES</c>: <c>0-99</c> or a comma list (default all 100).</item>
-/// <item><c>EXOSPHERE_F15_PROFILE</c>: <c>game</c>, <c>held</c> or a profile JSON path.</item>
+/// <item><c>EXOSPHERE_F15_PROFILE</c>: <c>game</c> or a profile JSON path.</item>
 /// <item><c>EXOSPHERE_F15_EDIT</c>: <c>Path.To.Property=value</c> separated by <c>;</c> (ablations).</item>
 /// <item><c>EXOSPHERE_F15_TRACE</c>: <c>1</c> writes a dense trace per flight.</item>
 /// </list>
@@ -38,11 +38,10 @@ public sealed class Flight15CampaignRunner(ITestOutputHelper output)
             ?? throw new InvalidOperationException("EXOSPHERE_F15_OUT is required.");
         Directory.CreateDirectory(outDir);
         string data = SaturnVAscentFlight.DataDirectory();
-        string profileName = System.Environment.GetEnvironmentVariable("EXOSPHERE_F15_PROFILE") ?? "held";
+        string profileName = System.Environment.GetEnvironmentVariable("EXOSPHERE_F15_PROFILE") ?? "game";
         string profilePath = profileName switch
         {
             "game" => Path.Combine(data, "flight_profiles", "starship_flight15_v3_catch.json"),
-            "held" => Flight15DispersionTests.Fixture(data, "held_start.json"),
             _ => profileName,
         };
         string edits = System.Environment.GetEnvironmentVariable("EXOSPHERE_F15_EDIT") ?? "";

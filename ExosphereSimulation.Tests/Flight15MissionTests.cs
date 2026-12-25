@@ -3,6 +3,7 @@ namespace ExosphereSimulation.Tests;
 using System.Text.Json;
 using Exosphere.Simulation.Data;
 using Exosphere.Simulation.Flight;
+using Exosphere.Simulation.Math;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -51,13 +52,79 @@ public sealed class Flight15MissionTests(ITestOutputHelper output)
     [InlineData("timedBurn", "biasTimeConstantS", 0.0)]
     [InlineData("windEntry", "rangeAngleSlopeMPerDeg", 0.0)]
     [InlineData("windEntry", "releaseSpeedMps", 100.0)]
+    [InlineData("windEntry.prediction", "handoffAltitudeM", 60_000.0)]
+    [InlineData("windEntry.prediction", "stepS", 0.0)]
+    [InlineData("windEntry.prediction", "releaseSpeedMps", 1.0)]
+    [InlineData("timedBurn.flipThrow", "gainPerS2", 0.0)]
+    [InlineData("timedBurn.flipThrow", "limitMps2", -1.0)]
     public void FixedArmProfileRejectsInvalidGuidance(string block, string field, double value)
     {
         var profile = Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory());
         var drift = JsonSerializer.SerializeToNode(profile.DriftGuidance)!;
-        drift[block]![field] = value;
+        block.Split('.').Aggregate(drift, (node, name) => node[name]!)[field] = value;
         profile.DriftGuidance = drift.Deserialize<TowerCatchDriftGuidance>();
         Assert.Throws<InvalidDataException>(profile.Validate);
+    }
+
+    [Theory]
+    [InlineData("gimbalRollShare", 1.2)]
+    [InlineData("gimbalRollShare", -0.1)]
+    [InlineData("heldTiltTimingSPerDeg", -0.1)]
+    [InlineData("heldMinimumAngleDeg", 180.0)]
+    [InlineData("terminalSteering.arrivalS", 0.0)]
+    [InlineData("terminalSteering.authorityFraction", 1.1)]
+    [InlineData("terminalSteering.maximumLeanDeg", 45.0)]
+    public void FixedArmProfileRejectsInvalidActuation(string path, double value)
+    {
+        string file = Path.Combine(SaturnVAscentFlight.DataDirectory(), "flight_profiles", "starship_flight15_v3_catch.json");
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!;
+        string[] names = path.Split('.');
+        names[..^1].Aggregate(node, (n, name) => n[name]!)[names[^1]] = value;
+        string edited = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(edited, node.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => TowerCatchBurnDefinition.LoadFromJson(edited));
+        }
+        finally { File.Delete(edited); }
+    }
+
+    [Fact]
+    public void FlipThrustMakesUpTheDistanceLeftToTheTower()
+    {
+        var flip = Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory()).DriftGuidance!.TimedBurn!.FlipThrow!;
+        const double speed = 8.0;
+        double nominal = flip.ReferenceM + flip.ClosingS * speed;
+        Assert.Equal(0.0, flip.AccelerationMps2(nominal, speed), 12);
+        Assert.Equal(10.0 * flip.GainPerS2, flip.AccelerationMps2(nominal + 10.0, speed), 12);
+        // Already closing faster, the same distance needs less.
+        Assert.True(flip.AccelerationMps2(nominal, speed + 2.0) < 0.0);
+        Assert.Equal(flip.LimitMps2, flip.AccelerationMps2(nominal + 1_000.0, speed));
+        Assert.Equal(-flip.LimitMps2, flip.AccelerationMps2(nominal - 1_000.0, speed));
+    }
+
+    [Fact]
+    public void CoastRelaxesTowardTheWind()
+    {
+        var entry = Flight15Mission.LoadCatchEstimate(SaturnVAscentFlight.DataDirectory()).DriftGuidance!.WindEntry!;
+        const double altitude = 5_000.0, gravity = 9.8;
+        var wind = new Vector3d(7.0, 0.0, -3.0);
+        double depth = altitude - entry.IgnitionAltitudeM;
+        double time = System.Math.Log(1.0 + entry.SinkGradientPerS * depth / entry.NominalSinkMps) / entry.SinkGradientPerS;
+
+        // A hull that already drifts with the wind keeps its velocity all the way down.
+        var (moved, velocity) = entry.Coast(_ => wind, altitude, wind, gravity);
+        Assert.Equal(0.0, (velocity - wind).Magnitude, 9);
+        Assert.InRange((moved - wind * time).Magnitude, 0.0, 0.001 * moved.Magnitude);
+
+        // From rest it gains the wind with the time constant V/g, and the same air stops a drift in calm.
+        var (_, gained) = entry.Coast(_ => wind, altitude, Vector3d.Zero, gravity);
+        var (_, kept) = entry.Coast(_ => Vector3d.Zero, altitude, wind, gravity);
+        Assert.Equal(0.0, (gained + kept - wind).Magnitude, 9);
+        double expected = System.Math.Exp(-gravity * depth / (entry.NominalSinkMps * (entry.NominalSinkMps + entry.SinkGradientPerS * depth)));
+        Assert.Equal(expected, kept.Magnitude / wind.Magnitude, 0.01);
+
+        Assert.Equal(Vector3d.Zero, entry.Coast(_ => wind, entry.IgnitionAltitudeM, wind, gravity).Moved);
     }
 
     [Fact]

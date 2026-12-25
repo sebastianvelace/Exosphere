@@ -51,10 +51,25 @@ public sealed record TowerCatchWindEntry(
     [property: JsonPropertyName("reverseBlendDepthM")] double ReverseBlendDepthM)
 {
     [JsonPropertyName("windStart")] public TowerCatchWindStart? WindStart { get; init; }
+    /// <summary>Closed-loop entry guidance; absent, the entry flies the trim computed once at the interface.</summary>
+    [JsonPropertyName("prediction")] public TowerCatchEntryPrediction? Prediction { get; init; }
+    /// <summary>Extra ignition distance on the near side of the arms (m, negative is closer), blended as <c>reverseLeadM</c>.</summary>
+    [JsonPropertyName("forwardLeadM")] public double ForwardLeadM { get; init; }
+
+    /// <summary>
+    /// The entry guidance that flies in this atmosphere. One with a prediction also flies in still
+    /// air, as a wind of zero; the fitted one without it only holds in the winds it was fitted to.
+    /// </summary>
+    internal static TowerCatchWindEntry? For(TowerCatchBurnDefinition definition, CelestialBody body) =>
+        definition.DriftGuidance?.WindEntry is { } entry && (body.Wind != null || entry.Prediction != null) ? entry : null;
+
+    internal static Vector3d WindAt(CelestialBody body, Vector3d position) =>
+        body.Wind?.WindAt(body, position) ?? Vector3d.Zero;
 
     internal void Validate(TowerCatchBurnDefinition d)
     {
         WindStart?.Validate(d);
+        Prediction?.Validate(d);
         double[] positive = [
             ReferenceAcrossM, ReferenceMassKg, BankSlopeMPerDeg, BankLimitDeg, RangeMassSlopeMPerKg,
             RangeBankQuadraticMPerDeg2, ReferenceBankDeg, LongRangeStartM, LongRangeSlopeMPerDeg,
@@ -102,10 +117,73 @@ public sealed record TowerCatchWindEntry(
         for (int i = 0; i < slices; i++)
         {
             double h = depth * (i + 0.5) / slices;
-            var wind = body.Wind!.WindAt(body, ship.Position - up * h);
+            var wind = WindAt(body, ship.Position - up * h);
             drift += wind * (depth / slices / (NominalSinkMps + SinkGradientPerS * (altitude - h)));
         }
         return drift;
+    }
+
+    /// <summary>
+    /// Horizontal displacement (m) and final velocity (m/s) of a hull that coasts from <paramref name="altitude"/> to the
+    /// ignition altitude without lift: its drag relaxes the ground velocity toward the wind with
+    /// the time constant V/g, dv/dt = (w − v) g/V. A steady lift held below
+    /// <paramref name="liftBelowM"/> acts as the extra wind <paramref name="liftDrift"/>.
+    /// </summary>
+    public (Vector3d Moved, Vector3d Velocity) Coast(System.Func<double, Vector3d> wind, double altitude, Vector3d velocity, double gravity,
+        Vector3d liftDrift = default, double liftBelowM = 0.0)
+    {
+        const int slices = 40;
+        var moved = Vector3d.Zero;
+        double depth = altitude - IgnitionAltitudeM;
+        if (depth <= 0.0) return (moved, velocity);
+        for (int i = 0; i < slices; i++)
+        {
+            double at = altitude - depth * (i + 0.5) / slices;
+            double sink = NominalSinkMps + SinkGradientPerS * (at - IgnitionAltitudeM);
+            double time = depth / slices / sink, lag = sink / gravity;
+            double kept = System.Math.Exp(-time / lag);
+            var air = at < liftBelowM ? wind(at) + liftDrift : wind(at);
+            // Exact over a slice of constant wind.
+            moved += air * time + (velocity - air) * (lag * (1.0 - kept));
+            velocity = air + (velocity - air) * kept;
+        }
+        return (moved, velocity);
+    }
+
+    /// <summary>
+    /// Displacement (m, world) from here to the ignition altitude, corrected for what the ship's drift
+    /// there does to the burn, and the outward lift drift (m/s) flown below
+    /// <see cref="TowerCatchEntryPrediction.OutwardLiftAltitudeM"/> to get it. The entry and the glide
+    /// steer on the same plan. <paramref name="layer"/> is the mean wind below the ignition altitude.
+    /// </summary>
+    internal (Vector3d Offset, Vector3d LiftDrift) PlanCoast(System.Func<double, Vector3d> wind, double altitude, Vector3d velocity,
+        double gravity, Vector3d axis, Vector3d across, Vector3d layer)
+    {
+        var plan = Prediction!;
+        var (moved, drifting) = Coast(wind, altitude, velocity, gravity);
+        // The held start and the flip throw the ship at the tower before the engines carry its
+        // weight, so it gains speed unless it lights drifting away from the tower or into a
+        // headwind. Plan the lift that gives it the missing drift.
+        var away = -axis;
+        var liftDrift = Vector3d.Zero;
+        double missing = plan.OutwardDriftMps - plan.OutwardDriftPerHeadwind * layer.Dot(away) - drifting.Dot(away);
+        if (missing > 0.0)
+        {
+            var unit = Coast(wind, altitude, velocity, gravity, away, plan.OutwardLiftAltitudeM);
+            double gained = (unit.Velocity - drifting).Dot(away);
+            double lift = gained > 0.0 ? System.Math.Min(missing / gained, plan.MaximumLiftDriftMps) : 0.0;
+            moved += (unit.Moved - moved) * lift;
+            drifting += (unit.Velocity - drifting) * lift;
+            liftDrift = away * lift;
+        }
+        // The flip leaves the ship at much the same speed whatever it drifted at before, so a ship
+        // drifting away from the tower covers less ground in it and lights closer.
+        moved += axis * (drifting.Dot(axis) * plan.AlongDriftS);
+        // Across the arms the burn keeps the drift and relaxes toward the surface-layer wind while
+        // it stops: light upwind of the arms.
+        double crossDrift = drifting.Dot(across);
+        moved += across * (crossDrift * plan.CrossDriftS + (layer.Dot(across) - crossDrift) * plan.CrossWindS);
+        return (moved, liftDrift);
     }
 }
 

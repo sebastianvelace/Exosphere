@@ -11,6 +11,8 @@ using System.Text.Json.Serialization;
 /// </summary>
 public sealed class TowerCatchBurnDefinition
 {
+    /// <summary>Braking side guidance about the centre of percussion. Null keeps the identified-plant planner.</summary>
+    [JsonPropertyName("terminalSteering")] public TowerCatchTerminalSteering? TerminalSteering { get; set; }
     [JsonPropertyName("driftGuidance")] public TowerCatchDriftGuidance? DriftGuidance { get; set; }
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("status")] public string Status { get; set; } = "";
@@ -54,6 +56,18 @@ public sealed class TowerCatchBurnDefinition
     [JsonPropertyName("heldTrimDeg")] public double HeldTrimDeg { get; set; }
     [JsonPropertyName("heldTrimStartM")] public double HeldTrimStartM { get; set; }
     [JsonPropertyName("heldTrimDepthM")] public double HeldTrimDepthM { get; set; }
+    /// <summary>Lowest angle of attack the trim leaves for the held start (deg). Zero keeps the plain trim.</summary>
+    [JsonPropertyName("heldMinimumAngleDeg")] public double HeldMinimumAngleDeg { get; set; }
+    /// <summary>Delay of the held pitch start per degree the nose has already risen since ignition (s/deg); it starts sooner after a drop.</summary>
+    [JsonPropertyName("heldTiltTimingSPerDeg")] public double HeldTiltTimingSPerDeg { get; set; }
+    /// <summary>
+    /// Mount ids in the order the step-downs keep them lit, last to shut down first; empty keeps the
+    /// cluster order. The last engine leans the ship so that its thrust passes through the centre of
+    /// mass: off the axis on the line of the catch pins it holds one pin above the other.
+    /// </summary>
+    [JsonPropertyName("engineSelectionOrder")] public string[] EngineSelectionOrder { get; set; } = [];
+    /// <summary>Largest share of the gimbal range the burn spends on roll, 0–1; one leaves it uncapped.</summary>
+    [JsonPropertyName("gimbalRollShare")] public double GimbalRollShare { get; set; } = 1.0;
     /// <summary>Throttle fraction of the start hold, below the running floor.</summary>
     [JsonPropertyName("ignitionHoldThrottle")] public double IgnitionHoldThrottle { get; set; }
     /// <summary>
@@ -450,6 +464,7 @@ public sealed class TowerCatchBurnDefinition
     public void Validate()
     {
         DriftGuidance?.Validate(this);
+        TerminalSteering?.Validate(this);
         double[] positive = [TerminalGlideAltitudeM, GlideMaximumClosingSpeedMps,
             GlideVelocityGainPerSecond, GlideClosingGainPerSecond, GlidePlanningTurnRateRadPerS, GlideLiftAccelerationMps2, GlideFinalAlignmentSeconds, IgnitionLeadM, IgnitionLeadPerGlideSeconds,
             IgnitionLeadMaximumGlideMps, FlipLeadSeconds, BrakingDecelerationMps2, TerminalProfileClearanceM,
@@ -462,6 +477,9 @@ public sealed class TowerCatchBurnDefinition
             || BrakingFlapCommandScale < 0.0 || BrakingFlapCommandScale > 1.0 || !double.IsFinite(BrakingFlapCommandScale)
             || FlipRollDampingGain < 0.0 || !double.IsFinite(FlipRollDampingGain)
             || !double.IsFinite(HeldSteeringStartS) || HeldSteeringStartS < 0 || HeldSteeringStartS > IgnitionHoldSeconds
+            || !double.IsFinite(HeldTiltTimingSPerDeg) || HeldTiltTimingSPerDeg < 0
+            || !double.IsFinite(GimbalRollShare) || GimbalRollShare < 0 || GimbalRollShare > 1
+            || !double.IsFinite(HeldMinimumAngleDeg) || HeldMinimumAngleDeg < 0 || HeldMinimumAngleDeg >= 180
             || !double.IsFinite(HeldTrimDeg) || HeldTrimDeg < 0 || HeldTrimDeg >= 90
             || !double.IsFinite(HeldTrimStartM) || !double.IsFinite(HeldTrimDepthM)
             || (HeldTrimDeg > 0 && (HeldTrimStartM <= HeldTrimDepthM || HeldTrimDepthM <= 0 || IgnitionHoldSeconds <= 0))

@@ -1166,6 +1166,7 @@ public partial class EDLController : Control
         }
         if (burn.Phase == TowerCatchBurnPhase.Caught || vessel.IsCaught)
         {
+            burn.Release();
             _catchBurn = null;
             _phase = Edl.Caught;
             GD.Print($"[EDL] single-burn catch at +{burn.ElapsedS(universe):F1} s relights={burn.Relights}");

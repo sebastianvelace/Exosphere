@@ -19,7 +19,7 @@ internal sealed class Flight15CampaignRecorder
     public const string EventHeader =
         "event,t,alt,along,across,vAlong,vAcross,vDown,datumAlong,datumAcross,windAlong,windAcross,air,aoa,noseHeadingArmDeg,tilt,wTrans,wRoll,throttle,engines,thrustN,clearance,pinGap,railSlack,rollErrDeg,phase,cutoffReason";
     public const string TraceHeader =
-        "t,simT,alt,along,across,vAlong,vAcross,vDown,windAlong,windAcross,aoa,tilt,wTrans,wRoll,throttle,engines,thrustN,speedCom,aGravityAlongV,aThrustAlongV,aAeroAlongV,aMeasuredAlongV,clearance,cmdAlong,cmdAcross,aimTiltDeg,aimAlong,aimAcross,thrLatAlong,thrLatAcross,aeroLatAlong,aeroLatAcross,measLatAlong,measLatAcross,ttg";
+        "t,simT,alt,along,across,vAlong,vAcross,vDown,windAlong,windAcross,aoa,tilt,wTrans,wRoll,throttle,engines,thrustN,speedCom,aGravityAlongV,aThrustAlongV,aAeroAlongV,aMeasuredAlongV,clearance,cmdAlong,cmdAcross,aimTiltDeg,aimAlong,aimAcross,thrLatAlong,thrLatAcross,aeroLatAlong,aeroLatAcross,measLatAlong,measLatAcross,ttg,axisAlong,axisAcross,thrDirAlong,thrDirAcross,thrAccel,axisRateAlong,axisRateAcross,authority,cmdPitch,cmdYaw,cmdRoll,planAlong,planAcross,measAlong,measAcross,sideAlong,sideAcross,arriveAlong,arriveAcross,time";
 
     private readonly StringBuilder _events = new();
     private readonly StringBuilder? _trace;
@@ -177,7 +177,20 @@ internal sealed class Flight15CampaignRecorder
             F(aThrust.Dot(arms)), F(aThrust.Dot(across)), F(aAero.Dot(arms)), F(aAero.Dot(across)),
             F(double.IsFinite(_lastTime) && time > _lastTime ? (v - _lastComVelocity).Dot(arms) / (time - _lastTime) : double.NaN),
             F(double.IsFinite(_lastTime) && time > _lastTime ? (v - _lastComVelocity).Dot(across) / (time - _lastTime) : double.NaN),
-            F(burn?.LastTimeToGoS ?? double.NaN)));
+            F(burn?.LastTimeToGoS ?? double.NaN),
+            F(axis.Dot(arms)), F(axis.Dot(across)),
+            F(thrustWorld.Magnitude > 1 ? thrustWorld.Normalized.Dot(arms) : double.NaN),
+            F(thrustWorld.Magnitude > 1 ? thrustWorld.Normalized.Dot(across) : double.NaN),
+            F(aThrust.Magnitude),
+            // Rate of the axis's horizontal components: d(axis)/dt = ω × axis.
+            F(ship.AngularVelocity.Cross(axis).Dot(arms)),
+            F(ship.AngularVelocity.Cross(axis).Dot(across)),
+            F(ship.Parts.GetDifferentialTVCAngularAccelerationEnvelope(pressure).X),
+            F(ship.PitchYawRoll.X), F(ship.PitchYawRoll.Y), F(ship.PitchYawRoll.Z),
+            F(burn?.PlannedLeanAcceleration.Dot(arms) ?? 0), F(burn?.PlannedLeanAcceleration.Dot(across) ?? 0),
+            F(burn?.MeasuredLeanAcceleration.Dot(arms) ?? 0), F(burn?.MeasuredLeanAcceleration.Dot(across) ?? 0),
+            F(burn?.SideForceEstimate.Dot(arms) ?? 0), F(burn?.SideForceEstimate.Dot(across) ?? 0),
+            F(burn?.PlannedArrivalOffsetM.Along ?? 0), F(burn?.PlannedArrivalOffsetM.Across ?? 0), F(time)));
     }
 
     private static string F(double value) => value.ToString("G7", CultureInfo.InvariantCulture);
