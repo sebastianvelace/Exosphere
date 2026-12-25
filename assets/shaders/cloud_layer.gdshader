@@ -30,5 +30,5 @@ void fragment() {
             distance_m = 0.0;
     }
     COLOR = distance_m > 0.0 ? surface_cloud_layer(ray, distance_m, normalize(sun_dir),
-        vec3(0.0), solar_visibility, 1.0) : vec4(0.0);
+        vec3(0.0), solar_visibility, 1.0, cloud_dither4(FRAGCOORD.xy)) : vec4(0.0);
 }

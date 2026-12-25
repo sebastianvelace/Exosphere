@@ -504,6 +504,9 @@ public partial class PlumeSystem : Node3D
                 float minimumLength = u.IsSuperHeavy ? 0.78f : 0.55f;
                 float lenScale = (minimumLength + (1.0f - minimumLength) * throttle)
                                * (1.0f + expansion * vacuumLengthGain) * flick;
+                // Afterburning in dense air carries the visible flame of a lone engine well past
+                // its exhaust core; the merged booster column already includes it in its length.
+                if (!u.IsSuperHeavy) lenScale *= Mathf.Lerp(1f, 1.9f, pressureRatio);
                 // Keep airborne booster width close to the hull diameter.
                 // The separate skirt layer provides the ground-interaction fan.
                 float seaLevelBroadening = u.IsSuperHeavy ? 1.08f : 1.12f;
@@ -655,7 +658,7 @@ public partial class PlumeSystem : Node3D
     {
         float resolvedTailRadius = tailRadius >= 0f
             ? tailRadius
-            : sh ? 0.36f : 0.90f;
+            : sh ? 0.46f : 0.90f;
         var unit = new PlumeUnit
         {
             BaseLength   = length,
@@ -861,7 +864,8 @@ public partial class PlumeSystem : Node3D
             float dx = (x - half) / half;
             float ny = y / (float)(S - 1);
             float side = Mathf.Clamp(1f - dx * dx * 1.35f, 0f, 1f);
-            float axial = Mathf.Clamp(1f - Mathf.Abs(ny - 0.42f) * 1.15f, 0f, 1f);
+            // Zero at both ends: a cut-off edge draws the quad as a pale rectangle.
+            float axial = Mathf.SmoothStep(0f, 0.42f, ny) * (1f - Mathf.SmoothStep(0.42f, 1f, ny));
             float a = side * side * axial;
             img.SetPixel(x, y, new Color(1f, 1f, 1f, a));
         }

@@ -38,6 +38,7 @@ public partial class PhaseLightingController : Node
     private const float SurfaceFogDensity = 0.34f;
     private const float SurfaceFogDepthBegin = 55f;
     private const float SurfaceFogDepthEnd = 3_200f;
+    private const float GlowIntensityAir = 0.9f;
     private const float GlowIntensitySpace = 0.6f;
 
     private const double FluxThresh = VehicleVisualPhysics.VisibleReentryFluxWm2;
@@ -111,7 +112,7 @@ public partial class PhaseLightingController : Node
 
         float ambient = Mathf.Lerp(AmbientEnergyPad, AmbientEnergySpace, s);
         float sun     = Mathf.Lerp(SunEnergyPad, SunEnergySpace, s);
-        float glow    = Mathf.Lerp(0.0f, GlowIntensitySpace, s);
+        float glow    = Mathf.Lerp(GlowIntensityAir, GlowIntensitySpace, s);
         UpdateAerialPerspective(1.0f - s);
 
         float reentry = _sampledReentry;
@@ -145,10 +146,13 @@ public partial class PhaseLightingController : Node
         if (!_env.GlowEnabled) _env.GlowEnabled = true;
         if (FloatDiffers(_env.GlowIntensity, glow)) _env.GlowIntensity = glow;
         if (FloatDiffers(_env.GlowStrength, 0.9f)) _env.GlowStrength = 0.9f;
-        if (FloatDiffers(_env.GlowBloom, 0.05f)) _env.GlowBloom = 0.05f;
+        // In daylight only flames and glints may bloom, never the sky or the clouds.
+        float bloom = Mathf.Lerp(0.0f, 0.05f, s);
+        if (FloatDiffers(_env.GlowBloom, bloom)) _env.GlowBloom = bloom;
         if (_env.GlowBlendMode != Godot.Environment.GlowBlendModeEnum.Additive)
             _env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive;
-        if (FloatDiffers(_env.GlowHdrThreshold, 1.0f)) _env.GlowHdrThreshold = 1.0f;
+        float threshold = Mathf.Lerp(1.35f, 1.0f, s);
+        if (FloatDiffers(_env.GlowHdrThreshold, threshold)) _env.GlowHdrThreshold = threshold;
 
         if (_light != null)
         {
@@ -304,6 +308,11 @@ public partial class PhaseLightingController : Node
         _env.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
         _env.AmbientLightSkyContribution = AmbientSkyContribution;
         _env.ReflectedLightSource = Godot.Environment.ReflectionSource.Sky;
+
+        // A light print grade inside the tonemap pass: filmic alone leaves daylight flat.
+        _env.AdjustmentEnabled = true;
+        _env.AdjustmentContrast = 1.07f;
+        _env.AdjustmentSaturation = 1.04f;
 
         _env.FogMode = Godot.Environment.FogModeEnum.Depth;
         _env.FogDepthBegin = SurfaceFogDepthBegin;

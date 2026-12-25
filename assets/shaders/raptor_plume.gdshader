@@ -96,6 +96,7 @@ uniform float vacuum_flare = 1.0;
 
 varying float v_axial;   // 0 at nozzle exit → 1 at plume tip (along the mesh -Y)
 varying vec3 v_view_radial; // radial normal, excluding the cone's axial slope
+varying vec2 v_around;   // unit direction around the axis, for turbulence without a seam
 
 void vertex() {
 	// The cone mesh is unit height (1.0), centred on its own origin: the wide
@@ -107,6 +108,7 @@ void vertex() {
 	// Every cylinder vertex lies on the skin: length(xz)/skin is always one.
 	// Interpolate a radial normal instead so the fragment can estimate the
 	// projected chord through the gas, with a bright centre and transparent limb.
+	v_around = normalize(VERTEX.xz);
 	v_view_radial = MODELVIEW_NORMAL_MATRIX * normalize(vec3(VERTEX.x, 0.0, VERTEX.z));
 
 	// Subtle breathing of the skin so the envelope shimmers (cheap, vertex-rate).
@@ -124,6 +126,15 @@ float noise1(float x) {
 	float f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(hash(i), hash(i + 1.0), f);
+}
+
+float noise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float n = dot(i, vec3(1.0, 57.0, 113.0));
+	return mix(mix(mix(hash(n), hash(n + 1.0), f.x), mix(hash(n + 57.0), hash(n + 58.0), f.x), f.y),
+		mix(mix(hash(n + 113.0), hash(n + 114.0), f.x), mix(hash(n + 170.0), hash(n + 171.0), f.x), f.y), f.z);
 }
 
 void fragment() {
@@ -155,9 +166,15 @@ void fragment() {
 	// downstream at sea level but stays fat (underexpanded) in vacuum. ───────
 	float cluster = merged_cluster * (1.0 - effExpansion);
 	float widthAtA = mix(1.0 - a * mix(0.70, 0.24, cluster), 1.0 - a * 0.08, effExpansion);
+	// Eddies shed at the shear layer are carried down the jet and grow with distance.
+	float eddyScale = mix(16.0, 9.0, a);
+	float eddies = 0.65 * noise3(vec3(v_around * 2.1, a * eddyScale - TIME * 8.0))
+		+ 0.35 * noise3(vec3(v_around * 4.7, a * eddyScale * 2.3 - TIME * 15.0));
+	float roughness = (1.0 - 0.7 * effExpansion) * smoothstep(0.02, 0.45, a);
+	widthAtA *= 1.0 + (eddies - 0.5) * 0.55 * roughness;
 	float coreR    = clamp(r / max(widthAtA, 0.05), 0.0, 1.4);
 	// Tighter gaussian at SL (a pencil core), softer/broader in vacuum.
-	float falloff  = mix(mix(3.6, 2.2, effExpansion), 1.5, plume_bloom);
+	float falloff  = mix(mix(mix(3.6, 1.7, cluster), 2.2, effExpansion), 1.5, plume_bloom);
 	float radial   = exp(-coreR * coreR * falloff);          // gaussian falloff
 	// A short path through the limb emits less light. No constant skin floor:
 	// it paints the polygon outline and turns overlapping shells into solids.
@@ -169,7 +186,7 @@ void fragment() {
 	// into a nozzle-sized disc. Hold the plateau farther downstream as density falls,
 	// then keep the same smooth fade to a transparent tip.
 	float axialPlateau = mix(0.50, 0.74, effExpansion) * reach;
-	float axialEnv = (1.0 - smoothstep(axialPlateau, 1.0, a)) * smoothstep(-0.04, 0.05, a);
+	float axialEnv = (1.0 - smoothstep(axialPlateau, 1.0, a)) * smoothstep(-0.03, 0.012, a);
 
 	// ── N7: Mach diamonds — sea-level over-expanded shock cells.
 	// At sea level (atmo_pressure≈1, effExpansion≈0): many, sharp, packed near
@@ -188,7 +205,7 @@ void fragment() {
 	float diamondStrength = mix(1.0, 0.08, effExpansion)
 		* shock_cell_strength * (1.0 - steam_occlusion * 0.55);
 	float diamondMask = (1.0 - smoothstep(0.0, dReach, a)) * exp(-coreR * coreR * 4.5);
-	diamond *= diamondMask * diamondStrength * mix(1.0, 0.18, cluster);
+	diamond *= diamondMask * diamondStrength * mix(1.0, 0.42, cluster);
 
 	// ── Flicker: high-frequency turbulence so the flame is alive. ───────────
 	float flick = 0.85
@@ -201,9 +218,15 @@ void fragment() {
 	vec3 whiteHot = vec3(1.0);
 	// White at the throat → blue-white core downstream.
 	vec3 col = mix(whiteHot, core_color, smoothstep(0.0, 0.45, a));
-	// Reference-calibrated pale rose hot-gas appearance, not a temperature lookup.
-	// Only the merged sea-level booster receives this tint; vacuum is unchanged.
-	col = mix(col, vec3(1.0, 0.64, 0.78), cluster * smoothstep(0.02, 0.32, a) * 0.62);
+	// Appearance matched by eye to daylight ascent footage, not a temperature lookup: the axis is
+	// white, the shear layer burns amber near the engines and cools through rose to violet.
+	// It belongs to dense air; the vacuum plume keeps its own colour.
+	vec3 shear = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.32, 0.16), smoothstep(0.04, 0.50, a));
+	shear = mix(shear, vec3(0.80, 0.36, 0.52), smoothstep(0.50, 0.98, a));
+	float heat = exp(-coreR * coreR * 2.4) * (1.0 - smoothstep(0.05, 0.85, a) * 0.80);
+	// Throttled down, a lone engine loses its bright core first and burns warmer.
+	float dense = (1.0 - effExpansion) * mix(mix(0.90, 0.55, effThrottle), 1.0, cluster);
+	col = mix(col, mix(shear, vec3(1.0, 0.84, 0.52), heat), dense);
 	// Hot orange root, only at the very base and mostly at sea level.
 	float hotBase = (1.0 - smoothstep(0.0, 0.18, a))
 		* (1.0 - effExpansion * 0.85) * afterburn_strength;
@@ -243,12 +266,14 @@ void fragment() {
     float eScale = mix(1.45, 1.10, effExpansion) * vacuumDim
         * mix(1.0, 1.12, far_field);
 	float e   = energy * eScale * (0.45 + 0.55 * effThrottle);
+	// Only the axis is bright enough to clip to white; the rest keeps its colour.
+	e *= mix(1.0, mix(0.75, 2.6, heat * heat) * (0.70 + 0.60 * eddies), dense);
 
 	// Compatibility's mix path must receive a real source colour. A black ALBEDO
 	// with high alpha turns the transparent envelope into a black polygon even
 	// when its HDR emission is bright. Keep the source pale and put intensity in
 	// emission; alpha below controls optical density independently.
-	float layerRadiance = mix(radial * axialEnv * 0.50, bright, core_layer);
+	float layerRadiance = mix(radial * axialEnv * mix(0.50, 0.90, dense), bright, core_layer);
 	vec3 emission = col * e * layerRadiance * (1.0 + diamond * 0.8) * flick;
 	vec3 albedoColor = mix(col * 0.86, mix(col, whiteHot, 0.18), core_layer);
 	albedoColor = mix(albedoColor, whiteHot, diamond * 0.34);
@@ -264,9 +289,9 @@ void fragment() {
 		* noise1(a * 37.0 - TIME * 24.0 + facing * 11.0);
 	float opticalProfile = radial * axialEnv;
 	float sheathAlpha = opticalProfile * sheathBreakup
-		* mix(mix(0.22, 0.090, effExpansion), 0.17, plume_bloom) * layer_opacity;
+		* mix(mix(mix(0.22, 0.50, cluster), 0.090, effExpansion), 0.17, plume_bloom) * layer_opacity;
 	float coreAlpha = opticalProfile
-		* mix(0.56, 0.36, effExpansion) * layer_opacity;
+		* mix(mix(0.56, 0.80, cluster), 0.36, effExpansion) * layer_opacity;
 	float farCoreAlpha = opticalProfile
 		* mix(0.40, 0.24, effExpansion) * layer_opacity;
 	coreAlpha = mix(coreAlpha, farCoreAlpha, far_field);
@@ -280,6 +305,9 @@ void fragment() {
 		* (1.0 - smoothstep(0.22, 0.74, a))
 		* mix(0.15, 0.18, far_field) * layer_opacity;
 	float profileAlpha = mix(sheathAlpha, coreAlpha, core_layer) + shockAlpha;
-	ALPHA = clamp(max(profileAlpha, vacuumCoreAlpha) * effThrottle, 0.0, 0.62);
+	// A throttled engine burns a thinner jet, not a proportionally invisible one: in dense air the
+	// sooty shear layer of a lone engine stays bright (Ship landing burns run well below half thrust).
+	float opticalThrottle = mix(pow(effThrottle, 0.30), effThrottle, max(effExpansion, merged_cluster));
+	ALPHA = clamp(max(profileAlpha, vacuumCoreAlpha) * opticalThrottle, 0.0, 0.62);
     ALPHA *= foreground_cloud_transmission((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
 }

@@ -12,7 +12,7 @@ void fragment() {
     float distance_m = length(delta) * 2.8;
     float mean_distance;
     vec4 clouds = surface_cloud_radiance(normalize(delta), distance_m,
-        normalize(cloud_foreground_sun), 1.0, mean_distance);
+        normalize(cloud_foreground_sun), 1.0, CLOUD_NO_DITHER, mean_distance);
     ALBEDO = clouds.rgb / max(clouds.a, 0.000001);
     ALPHA = clouds.a;
 }

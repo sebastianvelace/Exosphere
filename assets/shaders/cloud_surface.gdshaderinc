@@ -7,6 +7,26 @@ uniform float cloud_solar_visibility : hint_range(0.0, 1.0) = 1.0;
 // layer each material integrates its own.
 uniform sampler2D cloud_layer_tex : hint_default_transparent, filter_linear, repeat_disable;
 uniform bool cloud_layer_enabled = false;
+// Sixteen sample offsets in a 4x4 pattern: a coarse march shows its steps as stripes, and the box
+// that reads the layer averages the pattern away, as if every texel had marched sixteen times.
+const float CLOUD_NO_DITHER = -1.0;
+
+float cloud_dither4(vec2 pixel) {
+    ivec2 p = ivec2(pixel) & ivec2(3);
+    int m = p.x ^ p.y;
+    return (float(((m & 1) << 3) | ((p.y & 1) << 2) | (m & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0;
+}
+
+// The mean of exactly 4x4 texels: four bilinear taps around the nearest texel corner.
+vec4 cloud_layer_read(vec2 screen_uv) {
+    vec2 size = vec2(textureSize(cloud_layer_tex, 0));
+    vec2 corner = floor(screen_uv * size + 0.5) / size;
+    vec2 texel = 1.0 / size;
+    return 0.25 * (textureLod(cloud_layer_tex, corner + texel * vec2(-1.0, -1.0), 0.0)
+        + textureLod(cloud_layer_tex, corner + texel * vec2(1.0, -1.0), 0.0)
+        + textureLod(cloud_layer_tex, corner + texel * vec2(-1.0, 1.0), 0.0)
+        + textureLod(cloud_layer_tex, corner + texel, 0.0));
+}
 
 // Bounded visual transport through an elevated cloud shell, not a ground decal.
 // Twenty-four camera and two to four shadow samples share the sky's density field. Molecular
@@ -69,7 +89,7 @@ float surface_cloud_phase(float mu, float g) {
 }
 
 vec4 surface_cloud_radiance(vec3 ray, float ground_distance, vec3 sun,
-                            float amount, out float mean_distance) {
+                            float amount, float dither, out float mean_distance) {
     mean_distance = 0.0;
     if (!cloud_enabled || amount <= 0.0) return vec4(0.0);
     vec3 origin = physical_camera_up * (physical_planet_radius_m + physical_camera_altitude_m);
@@ -92,19 +112,23 @@ vec4 surface_cloud_radiance(vec3 ray, float ground_distance, vec3 sun,
     vec3 radiance = vec3(0.0);
     float transmission = 1.0;
     float distance_weight = 0.0;
+    // Seen from high above, the dense end of the ray is the far one. From inside or beside the
+    // layer it is the near one, where kilometre-long steps show as stripes.
+    float from_above = smoothstep(1.0, 2.0, physical_camera_altitude_m / max(cloud_top_altitude, 1.0));
     for (int i = 0; i < 24; i++) {
         // Opaque cloud interiors do not need another nested density/light march
         // for each terrain fragment. Keep residual throughput below 0.5%.
         if (transmission < 0.005) break;
-        // Quadratic placement concentrates samples at the dense end of a
-        // downward ray. Direction-stable jitter breaks coherent shell bands.
+        // Quadratic placement concentrates samples at the dense end of the ray.
+        // Without the layer's dither, direction-stable jitter breaks coherent shell bands.
         float u0 = float(i) / 24.0;
         float u1 = float(i + 1) / 24.0;
-        float a = end - (end - start) * (1.0 - u0) * (1.0 - u0);
-        float b = end - (end - start) * (1.0 - u1) * (1.0 - u1);
+        float a = start + (end - start) * mix(u0 * u0, 1.0 - (1.0 - u0) * (1.0 - u0), from_above);
+        float b = start + (end - start) * mix(u1 * u1, 1.0 - (1.0 - u1) * (1.0 - u1), from_above);
         float ds = b - a;
-        float jitter = cloud_hash3(ray * 7919.0 + vec3(float(i) * 17.0));
-        float t = mix(a, b, 0.35 + 0.30 * jitter);
+        float t = mix(a, b, dither < 0.0
+            ? 0.35 + 0.30 * cloud_hash3(ray * 7919.0 + vec3(float(i) * 17.0))
+            : fract(dither + float(i) * 0.61803399));
         vec3 point = origin + ray * t;
         float alpha = 1.0 - exp(-cloud_density(point) * cloud_extinction * ds * amount);
         if (alpha > 0.001) {
@@ -130,9 +154,9 @@ vec4 surface_cloud_radiance(vec3 ray, float ground_distance, vec3 sun,
 
 // The clouds along a ray that ends at distance_m, seen through the air before them.
 vec4 surface_cloud_layer(vec3 ray, float distance_m, vec3 sun, vec3 vertical_depth,
-                         float visibility, float amount) {
+                         float visibility, float amount, float dither) {
     float cloud_distance;
-    vec4 clouds = surface_cloud_radiance(ray, distance_m, sun, amount, cloud_distance);
+    vec4 clouds = surface_cloud_radiance(ray, distance_m, sun, amount, dither, cloud_distance);
     if (clouds.a <= 0.000001) return vec4(0.0);
     return vec4(surface_aerial_radiance(clouds.rgb / clouds.a, ray, cloud_distance,
         sun, vertical_depth, visibility) * clouds.a, clouds.a);
@@ -143,7 +167,7 @@ vec3 surface_weather_radiance(vec3 ground, vec3 ray, float distance_m, vec3 sun,
     vec3 ground_radiance = surface_aerial_radiance(ground, ray, distance_m,
         sun, vertical_depth, visibility);
     vec4 clouds;
-    if (cloud_layer_enabled && amount >= 1.0) clouds = textureLod(cloud_layer_tex, screen_uv, 0.0);
-    else clouds = surface_cloud_layer(ray, distance_m, sun, vertical_depth, visibility, amount);
+    if (cloud_layer_enabled && amount >= 1.0) clouds = cloud_layer_read(screen_uv);
+    else clouds = surface_cloud_layer(ray, distance_m, sun, vertical_depth, visibility, amount, CLOUD_NO_DITHER);
     return ground_radiance * (1.0 - clouds.a) + clouds.rgb;
 }
