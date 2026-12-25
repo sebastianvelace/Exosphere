@@ -1248,8 +1248,8 @@ public partial class SimulationBridge : Node, IPhysicsStepController
             vesselsNode.AddChild(new CockpitRenderer { Name = "CockpitRenderer" });
         if (root.FindChild("CockpitInstruments", true, false) == null)
             AddChild(new CockpitInstruments { Name = "CockpitInstruments" });
-        if (root.FindChild("MaxQRing", true, false) == null)
-            vesselsNode.AddChild(new MaxQRingController { Name = "MaxQRing" });
+        if (root.FindChild("VaporCone", true, false) == null)
+            vesselsNode.AddChild(new VaporConeController { Name = "VaporCone" });
         if (root.FindChild("ReentryPlasma", true, false) == null)
             vesselsNode.AddChild(
                 new ReentryPlasmaController { Name = "ReentryPlasma" });
