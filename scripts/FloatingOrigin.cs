@@ -125,6 +125,19 @@ public partial class FloatingOrigin : Node
         return t * t * (3.0 - 2.0 * t);
     }
 
+    /// <summary>Raised after a camera cut, once the camera values of this class are the new ones.</summary>
+    public static event System.Action? CameraCut;
+
+    /// <summary>
+    /// Globe, ground patch and sky are computed before the camera moves, the sky only at 12 Hz.
+    /// That lag is invisible while the camera glides; on a cut it would flash the old horizon.
+    /// </summary>
+    public void FollowCameraCut()
+    {
+        _Process(0.0);
+        CameraCut?.Invoke();
+    }
+
     private bool _planetTiltBuilt;
 
     public override void _Process(double delta)

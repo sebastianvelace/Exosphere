@@ -177,6 +177,7 @@ public partial class SkyController : Node
         EarthSurfaceDensityLut = null;
         EarthSurfaceTransmittanceLut = null;
         ProcessPriority = -10;
+        FloatingOrigin.CameraCut += OnCameraCut;
         var worldEnvironment = GetTree().Root.FindChild(
             "WorldEnvironment", true, false) as WorldEnvironment;
         _env = worldEnvironment?.Environment;
@@ -223,10 +224,17 @@ public partial class SkyController : Node
 
     public override void _ExitTree()
     {
+        FloatingOrigin.CameraCut -= OnCameraCut;
         EarthSurfaceDensityLut = null;
         EarthSurfaceTransmittanceLut = null;
         _isExiting = true;
         CancelAtmosphereLutBuild("exit_tree");
+    }
+
+    private void OnCameraCut()
+    {
+        _updateAccumulator = 1.0;
+        _Process(0.0);
     }
 
     public override void _Process(double delta)

@@ -374,7 +374,16 @@ public partial class EarthGroundController : Node3D
             globe.SetShaderParameter("ground_cover_radius_m", Mathf.Max(radiusM, 0f));
     }
 
-    public override void _ExitTree() => HideGlobe(0f);
+    public override void _EnterTree() => FloatingOrigin.CameraCut += OnCameraCut;
+
+    public override void _ExitTree()
+    {
+        FloatingOrigin.CameraCut -= OnCameraCut;
+        LocalPatchOpacity = 0f;
+        HideGlobe(0f);
+    }
+
+    private void OnCameraCut() => _Process(0.0);
 
     /// <summary>
     /// Civil apron and OLM foundation read as cookies from a few kilometres up.

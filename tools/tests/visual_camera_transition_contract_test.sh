@@ -40,4 +40,16 @@ rg -q '_distance = Mathf\.Clamp\(_distance \* ZoomSensitivity' "$camera" \
 rg -q 'surfaceFrame = BuildSurfaceFrame' "$camera" \
   || fail "floating-origin surface frame lookup was removed"
 
-echo "visual_camera_transition_contract_test: PASS (Pad/Chase/staging frames are eased in floating-origin space)"
+# A cut moves the camera kilometres in one frame: globe, ground and sky must follow in that same frame.
+rg -q '^        if \(_cut\) SettleCut\(\);' "$camera" \
+  || fail "a camera cut leaves globe, ground and sky at the old place"
+rg -q '_floatingOrigin\?\.FollowCameraCut\(\);' "$ROOT/scripts/CameraController.Views.cs" \
+  || fail "a camera cut does not refresh the floating origin"
+for follower in SkyController EarthGroundController; do
+  rg -q 'FloatingOrigin\.CameraCut \+= OnCameraCut;' "$ROOT/scripts/$follower.cs" \
+    || fail "$follower ignores camera cuts"
+  rg -q 'FloatingOrigin\.CameraCut -= OnCameraCut;' "$ROOT/scripts/$follower.cs" \
+    || fail "$follower keeps listening to camera cuts after a scene reload"
+done
+
+echo "visual_camera_transition_contract_test: PASS (Pad/Chase/staging frames are eased in floating-origin space; cuts settle in one frame)"

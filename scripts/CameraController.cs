@@ -45,8 +45,8 @@ public partial class CameraController : Node3D
     /// <summary>Switch to first-person cockpit (used by debug/visual harnesses).</summary>
     public void EnterCockpitView()
     {
-        _cockpit = true;
-        _padPresetIdx = PadPresets.Length;
+        DirectorActive = false;
+        SetView(CameraView.Cockpit);
         Mode = CameraMode.Cockpit;
         _externalLookAtY = null;
     }
@@ -54,11 +54,9 @@ public partial class CameraController : Node3D
     /// <summary>Return to an exterior chase view and frame the standalone Ship.</summary>
     public void EnterShipChaseView()
     {
-        _cockpit = false;
-        _padPresetIdx = 0;
+        SetView(CameraView.Chase);
         Mode = CameraMode.Chase;
         _presentationDistanceTarget = null;
-        _hasSmoothedFrame = false;
         _externalLookAtY = null;
         _externalTargetOffsetMetres = null;
         _presentationTargetVessel = null;
@@ -83,11 +81,9 @@ public partial class CameraController : Node3D
         float? lookAtY = null, bool allowCloseup = false,
         Vector3d? targetOffsetMetres = null)
     {
-        _cockpit = false;
-        _padPresetIdx = 0;
+        TakeChase();
         Mode = CameraMode.Chase;
         _presentationDistanceTarget = null;
-        _hasSmoothedFrame = false;
         _externalLookAtY = lookAtY;
         _externalTargetOffsetMetres = targetOffsetMetres;
         _presentationTargetVessel = null;
@@ -101,11 +97,9 @@ public partial class CameraController : Node3D
     /// <summary>Focus an existing vessel in the exterior camera without changing its state.</summary>
     public void FocusPresentationTarget(Vessel target, float distance = 10f)
     {
-        _cockpit = false;
-        _padPresetIdx = 0;
+        TakeChase();
         Mode = CameraMode.Chase;
         _presentationDistanceTarget = null;
-        _hasSmoothedFrame = false;
         _externalLookAtY = null;
         _externalTargetOffsetMetres = null;
         _presentationTargetVessel = target;
@@ -176,8 +170,9 @@ public partial class CameraController : Node3D
             return;
         }
         _cameraUserAdjusted = false;
-        if (VisualPreset != null || bridge?.ActiveVessel is not { } vessel)
+        if (VisualPreset != null || View != CameraView.Chase || bridge?.ActiveVessel is not { } vessel)
             return;
+        bool director = DirectorActive;
 
         var body = bridge.Universe.GetDominantBody(vessel.Position);
         if (body == null)
@@ -190,6 +185,7 @@ public partial class CameraController : Node3D
             // Elevated oblique tracking view: keep the full vehicle readable while
             // revealing Starbase around the exhaust in the early liftoff beat.
             SetExternalChaseFrame(32f, 20f, 185f, lookAtY: -8f);
+            DirectorActive = director;
             _externalFov = 28f;
             _liftoffWideHold = true;
             return;
@@ -199,17 +195,16 @@ public partial class CameraController : Node3D
             _liftoffWideHold = false;
             _liftoffWideArmed = false;
             SetExternalChaseFrame(28f, 10f, 95f);
+            DirectorActive = director;
             _externalFov = _gameplayFov;
         }
     }
 
     private void SetExternalPadFrame(float yaw, float pitch, float distance)
     {
-        _cockpit = false;
-        _padPresetIdx = 0;
+        TakeChase();
         Mode = CameraMode.Pad;
         _presentationDistanceTarget = null;
-        _hasSmoothedFrame = false;
         _externalLookAtY = null;
         _externalTargetOffsetMetres = null;
         _presentationTargetVessel = null;
@@ -250,20 +245,10 @@ public partial class CameraController : Node3D
     [Export] public float MinDistance      { get; set; } = 5f;
     [Export] public float MaxDistance      { get; set; } = 400_000f;  // pull back into space to see the whole planet
 
-    // ── Pad preset positions [yaw°, pitch°, distance] ─────────────────────
-    // Cycle with C key: side view → tower side → wide front
-    private static readonly (float yaw, float pitch, float dist)[] PadPresets =
-    {
-        (  30f,  8f,  95f),   // default: slight side, frames full 43-unit stack
-        ( 180f,  4f,  75f),   // tower side (shows Mechazilla arms)
-        (   0f, 18f, 140f),   // front wide — shows full profile
-    };
-    private int _padPresetIdx = 0;
-
     private bool _dragging;
 
     // ── First-person cockpit (IVA) state ──────────────────────────────────────
-    private bool       _cockpit;            // [C] cycles into this after the pad presets
+    private bool       _cockpit;            // [C] cycles through the views
     private double     _lastT = -1.0;
     private Vector3    _gOffset, _gTarget;  // eye push from G-force (render units)
     private float      _lookYaw, _lookPitch;
@@ -277,8 +262,10 @@ public partial class CameraController : Node3D
     private bool _baseFovCaptured;
     private bool _trackedVehicleInitialized;
     private bool _trackedHadBooster;
-    private float _externalFov = 75f;
-    private float _gameplayFov = 75f;
+    // A 50-degree lens keeps the vehicle's proportions; the frame distance follows from it.
+    private const float GameplayFov = 50f;
+    private float _externalFov = GameplayFov;
+    private float _gameplayFov = GameplayFov;
     private float _externalNear = 0.5f;
     // One aerial beat during liftoff, then back to chase. A drag or zoom
     // cancels it. Capture presets own the camera themselves.
@@ -291,6 +278,7 @@ public partial class CameraController : Node3D
     private double _presentationLookupCooldown;
     private const double PresentationLookupRetrySeconds = 0.25;
     private const float CockpitFov = 60f;
+    private const float BandClearance = 0.10f;
     private const float CockpitNear = 0.04f;
     // After staging, keep the automatic chase camera on the outward hemisphere so
     // the active body's limb remains in front of the camera. The player can still
@@ -310,8 +298,9 @@ public partial class CameraController : Node3D
         ResolvePresentationNodes();
         if (_camera is { } camera)
         {
-            _externalFov = camera.Fov;
-            _gameplayFov = camera.Fov;
+            camera.Fov = GameplayFov;
+            _externalFov = GameplayFov;
+            _gameplayFov = GameplayFov;
             _externalNear = camera.Near;
         }
     }
@@ -323,14 +312,26 @@ public partial class CameraController : Node3D
             if (mb.ButtonIndex == MouseButton.Right)
                 _dragging = mb.Pressed;
 
+            if (mb.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && View != CameraView.Chase)
+            {
+                if (View == CameraView.Ground)
+                {
+                    DirectorActive = false;
+                    _groundZoom = Mathf.Clamp(_groundZoom
+                        * (mb.ButtonIndex == MouseButton.WheelUp ? ZoomSensitivity : 1f / ZoomSensitivity), 0.15f, 6f);
+                }
+                return;
+            }
             if (mb.ButtonIndex == MouseButton.WheelUp)
             {
+                DirectorActive = false;
                 _cameraUserAdjusted = true;
                 _presentationDistanceTarget = null;
                 _distance = Mathf.Clamp(_distance / ZoomSensitivity, MinDistance, MaxDistance);
             }
             if (mb.ButtonIndex == MouseButton.WheelDown)
             {
+                DirectorActive = false;
                 _cameraUserAdjusted = true;
                 _presentationDistanceTarget = null;
                 _distance = Mathf.Clamp(_distance * ZoomSensitivity, MinDistance, MaxDistance);
@@ -339,9 +340,15 @@ public partial class CameraController : Node3D
 
         if (@event is InputEventMouseMotion mm && _dragging)
         {
-            if (_cockpit)
+            DirectorActive = false;
+            if (View == CameraView.Ground)
             {
-                // Free-look inside the cockpit, clamped.
+                _groundBearing = Mathf.PosMod(_groundBearing - mm.Relative.X * OrbitSensitivity, 360f);
+                _pitch = Mathf.Clamp(_pitch + mm.Relative.Y * OrbitSensitivity, 0f, 89f);
+            }
+            else if (View != CameraView.Chase)
+            {
+                // Free-look from the seat or the hull mount, clamped.
                 _lookYaw   = Mathf.Clamp(_lookYaw   - mm.Relative.X * 0.25f, -70f, 70f);
                 _lookPitch = Mathf.Clamp(_lookPitch - mm.Relative.Y * 0.25f, -70f, 70f);
             }
@@ -355,24 +362,20 @@ public partial class CameraController : Node3D
             }
         }
 
-        // C key: cycle pad/chase presets → first-person cockpit → back to preset 0.
-        if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.C)
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.C })
         {
             _cameraUserAdjusted = true;
-            _padPresetIdx = (_padPresetIdx + 1) % (PadPresets.Length + 1);
-            _cockpit = _padPresetIdx == PadPresets.Length;
-            if (!_cockpit)
-            {
-                _presentationDistanceTarget = null;
-                var preset = PadPresets[_padPresetIdx];
-                _yaw      = preset.yaw;
-                _pitch    = preset.pitch;
-                _distance = preset.dist;
-            }
+            CycleView();
         }
     }
 
     public override void _Process(double delta)
+    {
+        Drive(delta);
+        if (_cut) SettleCut();
+    }
+
+    private void Drive(double delta)
     {
         ResolvePresentationNodes(delta);
         if (_cockpit)
@@ -407,14 +410,16 @@ public partial class CameraController : Node3D
             _presentationTargetNode = _floatingOrigin?.GetVesselNode(
                 _presentationTargetVessel.Id);
         }
+        bool staged = false;
         if (bridge?.ActiveVessel != null)
         {
             var body = bridge.Universe.GetDominantBody(bridge.ActiveVessel.Position);
             bool hasBooster = bridge.ActiveVessel.Parts.Parts.Any(
                 p => p.Definition.IsStarshipFamily
                     && p.Definition.HasVehicleRole("booster"));
+            staged = _trackedVehicleInitialized && _trackedHadBooster && !hasBooster;
             if (_trackedVehicleInitialized && _trackedHadBooster && !hasBooster
-                && _distance is > 70f and < 105f)
+                && _distance is > 50f and < 110f)
             {
                 _presentationDistanceTarget = 38f;
                 // Start the separated-stage view from the illuminated quarter.
@@ -439,10 +444,12 @@ public partial class CameraController : Node3D
             _trackedVehicleInitialized = true;
         }
 
+        UpdateDirector(delta, bridge, staged);
         HoldLiftoffWide(bridge);
 
         var camera = _camera;
         if (camera == null) return;
+        if (DriveBroadcastView(delta, bridge, camera)) return;
         camera.Near = _externalNear;
         _shake.BaseFov = _externalFov;
 
@@ -506,7 +513,7 @@ public partial class CameraController : Node3D
             float lookAtY = _externalLookAtY ?? (Mode == CameraMode.Pad ? 22f : 0f);
             float requestedDistance = _presentationDistanceTarget ?? _distance;
             if (EDLController.Instance?.IsPresentationActive == true
-                && Mode == CameraMode.Chase)
+                && Mode == CameraMode.Chase && !DirectorActive)
                 requestedDistance = Mathf.Min(requestedDistance, EdlPresentationDistance);
             float effectiveDistance = requestedDistance;
             Vector3 vesselCenter = Vector3.Zero;
@@ -630,6 +637,10 @@ public partial class CameraController : Node3D
         {
             camera.Position = surfaceFrame * _smoothedFramePosition;
             lookTarget = surfaceFrame * _smoothedFrameTarget;
+            // The instrument band covers the bottom of the frame: seat the vehicle above it.
+            if (VisualPreset == null)
+                lookTarget -= renderUp * (camera.GlobalPosition.DistanceTo(lookTarget)
+                    * BandClearance * Mathf.Tan(Mathf.DegToRad(_externalFov) * 0.5f));
         }
         camera.Near = (float)VehicleCameraFraming.ExternalNearPlane(
             camera.GlobalPosition.DistanceTo(lookTarget), _externalNear);
