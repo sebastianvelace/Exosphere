@@ -2,6 +2,11 @@
 // Eclipse attenuation excludes the observing planet; each elevated sample
 // resolves its own planetary horizon in surface_cloud_solar.
 uniform float cloud_solar_visibility : hint_range(0.0, 1.0) = 1.0;
+// The clouds in front of the Earth as cloud_layer.gdshader integrated them for this frame, at a
+// lower resolution: radiance after the foreground air times opacity, and opacity. Without the
+// layer each material integrates its own.
+uniform sampler2D cloud_layer_tex : hint_default_transparent, filter_linear, repeat_disable;
+uniform bool cloud_layer_enabled = false;
 
 // Bounded visual transport through an elevated cloud shell, not a ground decal.
 // Twenty-four camera and two to four shadow samples share the sky's density field. Molecular
@@ -123,14 +128,22 @@ vec4 surface_cloud_radiance(vec3 ray, float ground_distance, vec3 sun,
     return vec4(radiance, opacity);
 }
 
-vec3 surface_weather_radiance(vec3 ground, vec3 ray, float distance_m,
-                              vec3 sun, vec3 vertical_depth, float visibility, float amount) {
-    vec3 ground_radiance = surface_aerial_radiance(ground, ray, distance_m,
-        sun, vertical_depth, visibility);
+// The clouds along a ray that ends at distance_m, seen through the air before them.
+vec4 surface_cloud_layer(vec3 ray, float distance_m, vec3 sun, vec3 vertical_depth,
+                         float visibility, float amount) {
     float cloud_distance;
     vec4 clouds = surface_cloud_radiance(ray, distance_m, sun, amount, cloud_distance);
-    vec3 cloud_radiance = clouds.a > 0.000001
-        ? surface_aerial_radiance(clouds.rgb / clouds.a, ray, cloud_distance,
-            sun, vertical_depth, visibility) : vec3(0.0);
-    return ground_radiance * (1.0 - clouds.a) + cloud_radiance * clouds.a;
+    if (clouds.a <= 0.000001) return vec4(0.0);
+    return vec4(surface_aerial_radiance(clouds.rgb / clouds.a, ray, cloud_distance,
+        sun, vertical_depth, visibility) * clouds.a, clouds.a);
+}
+
+vec3 surface_weather_radiance(vec3 ground, vec3 ray, float distance_m, vec3 sun,
+                              vec3 vertical_depth, float visibility, float amount, vec2 screen_uv) {
+    vec3 ground_radiance = surface_aerial_radiance(ground, ray, distance_m,
+        sun, vertical_depth, visibility);
+    vec4 clouds;
+    if (cloud_layer_enabled && amount >= 1.0) clouds = textureLod(cloud_layer_tex, screen_uv, 0.0);
+    else clouds = surface_cloud_layer(ray, distance_m, sun, vertical_depth, visibility, amount);
+    return ground_radiance * (1.0 - clouds.a) + clouds.rgb;
 }

@@ -141,6 +141,9 @@ Important implemented systems:
 - The active vessel is rendered at origin through `FloatingOrigin`.
 - Render scale: `1 Godot unit = 2.8 m`.
 - Planets are scaled-space backdrops, not placed at true render distances.
+- `CloudLayer` integrates the clouds in front of the Earth once per frame; the globe and the local ground read
+  it through `surface_weather_radiance`. Compatibility keeps the in-material integral. See
+  `docs/audits/cloud_layer_2026-12-25.md`.
 
 `Exosphere.csproj` must exclude:
 

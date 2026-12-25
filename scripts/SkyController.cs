@@ -214,6 +214,7 @@ public partial class SkyController : Node
         _env.Sky.ProcessMode = Sky.ProcessModeEnum.Realtime;
         _lastSkyProcessRealtime = true;
         AddChild(new CloudDensityCache { Name = "CloudDensityCache" });
+        AddChild(new CloudLayer { Name = "CloudLayer" });
         GD.Print($"PERF_RENDER stage=sky_config radiance={(compatibility ? 128 : 256)} process=realtime "
             + $"atmosphereQuality={InteractiveAtmosphereQuality:F2} "
             + $"cloudPass={(compatibility ? "direct_bounded" : "quarter_resolution")} "

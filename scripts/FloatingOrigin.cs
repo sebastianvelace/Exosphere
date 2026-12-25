@@ -82,6 +82,8 @@ public partial class FloatingOrigin : Node
     public static Vector3 CameraEarthRadialUp { get; private set; } = Vector3.Up;
     public static double CameraEarthRadiusM { get; private set; } = 6371008.8;
     public static double CameraEarthRadialAltitudeM { get; private set; }
+    /// <summary>Material of the scaled-space Earth, null before its first frame.</summary>
+    internal static ShaderMaterial? EarthGlobeMaterial { get; private set; }
 
 
     /// <summary>
@@ -281,6 +283,8 @@ public partial class FloatingOrigin : Node
                     {
                         PlanetMaterials.BindSurfaceLuts(material);
                         PlanetMaterials.BindEarthClouds(material, body, bridge.Universe.CurrentTime);
+                        CloudLayer.Attach(material, globe: true);
+                        EarthGlobeMaterial = material;
                         material.SetShaderParameter("world_to_earth_texture", EarthTextureBasis.Inverse());
                         if (bridge.LaunchSiteOrNull is { } site)
                         {

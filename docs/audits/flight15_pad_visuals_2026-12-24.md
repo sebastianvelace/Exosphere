@@ -59,7 +59,8 @@ Those runs swap which version belongs to the tree, and the gap stays: 46.78 agai
 ## Limits
 
 - One GPU and one resolution. No claim for others.
-- At 8.6 km the volumetric clouds take the frame to 165 ms, with or without this change.
+- At 8.6 km the volumetric clouds take the frame to 165 ms, with or without this change. Addressed later in
+  [cloud_layer_2026-12-25.md](cloud_layer_2026-12-25.md).
 - On Kennedy and LC-36 the skirt still covers the photograph from low cameras. LC-36 has no imagery of
   its own and its ground is white. Both were so before.
 - The deluge steam shows square tiles up close, as before.

@@ -14,6 +14,8 @@ public static class GraphicsSettings
     public static bool IsIntegrated => Resolved == GraphicsPreset.IntegratedGpu;
     public static float RenderScale => IsIntegrated ? 0.75f : 1.0f;
     public static int CloudLightSamples => IsIntegrated ? 2 : 4;
+    /// <summary>Side of the shared cloud layer relative to the 3D buffer (the sky uses 0.25).</summary>
+    public static float CloudLayerScale => IsIntegrated ? 0.5f : 1.0f;
 
     public static void Load()
     {

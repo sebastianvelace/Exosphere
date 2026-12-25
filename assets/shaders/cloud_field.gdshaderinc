@@ -115,6 +115,7 @@ float cloud_weather_spherical_sample(vec3 direction) {
 	vec2 center_uv = cloud_equirect(direction)
 		+ vec2(cloud_longitude_offset, 0.0);
 	float center = textureLod(cloud_coverage_tex, center_uv, 0.0).r;
+	if (prefilter <= 0.0) return center;
 	// Preserve the same four textureLod reads, but widen the meridional
 	// footprint slightly more than the horizontal one. This is a cheap
 	// anisotropic blend targeted at the latitude-row artifact, not a new
@@ -309,13 +310,15 @@ float cloud_density(vec3 position) {
         // Skip global weather/detail sampling inside the procedural region.
         if (local_weight >= 1.0) return local_density;
     }
-    float billow = cloud_value_noise3(noise_position * 0.00065 + wind_offset);
-    float weather = cloud_weather_spherical_sample(texture_direction);
-    float detail = cloud_detail_sample(noise_position + wind_offset * 3200.0);
+    // Cheapest terms first: above the local cloud top there is nothing left to evaluate.
     float macro = cloud_value_noise3(noise_position * max(cloud_macro_scale, 1e-6) + wind_offset);
     float u = (height - cloud_base_altitude) / max(cloud_top_altitude - cloud_base_altitude, 1.0);
     float top_fraction = mix(0.28, 0.68, macro);
     shape *= 1.0 - smoothstep(top_fraction - 0.12, top_fraction + 0.12, u);
+    if (shape <= 0.0) return local_density * local_weight;
+    float billow = cloud_value_noise3(noise_position * 0.00065 + wind_offset);
+    float weather = cloud_weather_spherical_sample(texture_direction);
+    float detail = cloud_detail_sample(noise_position + wind_offset * 3200.0);
     float weather_field = weather + (macro - 0.5) * cloud_macro_strength
         + (detail - 0.5) * 0.20 + (billow - 0.5) * 0.32;
     float threshold = 1.0 - cloud_coverage;

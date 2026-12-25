@@ -374,8 +374,14 @@ Control de Misión volando; Clean la oculta.
 Plataforma de Starbase (2026-12-24): ✅ losas, ruta y tanques completos desde cualquier cámara, grano
 fijo a cada losa, sombras sin rayas y atmósfera cercana más barata. En la GPU integrada el despegue
 pasa de 49,6 a 27,5 ms por cuadro (p50) y la captura de 33,7 a 31,0 ms, ver
-[mediciones y límites](docs/audits/flight15_pad_visuals_2026-12-24.md). Pendiente: las nubes
-volumétricas llevan el cuadro a 165 ms a 8,6 km de altura, y LC-36 no tiene foto del terreno.
+[mediciones y límites](docs/audits/flight15_pad_visuals_2026-12-24.md). Pendiente: LC-36 no tiene
+foto del terreno.
+
+Nubes del ascenso (2026-12-25): ✅ el globo y el suelo comparten una sola capa de nubes por cuadro
+(`CloudLayer`) y se saltea lo que queda tapado. En la GPU integrada, a T+60 s la GPU pasa de 134 a
+40 ms (p50) con la misma imagen a simple vista, ver
+[mediciones y límites](docs/audits/cloud_layer_2026-12-25.md). Pendiente: a 40–50 ms el ascenso
+todavía no llega a 30 cuadros por segundo.
 
 Visual en paralelo: ✅ mallas procedurales detalladas de Mercury-Redstone, Atlas, Titan II/Gemini,
 Agena y Saturn V/Apollo/LM (`HistoricalVehicleMeshes`). Pendiente: contrastar libreas contra

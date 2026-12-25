@@ -394,7 +394,7 @@ void fragment() {
         discard;
     }
     ground_radiance = surface_weather_radiance(ground_radiance, view_ray, physical_distance_m,
-        normalize(sun_dir), vertical_optical_depth, solar_visibility, 1.0);
+        normalize(sun_dir), vertical_optical_depth, solar_visibility, 1.0, SCREEN_UV);
 	// Circular rim at the geometric horizon (not a camera-distance kill, and
 	// not the square mesh border).
 	float horizon_m = max(horizon_dist * metres_per_unit, 4000.0);

@@ -23,6 +23,9 @@ uniform vec3 site_radial_up = vec3(0.0, 1.0, 0.0);
 uniform vec3 site_east = vec3(1.0, 0.0, 0.0);
 uniform vec3 site_north = vec3(0.0, 0.0, 1.0);
 
+// Distance from the camera within which the local ground patch hides this globe, 0 without one.
+uniform float ground_cover_radius_m = 0.0;
+
 uniform vec3 sun_dir = vec3(0.42, 0.78, 0.46);
 // Limb-darkened solar-disc visibility supplied by SunController.  This keeps the
 // distant Earth surface consistent with the atmospheric eclipse radiance instead of
@@ -102,6 +105,22 @@ float es_fbm(vec2 p) {
 	return v;
 }
 
+// The patch is tangent to the ellipsoid and this globe is a sphere, so towards the horizon the
+// patch can lie lower by the angle between both verticals (3.4 mrad at most) and by the few metres
+// of its chords. A ray is covered only if it still meets the patch within its opaque radius then.
+const float GROUND_COVER_TILT = 0.004;
+const float GROUND_COVER_DROP_M = 15.0;
+
+bool covered_by_local_ground(vec3 ray) {
+    if (ground_cover_radius_m <= 0.0 || physical_camera_altitude_m < 30.0) return false;
+    float down = -dot(ray, physical_camera_up);
+    float slope = down / sqrt(max(1.0 - down * down, 1e-6)) - GROUND_COVER_TILT;
+    float height = physical_camera_altitude_m + GROUND_COVER_DROP_M;
+    float discriminant = slope * slope - 2.0 * height / physical_planet_radius_m;
+    return slope > 0.0 && discriminant > 0.0
+        && 2.0 * height / (slope + sqrt(discriminant)) < ground_cover_radius_m;
+}
+
 void fragment() {
     vec4 view_near = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, 1.0, 1.0);
     vec3 view_ray = normalize(view_near.xyz / view_near.w);
@@ -112,7 +131,10 @@ void fragment() {
         + world_ray * distance_m;
     vec3 N = normalize(physical_point);
     vec3 p = normalize(world_to_earth_texture * N);
-    DEPTH = physical_backdrop_depth(view_ray * (distance_m / 2.8), PROJECTION_MATRIX);
+    // Under the opaque local ground only depth matters. Far away the rounding of both rays exceeds
+    // the height of the patch over this surface, so step back and let the patch win everywhere.
+    bool covered = covered_by_local_ground(world_ray);
+    DEPTH = physical_backdrop_depth(view_ray * (distance_m * (covered ? 1.01 : 1.0) / 2.8), PROJECTION_MATRIX);
 	vec3 L = normalize(sun_dir);
 
 	vec2 uv = equirect(p);
@@ -165,7 +187,7 @@ void fragment() {
     // elevated intersection, optical thickness and solar extinction.
     float ndl = dot(N, L);
     float day = smoothstep(-0.12, 0.20, ndl);
-    float cloud_shadow = cloud_enabled ? surface_cloud_shadow(physical_point, L) : 1.0;
+    float cloud_shadow = cloud_enabled && !covered ? surface_cloud_shadow(physical_point, L) : 1.0;
     vec3 surface = dayCol;
 
 	// Direct solar beam attenuated through the same RGB vertical optical depth as the sky.
@@ -213,7 +235,7 @@ void fragment() {
 
     // Only this camera-to-ground segment is composed over the surface. Off-limb
     // rays are discarded above and retain the existing spherical sky integral.
-    ALBEDO = surface_weather_radiance(lit, world_ray, distance_m,
-        L, vertical_optical_depth, solar_visibility, cloud_amount);
+    ALBEDO = covered ? lit : surface_weather_radiance(lit, world_ray, distance_m,
+        L, vertical_optical_depth, solar_visibility, cloud_amount, SCREEN_UV);
     EMISSION = vec3(0.0);
 }

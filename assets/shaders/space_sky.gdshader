@@ -397,7 +397,12 @@ vec4 integrate_clouds(vec3 view_dir) {
 	// from below the base through orbit; no altitude colour fade is involved.
 	vec3 cloud_radiance = vec3(0.0);
 	float cloud_transmittance = 1.0;
-	if (cloud_enabled && cloud_top_altitude > cloud_base_altitude) {
+	// The opaque globe hides the sky below the horizon and carries its own clouds. The margin
+	// keeps the texels that the filter blends into the visible limb.
+	float limb_ratio = planet_radius / length(origin);
+	bool behind_globe = ground_hit.x > ray_start
+		&& dot(view_dir, up) < -sqrt(max(1.0 - limb_ratio * limb_ratio, 0.0)) - 0.025;
+	if (cloud_enabled && !behind_globe && cloud_top_altitude > cloud_base_altitude) {
 		vec2 outer_cloud = ray_sphere(origin, view_dir, planet_radius + cloud_top_altitude);
 		vec2 inner_cloud = ray_sphere(origin, view_dir, planet_radius + cloud_base_altitude);
 		float cloud_start = max(outer_cloud.x, 0.0);

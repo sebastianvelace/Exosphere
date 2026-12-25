@@ -55,6 +55,9 @@ public partial class EarthGroundController : Node3D
     // first; this guard only handles unusual camera/origin states.
     private const double FadeHi = 90_000.0;
 
+    // Beyond this the vertical at the camera and at the vessel differ more than the globe allows for.
+    private const double MaxCoverCameraOffsetM = 3_500.0;
+
     // Local-ground calibration: a small blue-biased indirect floor keeps the
     // surface readable at night/twilight without changing the direct solar path.
     // The first .032 and .08 calibrations remained crushed in the real 1280x720
@@ -221,6 +224,7 @@ public partial class EarthGroundController : Node3D
         {
             Visible = false;
             LocalPatchOpacity = 0f;
+            HideGlobe(0f);
             return;
         }
 
@@ -229,6 +233,7 @@ public partial class EarthGroundController : Node3D
         {
             Visible = false;
             LocalPatchOpacity = 0f;
+            HideGlobe(0f);
             return;
         }
 
@@ -238,6 +243,7 @@ public partial class EarthGroundController : Node3D
         {
             Visible = false;
             LocalPatchOpacity = 0f;
+            HideGlobe(0f);
             _groundShaderStateInitialized = false;
             return;
         }
@@ -249,6 +255,7 @@ public partial class EarthGroundController : Node3D
         {
             Visible = false;
             LocalPatchOpacity = 0f;
+            HideGlobe(0f);
             _groundShaderStateInitialized = false;
             return;
         }
@@ -284,6 +291,7 @@ public partial class EarthGroundController : Node3D
                 && water.Covers(earth, vessel.Position, universe.CurrentTime));
             PlanetMaterials.BindSurfaceLuts(_mat);
             PlanetMaterials.BindEarthClouds(_mat, earth, universe.CurrentTime);
+            CloudLayer.Attach(_mat);
             if (bridge?.LaunchSiteOrNull is { } site)
             {
                 var siteOffset = surfacePos - site.GetPosition(earth, universe.CurrentTime);
@@ -350,10 +358,23 @@ public partial class EarthGroundController : Node3D
                 _lastHorizonDistance = horizonDistance;
             }
             _groundShaderStateInitialized = true;
+            // The shader keeps the patch opaque to 90 % of the horizon distance around the vessel.
+            double cameraOffsetM = (GetViewport().GetCamera3D()?.GlobalPosition.Length() ?? 0f) * MetresPerUnit;
+            HideGlobe(fade >= 1f && cameraOffsetM < MaxCoverCameraOffsetM
+                ? (float)(System.Math.Max(hMetres, 4000.0) * 0.90 - cameraOffsetM) : 0f);
         }
 
         FadeCivilGroundBox(FloatingOrigin.CameraAltOverEarth);
     }
+
+    /// <summary>Tells the globe how far this patch hides it, in the frame in which it does.</summary>
+    private static void HideGlobe(float radiusM)
+    {
+        if (FloatingOrigin.EarthGlobeMaterial is { } globe && IsInstanceValid(globe))
+            globe.SetShaderParameter("ground_cover_radius_m", Mathf.Max(radiusM, 0f));
+    }
+
+    public override void _ExitTree() => HideGlobe(0f);
 
     /// <summary>
     /// Civil apron and OLM foundation read as cookies from a few kilometres up.

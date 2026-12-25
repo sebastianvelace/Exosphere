@@ -31,6 +31,7 @@ bash tools/tests/cockpit_visual_material_contract_test.sh
 bash tools/tests/atmosphere_low_altitude_prefilter_contract_test.sh
 bash tools/tests/space_sky_banding_contract_test.sh
 bash tools/tests/earth_ground_lighting_contract_test.sh
+bash tools/tests/cloud_layer_contract_test.sh
 bash tools/tests/starbase_scaled_earth_lighting_contract_test.sh
 bash tools/tests/starbase_3dep_relief_contract_test.sh
 bash tools/tests/earth_relief_pipeline_contract_test.sh
