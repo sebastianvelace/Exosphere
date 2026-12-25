@@ -124,7 +124,7 @@ public static class UiText
 {
     private static readonly Dictionary<string, (string en, string es)> Strings = new()
     {
-        ["flight15_label"] = ("FEATURED MISSION  /  13–14 NOV 2026", "MISIÓN DESTACADA  /  13–14 NOV 2026"),
+        ["flight15_label"] = ("Flown 13–14 November 2026.", "Volado el 13 y 14 de noviembre de 2026."),
         ["flight15_home"] = ("Launch from Starbase, deploy 26 satellites, and fly Ship’s tower approach.", "Despega de Starbase, despliega 26 satélites y vuela la aproximación de Ship a la torre."),
         ["flight15_details"] = ("EXPLORE FLIGHT 15  →", "EXPLORAR VUELO 15  →"),
         ["flight15_orbit"] = ("MISSION ORBIT", "ÓRBITA DE MISIÓN"),
@@ -195,7 +195,7 @@ public static class UiText
             "Abre el ensamblaje para revisar el preset fechado y sus fuentes."),
         ["dossier_profile"] = ("PROFILE  F9-B5-2025-05", "PERFIL  F9-B5-2025-05"),
         ["flight_operations"] = ("FLIGHT OPERATIONS", "OPERACIONES DE VUELO"),
-        ["footer_controls"] = ("ENTER  SELECT     ESC  BACK", "ENTER  SELECCIONAR     ESC  ATRÁS"),
+        ["footer_controls"] = ("ENTER  SELECT      ESC  BACK", "ENTER  ELEGIR      ESC  VOLVER"),
         ["physics_ready"] = ("PHYSICS CORE READY", "NÚCLEO FÍSICO LISTO"),
         ["vehicle"] = ("VEHICLE", "VEHÍCULO"),
         ["site"] = ("LAUNCH SITE", "SITIO DE LANZAMIENTO"),

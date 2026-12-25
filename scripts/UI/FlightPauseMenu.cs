@@ -25,14 +25,14 @@ public partial class FlightPauseMenu : CanvasLayer
         var launcher = new Button
         {
             Name = "PauseFlight",
-            Text = T("Ⅱ  FLIGHT MENU", "Ⅱ  MENÚ DE VUELO"),
+            Text = T("FLIGHT MENU", "MENÚ DE VUELO"),
             TooltipText = T("Pause flight (Esc)", "Pausar el vuelo (Esc)"),
             FocusMode = Control.FocusModeEnum.None,
         };
-        InterfaceTheme.StyleButton(launcher, minSize: new Vector2(132, 30), paddingX: 12, paddingY: 4);
+        InterfaceTheme.StyleButton(launcher, minSize: new Vector2(150, 32), fontSize: 15, paddingX: 14, paddingY: 4);
         launcher.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
         launcher.GrowHorizontal = Control.GrowDirection.Begin;
-        launcher.OffsetRight = -20;
+        launcher.OffsetRight = -28;
         launcher.OffsetTop = 6;
         launcher.Pressed += () => Open(ShowMenu);
         AddChild(launcher);
@@ -52,8 +52,7 @@ public partial class FlightPauseMenu : CanvasLayer
         _overlay.AddChild(center);
 
         _panel = new PanelContainer();
-        var panelStyle = InterfaceTheme.PanelStyle(0.98f, 22, 18, deep: true);
-        panelStyle.BorderColor = InterfaceTheme.EdgeStrong;
+        var panelStyle = InterfaceTheme.PanelStyle(0.96f, 34, 28, deep: true);
         _panel.AddThemeStyleboxOverride("panel", panelStyle);
         center.AddChild(_panel);
         var layout = new VBoxContainer();
@@ -61,11 +60,10 @@ public partial class FlightPauseMenu : CanvasLayer
         _panel.AddChild(layout);
 
         _title = new Label { Name = "PauseTitle" };
-        InterfaceTheme.ApplyDisplay(_title, 34);
+        InterfaceTheme.ApplyDisplay(_title, 40);
         layout.AddChild(_title);
         _context = CopyLabel();
         layout.AddChild(_context);
-        layout.AddChild(new HSeparator());
 
         _scroll = new ScrollContainer
         {
@@ -73,6 +71,7 @@ public partial class FlightPauseMenu : CanvasLayer
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             FollowFocus = true,
         };
+        InterfaceTheme.StyleScroll(_scroll);
         layout.AddChild(_scroll);
         _body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _body.AddThemeConstantOverride("separation", 7);
@@ -175,7 +174,7 @@ public partial class FlightPauseMenu : CanvasLayer
         AddGroup(T("View and time", "Vista y tiempo"),
             ("Esc / F1", T("Return to flight", "Volver al vuelo")),
             ("M", T("Orbital map", "Mapa orbital")),
-            ("C", T("Camera preset or cockpit", "Cambiar cámara o cabina")),
+            ("C", T("Next camera: chase, ground, hull, cabin, automatic", "Cámara siguiente: seguimiento, tierra, casco, cabina, automática")),
             (T("Right drag / Wheel", "Arrastre dcho. / Rueda"), T("Orbit camera / Zoom", "Girar cámara / Zoom")),
             (",  .", T("Decrease / Increase time warp", "Reducir / Aumentar la aceleración del tiempo")),
             ("F3", T("Change HUD density", "Cambiar la densidad de la interfaz")));
@@ -297,14 +296,16 @@ public partial class FlightPauseMenu : CanvasLayer
     {
         var size = GetViewport().GetVisibleRect().Size;
         _scroll.CustomMinimumSize = new Vector2(
-            Mathf.Clamp(size.X - 80, 250, 460),
-            Mathf.Min(Mathf.Max(size.Y - 190, 120), _showingControls ? 415 : _buttons.Count * 44 + 8));
+            Mathf.Clamp(size.X - 110, 250, 540),
+            Mathf.Min(Mathf.Max(size.Y - 190, 120), _showingControls ? 520 : _buttons.Count * 55 + 6));
     }
 
     private void AddButton(string text, Action action, bool primary = false)
     {
         var button = new Button { Text = text, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-        InterfaceTheme.StyleButton(button, primary, minSize: new Vector2(0, 36), paddingX: 12, paddingY: 6);
+        if (primary) InterfaceTheme.StyleButton(button, true, minSize: new Vector2(0, 48), fontSize: 18, paddingX: 18, paddingY: 8);
+        else InterfaceTheme.StyleMenuRow(button, fontSize: 18);
+        button.Alignment = HorizontalAlignment.Left;
         button.Pressed += action;
         _body.AddChild(button);
         _buttons.Add(button);
@@ -313,7 +314,7 @@ public partial class FlightPauseMenu : CanvasLayer
     private void AddGroup(string title, params (string Key, string Action)[] actions)
     {
         var heading = new Label { Text = title.ToUpperInvariant() };
-        InterfaceTheme.ApplyLabel(heading, 15);
+        InterfaceTheme.ApplyLabel(heading, 18);
         heading.AddThemeColorOverride("font_color", InterfaceTheme.Text);
         _body.AddChild(heading);
         foreach (var (key, action) in actions)
@@ -323,8 +324,9 @@ public partial class FlightPauseMenu : CanvasLayer
             _body.AddChild(row);
             var binding = CopyLabel();
             binding.Text = key;
-            InterfaceTheme.ApplyMono(binding, 12);
-            binding.CustomMinimumSize = new Vector2(142, 0);
+            InterfaceTheme.ApplyMono(binding, 14);
+            binding.AddThemeColorOverride("font_color", InterfaceTheme.Text);
+            binding.CustomMinimumSize = new Vector2(176, 0);
             row.AddChild(binding);
             var description = CopyLabel();
             description.Text = action;
@@ -342,8 +344,8 @@ public partial class FlightPauseMenu : CanvasLayer
     private static Label CopyLabel()
     {
         var label = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        InterfaceTheme.ApplyBody(label, 13);
-        label.AddThemeColorOverride("font_color", InterfaceTheme.TextMuted);
+        InterfaceTheme.ApplyBody(label, 15);
+        label.AddThemeColorOverride("font_color", InterfaceTheme.TextOverlay);
         return label;
     }
 
