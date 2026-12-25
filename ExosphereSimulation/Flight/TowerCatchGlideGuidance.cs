@@ -89,7 +89,7 @@ public sealed class TowerCatchGlideGuidance
     /// <param name="singleBurnDefinition">Single-burn catch estimate, or null for the powered-descent catch.</param>
     public TowerCatchGlideSteering Steer(Vessel vessel, CelestialBody body, double time, Vector3d catchTargetPosition,
         Vector3d up, Vector3d velDir, Vector3d surfVel, double altitude, double verticalSpeed, double gravity,
-        double gForce, Vector3d priorLiftReference, TowerCatchBurnDefinition? singleBurnDefinition)
+        Vector3d priorLiftReference, TowerCatchBurnDefinition? singleBurnDefinition)
     {
         Vector3d lift;
         Vector3d aimAxis;
@@ -241,7 +241,7 @@ public sealed class TowerCatchGlideGuidance
                     velDir, up, priorLiftReference);
                 double verticalLiftFloor = EntryCorridorGuidance
                     .ComputeLoadReliefVerticalFloor(
-                        gForce,
+                        vessel.GetReducedOrderProperAcceleration(body).Magnitude / EntryLoadTracker.StandardGravity,
                         ReducedOrderMinimumVerticalLiftFraction);
                 guidedLift = EntryCorridorGuidance.ConstrainVerticalLift(
                     guidedLift,

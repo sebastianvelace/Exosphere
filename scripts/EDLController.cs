@@ -616,7 +616,7 @@ public partial class EDLController : Control
             if (vessel.IsAttemptingTowerCatch && vessel.HasCatchPins)
             {
                 var steering = _glideGuidance.Steer(vessel, body, universe.CurrentTime, catchTargetPosition,
-                    up, velDir, surfVel, _alt, _vUp, g, _gForce, priorLiftReference,
+                    up, velDir, surfVel, _alt, _vUp, g, priorLiftReference,
                     Flight15Mission.SingleBurnCatchEnabled ? CatchBurnDefinition() : null);
                 _aeroLiftReference = steering.LiftReference;
                 aimAxis = steering.AimAxis;

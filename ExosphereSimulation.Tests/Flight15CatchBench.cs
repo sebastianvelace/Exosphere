@@ -206,7 +206,6 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         double altitude = _earth.GetAltitude(Ship.Position);
         double verticalSpeed = surfVel.Dot(up);
         var velDir = surfVel.Magnitude > 1e-3 ? surfVel.Normalized : -up;
-        double gForce = Ship.GetProperAcceleration(_earth).Magnitude / EntryLoadTracker.StandardGravity;
         if (_liftReference.MagnitudeSquared < 1e-12)
         {
             // A save does not carry the director's previous lift reference; the lift the
@@ -220,7 +219,7 @@ internal sealed class Flight15CatchBench : IPhysicsStepController
         _engines.SelectEngineCount(System.Math.Min(3, System.Math.Max(1, _engines.Definition.EngineCount)));
         Ship.Throttle = 0.0;
         var steering = _glide.Steer(Ship, _earth, time, Ship.GetCatchTargetPositionAt(time), up, velDir, surfVel,
-            altitude, verticalSpeed, _earth.GetSurfaceGravity(), gForce, _liftReference, Definition);
+            altitude, verticalSpeed, _earth.GetSurfaceGravity(), _liftReference, Definition);
         // As the EDL director: above 1 km/s the next step's bank side comes from the lift
         // limited to the entry corridor, not from the raw guidance lift.
         _liftReference = TowerCatchGlideGuidance.LimitEntryLift(Ship, _earth, steering.LiftReference,

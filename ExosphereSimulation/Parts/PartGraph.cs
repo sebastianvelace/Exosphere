@@ -1302,6 +1302,19 @@ public partial class PartGraph
     }
 
     /// <summary>
+    /// Largest share of the gimbal range <see cref="SolveDifferentialGimbal"/> may spend on roll,
+    /// 0–1. Engines close to the axis turn the vehicle about it with little more than their
+    /// spacing for a lever, so an uncapped roll demand can take the travel pitch and yaw need.
+    /// One (the default) leaves the allocation uncapped. Runtime state of the controller, not saved.
+    /// </summary>
+    public double GimbalRollShare
+    {
+        get => _gimbalRollShare;
+        set => _gimbalRollShare = value is >= 0.0 and <= 1.0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+    }
+    private double _gimbalRollShare = 1.0;
+
+    /// <summary>
     /// R5b — differential per-mount TVC. Commands each live, gimballed engine instance's own
     /// normalized gimbal (X,Z ∈ [-1,1]) so the vessel's real thrust cluster targets
     /// <paramref name="desiredTorque"/> (N·m, pitch=X/roll=Y/yaw=Z about the CoM) instead of
@@ -1327,12 +1340,85 @@ public partial class PartGraph
     public void SolveDifferentialGimbal(Vector3d desiredTorque, double ambientPressure,
         Vector3d? torqueReference = null)
     {
-        var positions = GetCachedPartLocalPositions();
-        var com = torqueReference ?? CenterOfMass;
-
         var contributions = _physicsTickActive
             ? _gimbalContributions
             : new List<(EngineInstanceState? State, Part Engine, Vector3d Jx, Vector3d Jz)>();
+        if (GimbalRollShare < 1.0)
+        {
+            // The allocation is linear in the moment: size the roll part on its own.
+            if (AllocateGimbals(new Vector3d(0.0, desiredTorque.Y, 0.0), ambientPressure, torqueReference, contributions)
+                is not { } rollLambda) return;
+            double largest = LargestCommand(contributions, rollLambda);
+            if (largest > GimbalRollShare) desiredTorque = new Vector3d(
+                desiredTorque.X, desiredTorque.Y * GimbalRollShare / largest, desiredTorque.Z);
+        }
+        if (AllocateGimbals(desiredTorque, ambientPressure, torqueReference, contributions) is not { } lambda) return;
+
+        foreach (var (state, engine, jx, jz) in contributions)
+        {
+            var command = new Vector3d(
+                System.Math.Clamp(jx.Dot(lambda), -1.0, 1.0),
+                0.0,
+                System.Math.Clamp(jz.Dot(lambda), -1.0, 1.0));
+            if (state != null) state.GimbalCommandOverride = command;
+            else engine.GimbalOffset = command;
+        }
+    }
+
+    /// <summary>
+    /// Distance along the vehicle axis from the lit gimballed engines to the centre of mass,
+    /// weighted by their thrust (m); zero without one.
+    /// </summary>
+    public double GetGimbalLeverM(double ambientPressure)
+    {
+        var positions = GetCachedPartLocalPositions();
+        double moment = 0.0, total = 0.0;
+        foreach (var engine in ActiveEngineList)
+        {
+            if (!positions.TryGetValue(engine, out var partPosition)) continue;
+            var rows = engine.GetEngineInstanceGimbalAuthoritySnapshot(ambientPressure);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var (_, mountPosition, thrustN, _) = rows[i];
+                moment += thrustN * System.Math.Abs(partPosition.Y + mountPosition.Y - CenterOfMass.Y);
+                total += thrustN;
+            }
+        }
+        return total > 0.0 ? moment / total : 0.0;
+    }
+
+    /// <summary>
+    /// Largest moment (N·m) about the unit body axis <paramref name="axis"/> that the lit engines
+    /// give with no moment about the other two, before the first gimbal reaches its range. A pair
+    /// of a centre trio must push through the roll axis to leave the roll alone, so it gives four
+    /// fifths of its <see cref="GetDifferentialTVCAngularAccelerationEnvelope"/>, about half of
+    /// what the three engines give.
+    /// </summary>
+    public double GetDecoupledGimbalTorque(Vector3d axis, double ambientPressure, Vector3d? torqueReference = null)
+    {
+        var contributions = new List<(EngineInstanceState? State, Part Engine, Vector3d Jx, Vector3d Jz)>();
+        double probe = System.Math.Max(1.0, GetCurrentThrust(ambientPressure));
+        if (AllocateGimbals(axis * probe, ambientPressure, torqueReference, contributions) is not { } lambda) return 0.0;
+        double largest = LargestCommand(contributions, lambda);
+        return largest > 0.0 ? probe / largest : 0.0;
+    }
+
+    private static double LargestCommand(
+        List<(EngineInstanceState? State, Part Engine, Vector3d Jx, Vector3d Jz)> contributions, Vector3d lambda)
+    {
+        double largest = 0.0;
+        foreach (var (_, _, jx, jz) in contributions)
+            largest = System.Math.Max(largest, System.Math.Max(System.Math.Abs(jx.Dot(lambda)), System.Math.Abs(jz.Dot(lambda))));
+        return largest;
+    }
+
+    // Fills the lever arm of every gimballed engine and returns the multipliers of the
+    // minimum-norm commands, or null without one.
+    private Vector3d? AllocateGimbals(Vector3d desiredTorque, double ambientPressure, Vector3d? torqueReference,
+        List<(EngineInstanceState? State, Part Engine, Vector3d Jx, Vector3d Jz)> contributions)
+    {
+        var positions = GetCachedPartLocalPositions();
+        var com = torqueReference ?? CenterOfMass;
         contributions.Clear();
         double m00 = 0, m01 = 0, m02 = 0, m11 = 0, m12 = 0, m22 = 0;
 
@@ -1374,7 +1460,7 @@ public partial class PartGraph
             }
         }
 
-        if (contributions.Count == 0) return;
+        if (contributions.Count == 0) return null;
 
         // Tikhonov regularization: without it, a Gramian built from fewer than three
         // independent lever-arm directions (e.g. one engine, or engines coincident on an
@@ -1382,21 +1468,11 @@ public partial class PartGraph
         // allocation toward zero for axes the cluster genuinely cannot influence, instead of
         // failing outright.
         double epsilon = 1e-6 * (m00 + m11 + m22);
-        var lambda = SolveSymmetric3x3(
+        return SolveSymmetric3x3(
             m00 + epsilon, m01, m02,
             m11 + epsilon, m12,
             m22 + epsilon,
             desiredTorque);
-
-        foreach (var (state, engine, jx, jz) in contributions)
-        {
-            var command = new Vector3d(
-                System.Math.Clamp(jx.Dot(lambda), -1.0, 1.0),
-                0.0,
-                System.Math.Clamp(jz.Dot(lambda), -1.0, 1.0));
-            if (state != null) state.GimbalCommandOverride = command;
-            else engine.GimbalOffset = command;
-        }
     }
 
     /// <summary>

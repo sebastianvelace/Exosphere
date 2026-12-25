@@ -106,10 +106,17 @@ public class Vessel
     public Vector3d? BodyFlapAllocationAxisWeights { get; set; }
 
     /// <summary>
-    /// When set, the flaps of each opposite pair (one hinge station, both sides) take the mean of
-    /// their allocated targets: pitch only, no roll or yaw differential.
+    /// When set, the flaps of each opposite pair (one hinge station, both sides) move together: the
+    /// allocation shares the pitch moment between the pairs, with no roll or yaw differential.
     /// </summary>
     public bool BodyFlapSymmetricPairs { get; set; }
+
+    /// <summary>
+    /// When set, the flaps drive to the end of their travel and stay there: the pair nearest the
+    /// nose fully extended and the other fully folded, or the reverse. They take no part in the
+    /// moment allocation, so their own moment only changes with the flow.
+    /// </summary>
+    public BodyFlapStow BodyFlapStow { get; set; }
 
     /// <summary>
     /// True when the last coupled step's flight control inverted the predicted aerodynamic
@@ -606,8 +613,22 @@ public class Vessel
         if (IsGroundHeld)
             return -body.GetGravityAt(Position);
         if (TotalMass <= 0.0) return Vector3d.Zero;
-        return (ComputeThrust(body) + ComputeDrag(body) + LastContactForceWorld) / TotalMass;
+        // The accelerometers feel the model the vessel flies. The aggregate drag and lift map reads
+        // up to 40 % more than the distributed force at 60° angle of attack.
+        var aerodynamics = _distributedAerodynamicsActive && Parts.UsesDistributedAerodynamics
+            ? PredictStaticAerodynamics(body, Orientation).ForceWorld + ComputeParachuteDragAt(Position, Velocity, body)
+            : ComputeDrag(body);
+        return (ComputeThrust(body) + aerodynamics + LastContactForceWorld
+            + (LastCatchContact?.ForceWorld ?? Vector3d.Zero)) / TotalMass;
     }
+
+    /// <summary>
+    /// The proper acceleration (m/s²) the aggregate drag and lift map gives, whatever model the
+    /// vessel flies. The reduced-order entry guidance plans with that map and its load limits were
+    /// set against it; instruments read <see cref="GetProperAcceleration"/>.
+    /// </summary>
+    internal Vector3d GetReducedOrderProperAcceleration(CelestialBody body) => TotalMass <= 0.0
+        ? Vector3d.Zero : (ComputeThrust(body) + ComputeDrag(body) + LastContactForceWorld) / TotalMass;
 
     // ── Read-only engine telemetry for the HUD ────────────────────────────
     // Thin wrappers that resolve the live ambient pressure from the reference body and defer
@@ -863,29 +884,45 @@ public class Vessel
     /// aerodynamic rate damping in place. Zero outside the atmosphere or for vehicles that
     /// keep a capsule/standalone aero model.
     /// </summary>
-    internal Vector3d PredictStaticAerodynamicTorqueBody(CelestialBody body, bool includeBodyFlaps = true)
+    internal Vector3d PredictStaticAerodynamicTorqueBody(CelestialBody body, bool includeBodyFlaps = true) =>
+        PredictStaticAerodynamics(body, Orientation, includeBodyFlaps).TorqueBody;
+
+    /// <summary>
+    /// Static aerodynamic force (N, world axes) and moment about the centre of mass (N·m, body axes) the
+    /// distributed model predicts at the present air state for a given attitude. A flight computer
+    /// has the same information: its own shape, its flap positions and its air data.
+    /// </summary>
+    internal Physics.AeroWrench PredictStaticAerodynamics(CelestialBody body,
+        Quaterniond orientation, bool includeBodyFlaps = true)
     {
         if (body.Atmosphere == null || !Parts.UsesDistributedAerodynamics || Parts.TotalMass <= 0.0)
-            return Vector3d.Zero;
+            return default;
         var com = CenterOfMass;
         double altitude = body.GetAltitude(com);
         double density = body.AtmosphericDensityAt(com, altitude);
-        if (density <= 0.0) return Vector3d.Zero;
+        if (density <= 0.0) return default;
         var air = body.GetAirRelativeVelocity(com, CenterOfMassVelocity);
         double temperature = System.Math.Max(1.0, body.AtmosphericTemperatureAt(com, altitude));
-        var torque = Physics.DistributedAerodynamics.Evaluate(
-            Parts.GetAeroElements(), Orientation, Vector3d.Zero, CenterOfMassOffsetLocal, air, density,
+        var hull = Physics.DistributedAerodynamics.Evaluate(
+            Parts.GetAeroElements(), orientation, Vector3d.Zero, CenterOfMassOffsetLocal, air, density,
             temperature, MaximumDiameter, Parts.AxialDragCoefficient, body.Atmosphere.SoundSpeedConstant,
-            body.Atmosphere.GetDynamicViscosityAtTemperature(temperature)).TorqueBody;
+            body.Atmosphere.GetDynamicViscosityAtTemperature(temperature));
+        var force = hull.ForceWorld;
+        var torque = hull.TorqueBody;
         if (includeBodyFlaps && _physicalBodyFlapsActive && Parts.GetBodyFlaps().Count > 0)
-            torque += Physics.BodyFlapAerodynamics.Evaluate(Parts.GetBodyFlaps(), BodyFlapDeflectionsRad,
-                Orientation, Vector3d.Zero, CenterOfMassOffsetLocal, air, density, temperature,
-                body.Atmosphere.SoundSpeedConstant, body.Atmosphere.HeatCapacityRatio).TorqueBody;
-        return torque;
+        {
+            var flaps = Physics.BodyFlapAerodynamics.Evaluate(Parts.GetBodyFlaps(), BodyFlapDeflectionsRad,
+                orientation, Vector3d.Zero, CenterOfMassOffsetLocal, air, density, temperature,
+                body.Atmosphere.SoundSpeedConstant, body.Atmosphere.HeatCapacityRatio);
+            force += flaps.ForceWorld;
+            torque += flaps.TorqueBody;
+        }
+        return new(force, torque);
     }
 
     // ── Body flaps (F2) ───────────────────────────────────────────────────
     private bool _physicalBodyFlapsActive;
+    private bool _distributedAerodynamicsActive;
 
     /// <summary>True when the last step flew the physical body flaps.</summary>
     public bool PhysicalBodyFlapsActive => _physicalBodyFlapsActive;
@@ -915,6 +952,7 @@ public class Vessel
     {
         FlapActuators = actuators.Clamp();
         _physicalBodyFlapsActive = physicalBodyFlapsActive;
+        _distributedAerodynamicsActive = physicalBodyFlapsActive;   // The flaps only fly with it.
         FlightControlInvertsAerodynamics = flightControlInvertsAerodynamics;
         EnsureBodyFlapState();
         var flaps = Parts.GetBodyFlaps();
@@ -959,7 +997,9 @@ public class Vessel
         for (int i = 0; i < flaps.Count; i++)
             _bodyFlapTargets[i] = flaps[i].NeutralDeflectionRad;
 
-        if (body?.Atmosphere != null && !BodyFlapsLocked())
+        if (BodyFlapStow != BodyFlapStow.None && !BodyFlapsLocked())
+            StowBodyFlaps(flaps);
+        else if (body?.Atmosphere != null && !BodyFlapsLocked())
             AllocateBodyFlaps(flaps, body, command, invertStaticMoment);
         if (BodyFlapSymmetricPairs)
         {
@@ -984,6 +1024,22 @@ public class Vessel
             _bodyFlapDeflections[i] = System.Math.Abs(error) <= step
                 ? _bodyFlapTargets[i]
                 : _bodyFlapDeflections[i] + System.Math.CopySign(step, error);
+        }
+    }
+
+    private void StowBodyFlaps(IReadOnlyList<Physics.BodyFlapGeometry> flaps)
+    {
+        double lowest = double.PositiveInfinity, highest = double.NegativeInfinity;
+        for (int i = 0; i < flaps.Count; i++)
+        {
+            lowest = System.Math.Min(lowest, flaps[i].HingeLocal.Y);
+            highest = System.Math.Max(highest, flaps[i].HingeLocal.Y);
+        }
+        for (int i = 0; i < flaps.Count; i++)
+        {
+            bool forward = flaps[i].HingeLocal.Y > 0.5 * (lowest + highest);
+            _bodyFlapTargets[i] = forward == (BodyFlapStow == BodyFlapStow.ForwardExtended)
+                ? flaps[i].MaxDeflectionRad : flaps[i].MinDeflectionRad;
         }
     }
 
@@ -1048,6 +1104,11 @@ public class Vessel
                 else
                     desired += baseTorque;
             }
+            if (BodyFlapSymmetricPairs)
+            {
+                AllocateFlapPairs(flaps, effectiveness, desired.Z, Torque);
+                return;
+            }
             var weights = BodyFlapAllocationAxisWeights ?? new Vector3d(1.0, 1.0, 1.0);
             if (BodyFlapAllocationAxisWeights.HasValue)
             {
@@ -1101,6 +1162,33 @@ public class Vessel
     }
 
     /// <summary>
+    /// Pairs that move together only pitch the hull, so one number sets them all: the share of
+    /// their travel by which the pairs that raise the moment extend and the others fold. The moment
+    /// grows with it, and halving the interval finds the share that gives the wanted moment or the
+    /// stop nearest to it. The least-squares solve does not serve here: a plate's force is flat at
+    /// both ends of its travel, so a demand beyond the flaps sent it away from the stops again.
+    /// </summary>
+    private void AllocateFlapPairs(IReadOnlyList<Physics.BodyFlapGeometry> flaps, ReadOnlySpan<Vector3d> effectiveness,
+        double momentZ, Func<Vector3d> torque)
+    {
+        Span<bool> raises = flaps.Count <= 16 ? stackalloc bool[flaps.Count] : new bool[flaps.Count];
+        for (int i = 0; i < flaps.Count; i++) raises[i] = effectiveness[i].Z > 0.0;
+        double low = -1.0, high = 1.0;
+        for (int iteration = 0; iteration < FlapPairIterations; iteration++)
+        {
+            double share = 0.5 * (low + high);
+            for (int i = 0; i < flaps.Count; i++)
+            {
+                double end = share > 0.0 == raises[i] ? flaps[i].MaxDeflectionRad : flaps[i].MinDeflectionRad;
+                _bodyFlapProbe[i] = flaps[i].NeutralDeflectionRad
+                    + System.Math.Abs(share) * (end - flaps[i].NeutralDeflectionRad);
+            }
+            if (torque().Z < momentZ) low = share; else high = share;
+        }
+        for (int i = 0; i < flaps.Count; i++) _bodyFlapTargets[i] = _bodyFlapProbe[i];
+    }
+
+    /// <summary>
     /// Full-command angular acceleration of the body flaps about body X (pitch), Y (roll) and
     /// Z (yaw) at the current state (rad/s²), from the same neutral-point effectiveness the
     /// allocation sizes its channels with; zero when the flaps are not flying. Lets a controller
@@ -1150,6 +1238,8 @@ public class Vessel
 
     /// <summary>Gauss–Newton passes of the body-flap allocation (one is the neutral linearisation).</summary>
     private const int BodyFlapAllocationPasses = 3;
+    /// <summary>Halvings of the travel share of symmetric flap pairs (to 1/2048 of it).</summary>
+    private const int FlapPairIterations = 12;
 
     /// <summary>Drag of deployed parachutes only (N, world), for the distributed aero path.</summary>
     public Vector3d ComputeParachuteDragAt(Vector3d pos, Vector3d vel, CelestialBody body)
@@ -1695,6 +1785,7 @@ public class Vessel
             var command = PitchYawRoll * auth;
             var flapCommand = (FlapCommandOverride ?? PitchYawRoll) * auth;
             AdvanceFlapActuators(dt, flapCommand);
+            _distributedAerodynamicsActive = distributedAerodynamics;
             _physicalBodyFlapsActive = distributedAerodynamics && physicalBodyFlaps;
             if (_physicalBodyFlapsActive && auth > 1e-6)
                 AdvanceBodyFlaps(dt, refBody, flapCommand,
@@ -2300,4 +2391,14 @@ public class Vessel
         payload.ConfigureCatchContactsFromParts();
         return payload;
     }
+}
+
+/// <summary>Fixed flap settings a guidance phase can hold (<see cref="Vessel.BodyFlapStow"/>).</summary>
+public enum BodyFlapStow
+{
+    None,
+    /// <summary>Forward pair extended, aft pair folded: drag at the nose, stable tail first.</summary>
+    ForwardExtended,
+    /// <summary>Aft pair extended, forward pair folded.</summary>
+    AftExtended,
 }

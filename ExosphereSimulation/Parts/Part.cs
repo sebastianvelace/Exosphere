@@ -185,6 +185,36 @@ public class Part
         ActiveEngineFraction = System.Math.Clamp(count, 0, total) / (double)total;
     }
 
+    private int[]? _engineSelectionOrder;
+
+    /// <summary>
+    /// Mount ids in the order <see cref="SelectEngineCount"/> keeps them lit: the first one named is the
+    /// last to shut down. Mounts not named follow in cluster order; null restores the cluster order.
+    /// A controller sets it for the burn it flies; it is runtime state and is not saved.
+    /// </summary>
+    public void SetEngineSelectionOrder(IReadOnlyList<string>? mountIds)
+    {
+        if (mountIds == null || mountIds.Count == 0) { _engineSelectionOrder = null; return; }
+        var mounts = Definition.ResolvedEngineCluster?.Engines
+            ?? throw new InvalidOperationException($"{Definition.Id} has no engine cluster to order.");
+        var order = new List<int>(_engineStates.Count);
+        foreach (string id in mountIds)
+        {
+            int index = -1;
+            for (int i = 0; i < mounts.Count && i < _engineStates.Count; i++)
+                if (mounts[i].InstanceId == id) { index = i; break; }
+            if (index < 0 || order.Contains(index))
+                throw new ArgumentException($"Unknown or repeated engine mount '{id}' on {Definition.Id}.", nameof(mountIds));
+            order.Add(index);
+        }
+        for (int i = 0; i < _engineStates.Count; i++)
+            if (!order.Contains(i)) order.Add(i);
+        _engineSelectionOrder = [.. order];
+    }
+
+    /// <summary>Index in <see cref="EngineStates"/> (and in the cluster) of an engine by its place in the selection order.</summary>
+    public int EngineIndexInSelection(int place) => _engineSelectionOrder == null ? place : _engineSelectionOrder[place];
+
     private void InitializeEngineStates()
     {
         if (Definition.Category != PartCategory.Engine
@@ -228,10 +258,11 @@ public class Part
     /// <paramref name="rampSeconds"/> in its ramp (including engines still in their start sequence).
     /// </summary>
     public bool AnyEngineBefore(int engineCount, double rampSeconds) =>
-        _engineStates.Take(engineCount).Any(e =>
-            e.State is EngineLifecycleState.Off or EngineLifecycleState.Chill or EngineLifecycleState.SpinPrime
-                or EngineLifecycleState.Ignition
-            || (e.State == EngineLifecycleState.Ramp && e.StateElapsedSeconds < rampSeconds));
+        Enumerable.Range(0, System.Math.Min(engineCount, _engineStates.Count))
+            .Select(place => _engineStates[EngineIndexInSelection(place)]).Any(e =>
+                e.State is EngineLifecycleState.Off or EngineLifecycleState.Chill or EngineLifecycleState.SpinPrime
+                    or EngineLifecycleState.Ignition
+                || (e.State == EngineLifecycleState.Ramp && e.StateElapsedSeconds < rampSeconds));
 
     public void AdvanceEngineRuntime(double commandedThrottle, double dt)
     {
@@ -247,8 +278,9 @@ public class Part
         int selected = SelectedEngineCount;
         double floored = ApplyThrottleFloor(effectiveCommandedThrottle);
         int selectedHealthy = 0;
-        for (int i = 0; i < _engineStates.Count; i++)
+        for (int place = 0; place < _engineStates.Count; place++)
         {
+            int i = EngineIndexInSelection(place);
             var state = _engineStates[i];
             bool operational = state.State != EngineLifecycleState.Failed
                 && state.FailureCode == null;
@@ -663,8 +695,9 @@ public class Part
 
         double total = 0.0;
         int selectedHealthy = 0;
-        foreach (var state in _engineStates)
+        for (int place = 0; place < _engineStates.Count; place++)
         {
+            var state = _engineStates[EngineIndexInSelection(place)];
             if (state.State == EngineLifecycleState.Failed || state.FailureCode != null)
                 continue;
             if (selectedHealthy++ >= selected) break;
@@ -834,8 +867,9 @@ public class Part
 
         double thrust = 0.0;
         int selectedHealthy = 0;
-        foreach (var state in _engineStates)
+        for (int place = 0; place < _engineStates.Count; place++)
         {
+            var state = _engineStates[EngineIndexInSelection(place)];
             if (state.State == EngineLifecycleState.Failed || state.FailureCode != null)
                 continue;
             if (selectedHealthy++ >= SelectedEngineCount) break;
@@ -1121,8 +1155,9 @@ public class Part
 
         int selected = SelectedEngineCount;
         int selectedHealthy = 0;
-        for (int i = 0; i < _engineStates.Count; i++)
+        for (int place = 0; place < _engineStates.Count; place++)
         {
+            int i = EngineIndexInSelection(place);
             var state = _engineStates[i];
             if (state.State == EngineLifecycleState.Failed || state.FailureCode != null)
                 continue;
