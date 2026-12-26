@@ -106,10 +106,9 @@ difference 0.07–0.78 on the 0–255 scale. The old ground and horizon no longe
 ## Limits
 
 - One GPU and one resolution. No claim for others.
-- The sky draws its own clouds at a quarter of the resolution. Through the ground telephoto they show faint
-  horizontal bands.
 - The quality preset is still too slow for this integrated GPU.
-- Some texts of the Flight 14 exploration remain in English.
-- LC-36 has no ground imagery.
 - Up to T+30 s the same picture costs about 1 % more at p50.
 - From T+30 s on, the chase view still takes 35–50 ms on this GPU, below 30 frames per second.
+
+The bands in the sky, the English texts of Flight 14 and the ground of LC-36 were closed on
+[2026-12-26](cape_ground_and_air_2026-12-26.md), which also made the ascent cheaper.

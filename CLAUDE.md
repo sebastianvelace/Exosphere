@@ -148,6 +148,10 @@ Important implemented systems:
   camera, not the vessel: cut views with the tree running, never paused.
 - Player-facing flight text goes through `scripts/UI/HudText.cs` (English key, neutral Spanish); panels use the
   `InterfaceTheme` shades instead of boxes. See `docs/audits/visual_pass_2026-12-25.md`.
+- Pads get their ground through `LaunchTerrainImagery.AreaOf` (Starbase, or `kennedy` for every Cape pad); a site
+  without photographs returns null and keeps the reconstructed ground. Air between camera and ground uses the
+  Gauss rule of `surface_atmosphere.gdshaderinc`, checked by `tools/tests/surface_air_quadrature_test.py`. See
+  `docs/audits/cape_ground_and_air_2026-12-26.md`.
 - `CloudLayer` integrates the clouds in front of the Earth once per frame; the globe and the local ground read
   it through `surface_weather_radiance`. Compatibility keeps the in-material integral. See
   `docs/audits/cloud_layer_2026-12-25.md`.

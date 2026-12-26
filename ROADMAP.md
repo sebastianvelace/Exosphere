@@ -374,20 +374,24 @@ Control de Misión volando; Clean la oculta.
 Plataforma de Starbase (2026-12-24): ✅ losas, ruta y tanques completos desde cualquier cámara, grano
 fijo a cada losa, sombras sin rayas y atmósfera cercana más barata. En la GPU integrada el despegue
 pasa de 49,6 a 27,5 ms por cuadro (p50) y la captura de 33,7 a 31,0 ms, ver
-[mediciones y límites](docs/audits/flight15_pad_visuals_2026-12-24.md). Pendiente: LC-36 no tiene
-foto del terreno.
+[mediciones y límites](docs/audits/flight15_pad_visuals_2026-12-24.md). LC-36 tiene foto del terreno
+desde el 2026-12-26.
 
 Nubes del ascenso (2026-12-25): ✅ el globo y el suelo comparten una sola capa de nubes por cuadro
 (`CloudLayer`) y se saltea lo que queda tapado. En la GPU integrada, a T+60 s la GPU pasa de 134 a
 40 ms (p50) con la misma imagen a simple vista, ver
-[mediciones y límites](docs/audits/cloud_layer_2026-12-25.md). Pendiente: a 40–50 ms el ascenso
-todavía no llega a 30 cuadros por segundo.
+[mediciones y límites](docs/audits/cloud_layer_2026-12-25.md). El 2026-12-26 bajó otro 20–25 %
+en la vista principal.
 
 Cámaras, imagen e interfaz (2026-12-25): ✅ `C` recorre seguimiento, teleobjetivo en tierra, casco,
 cabina y dirección automática; llamas y brillos más cálidos, cabina nueva, y un solo estilo para el
 vuelo, el descenso y el menú; cono de vapor transónico en vez del aro brillante, ver
-[cambios, mediciones y límites](docs/audits/visual_pass_2026-12-25.md). Pendiente: bandas horizontales
-tenues en las nubes del cielo vistas con el teleobjetivo, y textos en inglés en la exploración del Vuelo 14.
+[cambios, mediciones y límites](docs/audits/visual_pass_2026-12-25.md).
+
+Suelo del Cabo y aire (2026-12-26): ✅ terreno real en LC-5, LC-14, LC-19, LC-36 y LC-39A (antes, blanco liso),
+cielo sin escalones de color, bruma más exacta y más barata, y la pantalla del Vuelo 14 en dos idiomas, ver
+[cambios, mediciones y límites](docs/audits/cape_ground_and_air_2026-12-26.md). Pendiente: las torres de servicio
+de las plataformas convencionales son bloques lisos.
 
 Visual en paralelo: ✅ mallas procedurales detalladas de Mercury-Redstone, Atlas, Titan II/Gemini,
 Agena y Saturn V/Apollo/LM (`HistoricalVehicleMeshes`). Pendiente: contrastar libreas contra
