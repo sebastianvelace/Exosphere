@@ -386,7 +386,8 @@ void fragment() {
 	vec3 ground_radiance = lit + indirect_emission + city_lights;
 
     vec3 view_ray = normalize(v_world_pos - CAMERA_POSITION_WORLD);
-    float physical_distance_m = length(v_world_pos - CAMERA_POSITION_WORLD) * metres_per_unit;
+    // The air in front of the ground ends at the geographic surface, as on the globe. The mesh sags
+    // under it between vertices, and near the horizon a ray to the mesh runs on for kilometres below it.
     float sphere_distance_m = surface_distance_m(view_ray);
     // This material is a surface-detail overlay. Use the same geographic depth
     // as the globe, not the coarse patch chord. The overlay wins over the globe because it
@@ -400,7 +401,7 @@ void fragment() {
     } else {
         discard;
     }
-    ground_radiance = surface_weather_radiance(ground_radiance, view_ray, physical_distance_m,
+    ground_radiance = surface_weather_radiance(ground_radiance, view_ray, sphere_distance_m,
         normalize(sun_dir), vertical_optical_depth, solar_visibility, 1.0, SCREEN_UV);
 	// Circular rim at the geometric horizon (not a camera-distance kill, and
 	// not the square mesh border).

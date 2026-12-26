@@ -128,7 +128,9 @@ has '_env.SsrEnabled = screenSpaceEffects && forwardPlus' "$lighting" "Reflectio
 
 # The local overlay and global planet share optical transport and physical depth.
 has '#include "res://assets/shaders/surface_atmosphere.gdshaderinc"' "$shader" "detail must use bounded camera-to-ground transport"
-has 'for (int i = 0; i < 6; i++)' "$transport" "short daylight paths lost their six-sample quadrature"
+has 'for (int i = 0; i < 3; i++)' "$transport" "daylight paths from below 10 km lost their six-sample Gauss quadrature"
+has 'for (int i = 0; i < 5; i++)' "$transport" "daylight paths from below 25 km lost their ten-sample Gauss quadrature"
+has 'surface_weather_radiance(ground_radiance, view_ray, sphere_distance_m,' "$shader" "the air must end at the geographic surface: the mesh sags kilometres of path under the horizon"
 has 'for (int i = 0; i < 24; i++) {' "$transport" "long paths need the full quadrature, with a constant count: a variable one is slower on the GPU"
 has_not 'sphere_distance_m - ' "$shader" "a bias along the view ray buries slabs at grade when the camera looks down"
 has 'GradeY - 0.19f * U, 20f * U' "$ROOT/scripts/LaunchPadController.cs" "the wetland skirt must stay under the conventional apron"
