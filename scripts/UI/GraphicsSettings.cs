@@ -67,6 +67,8 @@ public static class GraphicsSettings
         // Scaling the 3D buffer leaves CanvasLayer telemetry and menu text native.
         viewport.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
         viewport.Scaling3DScale = RenderScale;
+        // Skies and hazy distances span a few 8-bit levels: without this dither they show contour lines.
+        viewport.UseDebanding = true;
         viewport.Msaa3D = IsIntegrated ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
         string renderer = RenderingServer.GetCurrentRenderingMethod().ToString();
         bool supportsScreenSpaceAA = renderer is "forward_plus" or "mobile";
