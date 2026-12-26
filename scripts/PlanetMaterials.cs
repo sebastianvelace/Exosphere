@@ -64,10 +64,9 @@ public static class PlanetMaterials
         mat.SetShaderParameter("day_gain", 1.15f);
         mat.SetShaderParameter("night_floor", 0.12f);
         mat.SetShaderParameter("ocean_sky_fill_strength", 0.18f);
-        string prefix = launchSiteId?.StartsWith("starbase", StringComparison.OrdinalIgnoreCase) == true ? "starbase" : launchSiteId == "kennedy" ? "kennedy" : string.Empty;
-        if (prefix.Length > 0)
+        if (LaunchTerrainImagery.AreaOf(launchSiteId) is { } prefix)
         {
-            string macroPrefix = prefix == "kennedy" ? "cape_canaveral" : prefix;
+            string macroPrefix = LaunchTerrainImagery.MacroPrefix(prefix);
             var regional = GD.Load<Texture2D>($"res://assets/textures/{prefix}_naip_10km.jpg");
             var regionalMask = GD.Load<Texture2D>($"res://assets/textures/{prefix}_naip_10km_mask.png");
             var macro = GD.Load<Texture2D>($"res://assets/textures/{macroPrefix}_naip_50km.jpg");

@@ -41,6 +41,7 @@ public partial class LaunchPadController : Node3D
     private static Shader? _launchSurfaceShader;
     private static Shader? _launchSurfaceFadeShader;
     private const float GradeY = 0f;
+    private const float SpaceportApronEastM = 340f, SpaceportApronNorthM = 310f;
     private static readonly float VehicleInterfaceY = (float)Spec.VehicleInterfaceElevation * U;
 
     // Match VesselRenderer.BodyR — 9 m Ø hull (4.5 m radius).
@@ -299,7 +300,10 @@ public partial class LaunchPadController : Node3D
         }
         else
         {
-            ApplySurface("SpaceportApron", asphalt);
+            // Pale worn concrete, close to the yards in the photographs of the Cape, dissolving into them.
+            ApplySurface("SpaceportApron", CreateLaunchSurfaceMaterial(
+                new Color(0.58f, 0.60f, 0.56f), 0.30f, 0.20f, 0.07f, 0.0f,
+                edgeFade: 1f, edgeHalfX: 0.5f * SpaceportApronEastM * U, edgeHalfZ: 0.5f * SpaceportApronNorthM * U));
             ApplySurface("SpaceportWetlandSkirt", marsh);
             ApplySurface("RaisedLaunchDeck", concrete);
             ApplySurface("PadBase", concrete);
@@ -354,10 +358,11 @@ public partial class LaunchPadController : Node3D
         float towerEastM = newGlenn ? -30f : -22f;
 
         Spawn("SpaceportApron",
-            new BoxMesh { Size = new Vector3(260f * U, 1.0f * U, 230f * U) },
+            new BoxMesh { Size = new Vector3(SpaceportApronEastM * U, 1.0f * U, SpaceportApronNorthM * U) },
             tarmac, new Vector3(0, -0.5f * U, 0));
         var marsh = Mat(new Color(0.17f, 0.21f, 0.16f), 0.98f, 0.0f);
-        Spawn("SpaceportWetlandSkirt",
+        // Stands in for the surroundings only where no photograph shows them.
+        if (LaunchTerrainImagery.AreaOf(LaunchSiteId) is null) Spawn("SpaceportWetlandSkirt",
             new BoxMesh { Size = new Vector3(4800f * U, 0.28f * U, 3600f * U) },
             // The top lies 5 cm under the apron, which would otherwise be buried with its road.
             marsh, new Vector3(-40f * U, GradeY - 0.19f * U, 20f * U));

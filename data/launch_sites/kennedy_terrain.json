@@ -33,6 +33,19 @@
       ],
       "format": "JPEG",
       "resampling": "bilinear"
+    },
+    "runtime_size_m": [
+      9780.39,
+      11082.933
+    ],
+    "mask_preparation": {
+      "method": "distance inside observed footprint; legacy neutral JPEG fill rejected",
+      "feather_pixels": 12,
+      "ocean_handoff_m": [
+        250,
+        1250
+      ],
+      "valid_fraction": 0.924401
     }
   },
   "elevation": {
@@ -67,7 +80,8 @@
   "notes": [
     "NAIP provides observed surface reflectance for the low-altitude regional ground.",
     "3DEP is bare-earth elevation and is used only for broad displacement.",
-    "Invalid provider pixels are masked and filled at the launch-site reference height."
+    "Invalid provider pixels are masked and filled at the launch-site reference height.",
+    "runtime_size_m is the raster georeference; runtime_extent_m is retained for compatibility only."
   ],
   "macro_bbox_wgs84": {
     "west": -80.904333,
@@ -96,6 +110,19 @@
       ],
       "format": "JPEG",
       "resampling": "bilinear"
+    },
+    "runtime_size_m": [
+      48901.949,
+      55414.666
+    ],
+    "mask_preparation": {
+      "method": "distance inside observed footprint; legacy neutral JPEG fill rejected",
+      "feather_pixels": 24,
+      "ocean_handoff_m": [
+        250,
+        1250
+      ],
+      "valid_fraction": 0.661832
     }
   },
   "macro_elevation": {

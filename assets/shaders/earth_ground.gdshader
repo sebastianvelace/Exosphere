@@ -317,12 +317,19 @@ void fragment() {
 	// Procedural soil and scrub grain fills the scales below it. It is not measured, it averages
 	// to the photograph, and each band retires before it is finer than two pixels.
 	float footprint_m = max(length(dFdx(v_patch)), length(dFdy(v_patch)));
-	if (footprint_m < 1.3 && regional_weight > 0.0 && !open_water_patch) {
-		float grain = gnoise(site_patch / 2.6) * (1.0 - smoothstep(0.6, 1.3, footprint_m));
+	// Where only the wide photograph covers, at 13.5 m, one coarser band joins in.
+	float photo_weight = max(regional_weight, macro_weight);
+	float wide_only = macro_weight * (1.0 - regional_weight);
+	if (footprint_m < (wide_only > 0.0 ? 4.5 : 1.3) && photo_weight > 0.0 && !open_water_patch) {
+		float grain = 0.0;
+		if (wide_only > 0.0)
+			grain += wide_only * gnoise(site_patch / 9.0) * (1.0 - smoothstep(2.2, 4.5, footprint_m));
+		if (footprint_m < 1.3)
+			grain += gnoise(site_patch / 2.6) * (1.0 - smoothstep(0.6, 1.3, footprint_m));
 		if (footprint_m < 0.35)
 			grain += gnoise(site_patch / 0.7) * (1.0 - smoothstep(0.16, 0.35, footprint_m));
 		float dry = 1.0 - smoothstep(0.0, 0.10, surface.b - surface.r);
-		surface *= 1.0 + GRAIN_STRENGTH * grain * dry * regional_weight;
+		surface *= 1.0 + GRAIN_STRENGTH * grain * dry * photo_weight;
 	}
 
 	// A small normal perturbation makes the multi-scale breakup respond to the

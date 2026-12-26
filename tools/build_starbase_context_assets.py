@@ -29,12 +29,13 @@ def metric_size(bounds: dict, latitude: float) -> list[float]:
 
 
 def rebuild_mask(image_path: Path, output: Path, width: int, size_m: list[float] | None = None,
-                 water_context: np.ndarray | None = None) -> dict:
+                 water_context: np.ndarray | None = None, fill: np.ndarray | None = None,
+                 tolerance: float = 10) -> dict:
     rgb = np.array(Image.open(image_path).convert('RGB'))
-    fill = rgb[-1, -1].astype(float)
+    fill = (rgb[-1, -1] if fill is None else fill).astype(float)
     # Legacy JPEG void is a flat median fill, not alpha. Reconstruct its hard
     # validity once offline, rather than estimating it per fragment/LOD.
-    candidate = np.max(np.abs(rgb.astype(float) - fill), axis=2) <= 10
+    candidate = np.max(np.abs(rgb.astype(float) - fill), axis=2) <= tolerance
     seed = np.zeros(candidate.shape, dtype=bool)
     seed[0, :] = candidate[0, :]
     seed[-1, :] = candidate[-1, :]

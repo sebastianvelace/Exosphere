@@ -101,14 +101,13 @@ public partial class EarthGroundController : Node3D
     public override void _Ready()
     {
         string launchSiteId = SimulationBridge.Instance?.LaunchSiteId ?? "starbase";
-        bool isStarbaseSite = launchSiteId.StartsWith("starbase", StringComparison.OrdinalIgnoreCase);
-        bool isKennedySite = string.Equals(launchSiteId, "kennedy", StringComparison.OrdinalIgnoreCase);
-        string terrainPrefix = isStarbaseSite ? "starbase" : isKennedySite ? "kennedy" : string.Empty;
-        string macroPrefix = isKennedySite ? "cape_canaveral" : terrainPrefix;
-        float siteProfile = isKennedySite ? 1f : 0f;
-        float heightMinM = isKennedySite ? KennedyHeightMinM : RegionalHeightMinM;
-        float heightMaxM = isKennedySite ? KennedyHeightMaxM : RegionalHeightMaxM;
-        float heightReferenceM = isKennedySite ? KennedyHeightReferenceM : RegionalHeightReferenceM;
+        string terrainPrefix = LaunchTerrainImagery.AreaOf(launchSiteId) ?? string.Empty;
+        string macroPrefix = LaunchTerrainImagery.MacroPrefix(terrainPrefix);
+        bool isCapeSite = terrainPrefix == "kennedy";
+        float siteProfile = isCapeSite ? 1f : 0f;
+        float heightMinM = isCapeSite ? KennedyHeightMinM : RegionalHeightMinM;
+        float heightMaxM = isCapeSite ? KennedyHeightMaxM : RegionalHeightMaxM;
+        float heightReferenceM = isCapeSite ? KennedyHeightReferenceM : RegionalHeightReferenceM;
 
         _mesh = new MeshInstance3D { Name = "EarthGround", Mesh = BuildMesh() };
 

@@ -6,10 +6,24 @@ using System.Text.Json;
 /// <summary>Shared presentation georeference for local and orbital site imagery.</summary>
 public static class LaunchTerrainImagery
 {
+    /// <summary>
+    /// Area whose photographs cover a launch site, or null. Every pad on the Cape lies inside the
+    /// half-degree Cape Canaveral raster.
+    /// </summary>
+    public static string? AreaOf(string? launchSiteId) => launchSiteId?.ToLowerInvariant() switch
+    {
+        { } id when id.StartsWith("starbase", System.StringComparison.Ordinal) => "starbase",
+        { } id when id == "kennedy" || id.StartsWith("cape_canaveral", System.StringComparison.Ordinal) => "kennedy",
+        _ => null,
+    };
+
+    /// <summary>File name stem of an area's wide rasters.</summary>
+    public static string MacroPrefix(string area) => area == "kennedy" ? "cape_canaveral" : area;
+
     public static void Bind(ShaderMaterial material, string launchSiteId)
     {
-        if (!launchSiteId.StartsWith("starbase", System.StringComparison.OrdinalIgnoreCase)) return;
-        string json = FileAccess.GetFileAsString("res://data/launch_sites/starbase_terrain.json");
+        if (AreaOf(launchSiteId) is not { } area) return;
+        string json = FileAccess.GetFileAsString($"res://data/launch_sites/{area}_terrain.json");
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         static Vector2 Size(JsonElement entry)
@@ -21,13 +35,16 @@ public static class LaunchTerrainImagery
         material.SetShaderParameter("regional_size_m", regionalSize);
         material.SetShaderParameter("macro_size_m", Size(root.GetProperty("macro_ortho")));
         material.SetShaderParameter("precise_coverage_masks", true);
-        var context = root.GetProperty("context_ortho");
-        var texture = GD.Load<Texture2D>("res://" + context.GetProperty("file").GetString());
+        Texture2D? texture = null;
+        if (root.TryGetProperty("context_ortho", out var context))
+        {
+            texture = GD.Load<Texture2D>("res://" + context.GetProperty("file").GetString());
+            if (texture != null) material.SetShaderParameter("context_ortho_tex", texture);
+            material.SetShaderParameter("context_size_m", Size(context));
+        }
         material.SetShaderParameter("context_ortho_enabled", texture != null);
-        if (texture != null) material.SetShaderParameter("context_ortho_tex", texture);
-        material.SetShaderParameter("context_size_m", Size(context));
-        // Pad 2 shares the same measured raster centre as Pad 1. Changing the
-        // active pad must not drag roads/shorelines along with the launch origin.
+        // Pads of one area share the measured raster centre. Changing the active
+        // pad must not drag roads/shorelines along with the launch origin.
         var site = SimulationBridge.Instance?.LaunchSiteOrNull;
         if (site != null)
         {

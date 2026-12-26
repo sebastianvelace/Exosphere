@@ -1,6 +1,7 @@
 // Shared georeferenced coverage, independent of camera altitude and atmosphere.
 uniform sampler2D regional_ortho_tex : source_color, filter_linear_mipmap;
-uniform sampler2D regional_mask_tex : hint_default_white, filter_linear_mipmap;
+// Black where no photograph is bound, or the ground shows the empty texture: plain white.
+uniform sampler2D regional_mask_tex : hint_default_black, filter_linear_mipmap;
 uniform float regional_extent_m = 10000.0; // legacy fallback for other sites
 uniform vec2 regional_size_m = vec2(10000.0);
 uniform sampler2D macro_ortho_tex : source_color, filter_linear_mipmap;
