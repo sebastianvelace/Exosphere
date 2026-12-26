@@ -44,22 +44,22 @@ public partial class EntryAdvancePresentation : Control
             content.AddChild(label);
             return label;
         }
-        Caption("ADVANCING TO ENTRY", 22);
+        Caption(HudText.Get("ADVANCING TO ENTRY"), 22);
         _clock = Caption("", 30);
         InterfaceTheme.ApplyMono(_clock, 30);
         _phase = Caption("", 13);
         var steps = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
         steps.AddThemeConstantOverride("separation", 24);
         content.AddChild(steps);
-        string[] names = ["01  COAST", "02  DEORBIT", "03  ENTRY"];
+        string[] names = ["01  " + HudText.Get("COAST"), "02  " + HudText.Get("DEORBIT"), "03  " + HudText.Get("ENTRY")];
         for (int i = 0; i < names.Length; i++)
         {
             _steps[i] = new Label { Text = names[i], MouseFilter = MouseFilterEnum.Ignore };
             InterfaceTheme.ApplyLabel(_steps[i], 13);
             steps.AddChild(_steps[i]);
         }
-        Caption("Automatic pause at entry · CANCEL SKIP to pause now", 12);
-        Caption("FLIGHT VIEW HELD · LIVE TELEMETRY", 11).Modulate = InterfaceTheme.TextMuted;
+        Caption(HudText.Get("It pauses by itself at entry. Cancel to pause now."), 12);
+        Caption(HudText.Get("FLIGHT VIEW HELD · LIVE TELEMETRY"), 11).Modulate = InterfaceTheme.TextMuted;
     }
 
     public void CaptureBackground()
@@ -96,7 +96,7 @@ public partial class EntryAdvancePresentation : Control
         var phase = preview.Run.ReturnController?.Phase;
         int step = phase is Flight14ReturnPhase.AligningDeorbit or Flight14ReturnPhase.DeorbitBurn ? 1
             : phase is Flight14ReturnPhase.EntryCoast or Flight14ReturnPhase.AtmosphericEntry ? 2 : 0;
-        _phase.Text = step == 0 ? "ORBITAL COAST" : step == 1 ? "DEORBIT MANEUVER" : "APPROACHING ENTRY";
+        _phase.Text = HudText.Get(step == 0 ? "ORBITAL COAST" : step == 1 ? "DEORBIT BURN" : "APPROACHING ENTRY");
         for (int i = 0; i < _steps.Length; i++)
             _steps[i].Modulate = i == step ? InterfaceTheme.Text : i < step ? InterfaceTheme.Success : InterfaceTheme.TextFaint;
         float width = Mathf.Min(500, Size.X - 32);

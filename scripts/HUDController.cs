@@ -845,7 +845,7 @@ public partial class HUDController : Control
             UpdateEntryInterfaceLatch(mission.Phase);
             _phaseLabel.Text = SimulationBridge.Instance?.Flight14Preview?.Run.PoweredReturnController?.Landing?.Phase
                 is Exosphere.Simulation.Flight.Flight14LandingPhase.WaterEntry or Exosphere.Simulation.Flight.Flight14LandingPhase.SplashdownReached
-                ? "WATER ENTRY / ESTIMATE" : HudText.Get(FormatPhase(mission.Phase));
+                ? HudText.Get("WATER ENTRY / ESTIMATE") : HudText.Get(FormatPhase(mission.Phase));
             _phaseLabel.AddThemeColorOverride("font_color", PhaseColor(mission.Phase));
             UpdatePhaseTrack(mission.Phase);
             UpdateEventLog(mission.Phase, universe.CurrentTime);
@@ -857,8 +857,9 @@ public partial class HUDController : Control
         UpdateGuidanceLine();
         if (bridge.Flight14Preview is { IsObservingBooster: true } boosterPreview)
         {
-            _phaseLabel.Text = "SUPER HEAVY / " + boosterPreview.ObservedPhase.ToUpperInvariant();
-            _launchPathLabel.Text = "GULF SPLASHDOWN / ENGINEERING ESTIMATE";
+            _phaseLabel.Text = "SUPER HEAVY / " + (boosterPreview.Run.BoosterReturnController is { } observed
+                ? HudText.BoosterPhase(observed) : boosterPreview.ObservedPhase.ToUpperInvariant());
+            _launchPathLabel.Text = HudText.Get("GULF SPLASHDOWN / ENGINEERING ESTIMATE");
         }
         UpdateBoosterLine();
         _attitudeStrip.UpdateFromSnapshot(snapshot);
@@ -881,10 +882,10 @@ public partial class HUDController : Control
         if (SimulationBridge.Instance?.Flight14Preview is { } preview)
         {
             _guidanceLabel.Text = preview.IsObservingBooster
-                ? "SUPER HEAVY RETURN · AUTOMATIC · ESTIMATED GUIDANCE"
+                ? HudText.Get("SUPER HEAVY RETURN · AUTOMATIC · ESTIMATED GUIDANCE")
                 : preview.ActiveProfileId == Flight15Mission.AscentProfileId
                     ? UiText.Get("flight15_automatic")
-                    : "FLIGHT 14 EXPLORATION · AUTOMATIC · ESTIMATED GUIDANCE";
+                    : HudText.Get("FLIGHT 14 EXPLORATION · AUTOMATIC · ESTIMATED GUIDANCE");
             return;
         }
         if (EDLController.Instance?.BannerStatus is { Length: > 0 } edl)
@@ -906,18 +907,18 @@ public partial class HUDController : Control
 
         if (HistoricalFlightProfileController.Instance?.IsEngaged == true)
         {
-            _guidanceLabel.Text = "HISTORICAL";
+            _guidanceLabel.Text = HudText.Get("HISTORICAL");
             return;
         }
 
-        _guidanceLabel.Text = "MANUAL";
+        _guidanceLabel.Text = HudText.Get("MANUAL");
     }
 
     private void UpdateBoosterLine()
     {
         string? line = BoosterReturnController.Instance?.StatusLine;
         if (SimulationBridge.Instance?.Flight14Preview?.Run.BoosterReturnController is { Booster: not null } booster)
-            line = "SUPER HEAVY · " + (booster.BlockReason ?? booster.Phase.ToString()).ToUpperInvariant();
+            line = "SUPER HEAVY · " + HudText.BoosterPhase(booster);
         _boosterLabel.Text = string.IsNullOrEmpty(line) ? "" : line!;
     }
 

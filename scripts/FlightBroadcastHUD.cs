@@ -130,15 +130,15 @@ public partial class FlightBroadcastHUD : Control
         }
         if (bridge.ActiveFlightProfileId == Flight15Mission.CatchProfileId)
         {
-            _vehicleLabel = "STARSHIP FLIGHT 15 / ENTRY & CATCH";
+            _vehicleLabel = HudText.Get("STARSHIP FLIGHT 15 / ENTRY & CATCH");
             _milestones = CatchMilestones;
             _events.Add("ENTRY");
         }
         if (bridge.Flight14Preview is { } preview)
         {
             bool flight15 = preview.ActiveProfileId == Flight15Mission.AscentProfileId;
-            _vehicleLabel = flight15 ? "STARSHIP FLIGHT 15"
-                : preview.IsObservingBooster ? "SUPER HEAVY / FLIGHT 14 EXPLORATION" : "STARSHIP FLIGHT 14 / EXPLORATION";
+            _vehicleLabel = HudText.Get(flight15 ? "STARSHIP FLIGHT 15"
+                : preview.IsObservingBooster ? "SUPER HEAVY / FLIGHT 14 EXPLORATION" : "STARSHIP FLIGHT 14 / EXPLORATION");
             if (double.IsFinite(preview.Run.Controller.LiftoffEpoch))
             {
                 _launchEpoch = preview.Run.Controller.LiftoffEpoch;

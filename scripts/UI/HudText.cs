@@ -1,5 +1,7 @@
 namespace Exosphere.Game;
 
+using Exosphere.Simulation.Flight;
+
 /// <summary>Spanish for the flight display's fixed labels, keyed by the English text.</summary>
 public static class HudText
 {
@@ -50,7 +52,42 @@ public static class HudText
         ["Review burn plan and reserve margin"] = "Revisar el plan de encendido y la reserva",
         ["Raise periapsis or prepare for entry"] = "Elevar el periapsis o preparar la reentrada",
         ["Verify guidance authority and remaining performance"] = "Verificar el guiado y el rendimiento restante",
+        // Flight 14 exploration
+        ["SKIP TO ENTRY"] = "IR A LA REENTRADA", ["CANCEL SKIP"] = "CANCELAR AVANCE", ["PAYLOAD"] = "SATÉLITE",
+        ["Show each released satellite, then return to Starship"] = "Ver cada satélite liberado y volver a Starship",
+        ["Flying on to entry. Cancel to pause where it is."] = "Avanza hasta la reentrada. Cancelar lo pausa donde esté.",
+        ["Available once all 26 satellites are out. Flies on to entry, then pauses."] =
+            "Disponible cuando salgan los 26 satélites. Avanza hasta la reentrada y se pausa.",
+        ["WATER RESPONSE OBSERVED · SEALED-HULL ESTIMATE"] = "RESPUESTA EN EL AGUA OBSERVADA · CASCO SELLADO ESTIMADO",
+        ["BOOSTER FTS RECORDED"] = "TERMINACIÓN DEL PROPULSOR REGISTRADA",
+        ["BOOSTER RETURN UNRESOLVED"] = "REGRESO DEL PROPULSOR SIN RESOLVER",
+        ["100 M DIAGNOSTIC COMPLETE · WATER CONTACT PENDING"] = "DIAGNÓSTICO A 100 M COMPLETO · FALTA EL CONTACTO CON EL AGUA",
+        ["FLIGHT STOPPED"] = "VUELO DETENIDO", ["FTS RECORDED"] = "TERMINACIÓN REGISTRADA",
+        ["VEHICLE LOST · RESTART TO EXPLORE AGAIN"] = "VEHÍCULO PERDIDO · REINICIAR PARA EXPLORAR DE NUEVO",
+        ["ADVANCING TO ENTRY"] = "AVANZANDO HASTA LA REENTRADA", ["DEORBIT"] = "SALIDA DE ÓRBITA",
+        ["It pauses by itself at entry. Cancel to pause now."] = "Se pausa solo al llegar a la reentrada. Cancelar lo pausa ahora.",
+        ["FLIGHT VIEW HELD · LIVE TELEMETRY"] = "VISTA CONGELADA · TELEMETRÍA EN VIVO",
+        ["ORBITAL COAST"] = "INERCIA ORBITAL", ["APPROACHING ENTRY"] = "CERCA DE LA REENTRADA",
+        ["WATER ENTRY / ESTIMATE"] = "ENTRADA AL AGUA / ESTIMADA", ["HISTORICAL"] = "PERFIL HISTÓRICO",
+        ["GULF SPLASHDOWN / ENGINEERING ESTIMATE"] = "AMERIZAJE EN EL GOLFO / ESTIMACIÓN DE INGENIERÍA",
+        ["SUPER HEAVY RETURN · AUTOMATIC · ESTIMATED GUIDANCE"] = "REGRESO DE SUPER HEAVY · AUTOMÁTICO · GUIADO ESTIMADO",
+        ["FLIGHT 14 EXPLORATION · AUTOMATIC · ESTIMATED GUIDANCE"] = "EXPLORACIÓN DEL VUELO 14 · AUTOMÁTICO · GUIADO ESTIMADO",
+        ["STARSHIP FLIGHT 15 / ENTRY & CATCH"] = "STARSHIP VUELO 15 / REENTRADA Y CAPTURA",
+        ["STARSHIP FLIGHT 15"] = "STARSHIP VUELO 15", ["STARSHIP FLIGHT 14 / EXPLORATION"] = "STARSHIP VUELO 14 / EXPLORACIÓN",
+        ["SUPER HEAVY / FLIGHT 14 EXPLORATION"] = "SUPER HEAVY / EXPLORACIÓN DEL VUELO 14",
+        ["WAITING FOR SEPARATION"] = "ESPERANDO LA SEPARACIÓN", ["WATER ENTRY"] = "ENTRADA AL AGUA",
+        ["CONTACT OBSERVED"] = "CONTACTO OBSERVADO", ["BLOCKED"] = "DETENIDO",
     };
+
+    /// <summary>Phase of the returning booster, or the diagnostic code that stopped it.</summary>
+    public static string BoosterPhase(Flight14BoosterReturnController booster) =>
+        booster.BlockReason?.ToUpperInvariant() ?? Get(booster.Phase switch
+        {
+            Flight14BoosterReturnPhase.WaitingForSeparation => "WAITING FOR SEPARATION",
+            Flight14BoosterReturnPhase.WaterEntry => "WATER ENTRY",
+            Flight14BoosterReturnPhase.ContactObserved => "CONTACT OBSERVED",
+            _ => booster.Phase.ToString().ToUpperInvariant(),
+        });
 
     /// <summary>The entry cue carries a countdown: "ENTRY INTERFACE in ~62m".</summary>
     public static string EntryCue(string cue)
