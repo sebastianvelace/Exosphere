@@ -14,13 +14,14 @@ public partial class VaporConeController : Node3D
 {
     private const double VisualSamplePeriodSeconds = 1.0 / 20.0;
     private const float MetresPerRenderUnit = 2.8f;
-    // Shape in vehicle diameters, and where the nose ends on the stack, estimated from footage.
-    private const float FrontRadius = 0.53f, RearRadius = 1.45f, Length = 1.40f, ShoulderHeight = 0.84f;
+    // Shape in hull diameters, estimated from footage.
+    private const float FrontRadius = 0.53f, RearRadius = 1.45f, Length = 1.40f;
 
     private MeshInstance3D? _cone;
     private ShaderMaterial? _material;
     private Node3D? _vesselFrame;
     private double _visualSampleTimer;
+    private (Vessel? Vessel, double LengthM) _shape;
 
     public override void _Ready()
     {
@@ -58,10 +59,15 @@ public partial class VaporConeController : Node3D
                 System.Math.Cos(air.AngleOfAttackDegrees * System.Math.PI / 180.0));
             if (strength > 0.01)
             {
-                float diameter = (float)vessel.MaximumDiameter / MetresPerRenderUnit;
-                float height = (float)vessel.VehicleLength / MetresPerRenderUnit;
-                _cone.Scale = new Vector3(diameter, diameter * Length, diameter);
-                _cone.Position = Vector3.Up * (height * ShoulderHeight - diameter * Length * 0.5f);
+                // The hull only changes shape when it stages.
+                if (_shape != (vessel, vessel.VehicleLength))
+                {
+                    _shape = (vessel, vessel.VehicleLength);
+                    var (frontM, diameterM) = VaporCone.Front(vessel.Parts);
+                    float diameter = (float)diameterM / MetresPerRenderUnit;
+                    _cone.Scale = new Vector3(diameter, diameter * Length, diameter);
+                    _cone.Position = Vector3.Up * ((float)frontM / MetresPerRenderUnit - diameter * Length * 0.5f);
+                }
                 _material.SetShaderParameter("opacity", (float)strength);
                 // The sun the picture is lit with, as shown on the flight display.
                 _material.SetShaderParameter("daylight", double.IsFinite(SunController.SolarElevationDegrees)
