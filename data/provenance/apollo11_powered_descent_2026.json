@@ -1,0 +1,35 @@
+{
+  "manifestId": "apollo11-powered-descent-2026",
+  "records": [
+    {
+      "dataId": "lm-dps-lm5-1969",
+      "field": "throttleableMaximum",
+      "status": "published",
+      "source": "Bennett 1972, Apollo Lunar Descent and Ascent Trajectories, NASA TN D-6846, powered descent design: continuous throttling from 10 to 60 percent of 10,500 lbf, full thrust for every command above it; NASA TN D-7143 gives the nonoperating region as 65 to 92.5 percent",
+      "accessedDate": "2026-12-27",
+      "variant": "LM-5 DPS",
+      "conditions": "6,300 lbf against the 9,870 lbf fixed throttle position, 94 percent of design thrust (published range 92.5 to 95.5 percent)",
+      "uncertainty": "Throat erosion over the burn, which raises the fixed-throttle thrust, is not modelled"
+    },
+    {
+      "dataId": "apollo11-powered-descent",
+      "field": "eventSequence",
+      "status": "published",
+      "source": "Bennett 1972, NASA TN D-6846, descent orbit insertion and powered descent sections and tables I and IV; Orloff 2000, Apollo by the Numbers, NASA SP-4029, lunar orbit insertion and descent tables",
+      "accessedDate": "2026-12-27",
+      "variant": "Apollo 11 LM-5",
+      "conditions": "Descent orbit insertion 15 s at 10 percent thrust then 40 percent, perilune 50,000 ft; powered descent initiation about 260 n mi from the site, trim 26 s, throttle recovery at 57 percent, high gate 60 s before the braking target; rate-of-descent landing from 410 ft, 138 s",
+      "uncertainty": "The 3 ft/s landing rate is the automatic descent's and the flown mean; Armstrong also flew some 340 m further west to pass a crater field, which this descent does not"
+    },
+    {
+      "dataId": "apollo11-powered-descent",
+      "field": "guidanceTargets",
+      "status": "calibrated",
+      "source": "Quadratic guidance law of MSC Internal Note 68-FM-78 and NASA TN D-6846; target values fitted with a planar point-mass descent to the premission events of NASA TN D-6846 table I",
+      "accessedDate": "2026-12-27",
+      "variant": "Apollo 11 LM-5, P63 and P64",
+      "conditions": "Range 256.9 n mi and the LunarPoweredDescent targets for braking and approach, on a lunar surface at mean radius",
+      "uncertainty": "The values loaded in Eagle's computer were not found; the preflight set of 68-FM-78 is for an earlier trajectory with a different profile"
+    }
+  ]
+}

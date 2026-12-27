@@ -1938,7 +1938,7 @@ public partial class HistoricalFlightProfileController : Node
     /// Undocking, descent orbit insertion and powered descent to the surface. Armstrong and
     /// Aldrin move to Eagle through the tunnel while docked; Eagle then separates on the
     /// docking springs and takes the camera, and <see cref="LunarPoweredDescent"/> flies DOI,
-    /// PDI and the let-down on the DPS.
+    /// PDI, the braking and approach phases and the landing on the DPS.
     /// </summary>
     private void ProcessApollo11Descent(SimulationBridge bridge)
     {
@@ -1992,7 +1992,7 @@ public partial class HistoricalFlightProfileController : Node
         double timeToPerilune = PeriapsisCaptureBurn.TimeToPeriapsis(
             eagle.Position - moon.Position, eagle.Velocity - moon.Velocity, moon.GM);
         // Burns run on the fixed control clock, so warp only shortens the wait: x10 while
-        // braking high up, real time for the last 3 km and the contact.
+        // braking high up, real time from 3 km through the approach and the contact.
         int warpIndex = descent.Status is LunarPoweredDescentStatus.DescentOrbitInsertion
                 or LunarPoweredDescentStatus.Braking
             ? (descent.AltitudeM > 3_000.0 ? 4 : 0)

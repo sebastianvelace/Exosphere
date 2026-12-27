@@ -736,12 +736,15 @@ public class Part
     /// firing: a request of (near) 0 is a deliberate shutdown and is left at 0, never floored.
     /// A real Raptor either runs at ≥40 % or is off; it does not hover at 12 %. Ascent and EDL
     /// opt into this; EDL combines the floor with discrete engine selection for lower thrust.
+    /// An engine that cannot run above its throttleable range
+    /// (<see cref="Propulsion.EngineModelDefinition.ThrottleableMaximum"/>) goes to full thrust there.
     /// </summary>
     public double ApplyThrottleFloor(double requested)
     {
         if (Definition.Category != PartCategory.Engine) return requested;
         double floor = Definition.MinThrottle;
         if (floor <= 0.0 || requested <= 1e-3) return requested;          // off stays off
+        if (requested > Definition.ResolvedEngineModel?.ThrottleableMaximum) return 1.0;
         return System.Math.Clamp(System.Math.Max(requested, floor), 0.0, 1.0);
     }
 

@@ -51,7 +51,6 @@ public sealed class EngineMassFlowInvariantTests
             ["apollo-sps-csm107-1969"] = 0.152094,
             ["apollo-sps-csm103-1968"] = 0.152061,
             ["lm-aps-lm5-1969"] = 0.149963,
-            ["lm-dps-lm5-1969"] = 0.145943,
             ["j2-sivb-as503-1968"] = 0.139384,
             ["j2-sii-as503-1968"] = 0.128907,
             ["titan2-lr87-glv8-1966"] = 0.044982,
@@ -60,6 +59,15 @@ public sealed class EngineMassFlowInvariantTests
             ["merlin1d-block5-2025"] = 0.019581,
             ["be4-newglenn-public-2026"] = 0.006909,
         };
+
+    /// <summary>
+    /// Engines whose map carries a measured fall of specific impulse at part throttle; every other
+    /// map holds it constant. LM descent engine: Boeing D2-117060-2, 15 acceptance tests.
+    /// </summary>
+    private static readonly HashSet<string> MeasuredThrottleIspEngines = new(StringComparer.Ordinal)
+    {
+        "lm-dps-lm5-1969",
+    };
 
     [Fact]
     public void RatedThrustAndIspImplyOnePressureInvariantMassFlow()
@@ -148,8 +156,10 @@ public sealed class EngineMassFlowInvariantTests
     /// <summary>
     /// The performance map is a redundant restatement of the rated points. Its full-throttle
     /// rows must reproduce the rated thrust and Isp exactly, and its partial-throttle rows
-    /// must scale thrust linearly at a fixed Isp. A transcription slip here would make the
-    /// interpolated engine disagree with the engine the catalog documents.
+    /// must scale thrust linearly at a fixed Isp. An engine with a measured throttle dependence
+    /// must keep one mass flow at both pressures for every setting, and an Isp that never rises
+    /// as it throttles down. A transcription slip here would make the interpolated engine
+    /// disagree with the engine the catalog documents.
     /// </summary>
     [Fact]
     public void PerformanceMapAgreesWithTheRatedPointsItRestates()
@@ -192,7 +202,8 @@ public sealed class EngineMassFlowInvariantTests
                         $"{model.Id}: map Isp {rated.SpecificImpulseS:F4} s at {pressure:F0} Pa "
                         + $"disagrees with the rated {ratedIsp:F4} s.");
 
-                foreach (var row in rows)
+                double lastIsp = 0.0;
+                foreach (var row in rows.OrderBy(row => row.Throttle))
                 {
                     double expected = rated.ThrustN * row.Throttle;
                     // 1% absorbs the rounded throttle fractions some legacy files use to
@@ -202,11 +213,26 @@ public sealed class EngineMassFlowInvariantTests
                         failures.Add(
                             $"{model.Id}: map thrust {row.ThrustN:F3} N at {pressure:F0} Pa / "
                             + $"{row.Throttle:P2} throttle is not {expected:F3} N.");
-                    if (System.Math.Abs(row.SpecificImpulseS - rated.SpecificImpulseS) > 1e-9)
+                    if (MeasuredThrottleIspEngines.Contains(model.Id))
+                    {
+                        var vacuum = model.PerformanceMap.Single(point =>
+                            point.AmbientPressurePa == 0.0 && point.Throttle == row.Throttle);
+                        double flowRatio = row.ThrustN / row.SpecificImpulseS
+                            / (vacuum.ThrustN / vacuum.SpecificImpulseS);
+                        if (System.Math.Abs(flowRatio - 1.0) > 1e-6)
+                            failures.Add(
+                                $"{model.Id}: mass flow at {row.Throttle:P2} throttle and {pressure:F0} Pa is "
+                                + $"{flowRatio:F7} times the vacuum one.");
+                        if (row.SpecificImpulseS < lastIsp)
+                            failures.Add(
+                                $"{model.Id}: map Isp falls as the throttle opens to {row.Throttle:P2}.");
+                        lastIsp = row.SpecificImpulseS;
+                    }
+                    else if (System.Math.Abs(row.SpecificImpulseS - rated.SpecificImpulseS) > 1e-9)
                         failures.Add(
                             $"{model.Id}: map Isp varies with throttle at {pressure:F0} Pa "
                             + $"({row.SpecificImpulseS:F4} s versus {rated.SpecificImpulseS:F4} s). "
-                            + "Throttle-dependent Isp is not modelled yet.");
+                            + "without a measurement registered for it.");
                 }
             }
         }

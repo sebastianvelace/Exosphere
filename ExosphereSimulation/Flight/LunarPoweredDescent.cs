@@ -1,39 +1,81 @@
 namespace Exosphere.Simulation.Flight;
 
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Parts;
 
-public enum LunarPoweredDescentStatus { DescentOrbitInsertion, Coasting, Aligning, Braking, Terminal, Landed, Blocked }
+public enum LunarPoweredDescentStatus { DescentOrbitInsertion, Coasting, Aligning, Braking, Approach, Terminal, Landed, Blocked }
 
 /// <summary>
-/// Lunar module descent from lunar orbit to touchdown. Descent orbit insertion (DOI) first
-/// lowers the perilune to <see cref="DescentOrbitPeriluneAltitudeM"/> with a retrograde burn
-/// at low throttle; powered descent initiation (PDI) then fires at that perilune. The braking phase flies explicit linear-acceleration
-/// guidance (the Apollo LGC's E-guidance form) to a low gate above the surface: altitude and
-/// vertical speed are both targeted, the horizontal velocity is nulled and the downrange
-/// distance is left free. Time-to-go is re-solved every step so the commanded thrust stays
-/// at <see cref="BrakingThrustFraction"/> of the engine. Below the gate a terminal phase
-/// descends vertically at a speed proportional to altitude down to contact. Only throttle
-/// and attitude commands are written; the trajectory is whatever the integrated engine,
-/// propellant and lunar gravity produce.
+/// Apollo 11's descent from lunar orbit to touchdown, on the profile and the guidance law of
+/// NASA TN D-6846 (Bennett 1972). Descent orbit insertion (DOI) lowers the perilune to
+/// <see cref="DescentOrbitPeriluneAltitudeM"/>: 15 s of trim at 10 % thrust, then 40 %. Powered
+/// descent initiation (PDI) at that perilune is another trim, <see cref="TrimSeconds"/> long, and
+/// the fixed throttle position. Quadratic guidance then flies two targets in sequence, relative to
+/// a landing site fixed on the ground at PDI: braking (P63) to high gate and approach (P64) to low
+/// gate. At <see cref="LandingPhaseAltitudeM"/> the landing phase takes over as the crew did (P66):
+/// a constant rate of descent to contact. The engine cannot run between 60 % and full thrust, so
+/// braking demands more than it has until the demand falls into its range (throttle recovery), and
+/// only the thrust direction steers until then. Only throttle and attitude commands are written.
 /// </summary>
 public sealed class LunarPoweredDescent
 {
-    /// <summary>Apollo 11 descent-orbit perilune: 50,000 ft.</summary>
-    public const double DescentOrbitPeriluneAltitudeM = 15_000.0;
-    /// <summary>DPS throttle for the DOI burn (flown at 10–40 % on Apollo 11).</summary>
-    public const double DescentOrbitInsertionThrottle = 0.15;
-    public const double LowGateAltitudeM = 150.0;
-    public const double LowGateDescentRateMps = 3.0;
-    public const double TouchdownDescentRateMps = 1.0;
-    public const double BrakingThrustFraction = 0.85;
+    private const double FootM = 0.3048;
+    private const double NauticalMileM = 1_852.0;
+    /// <summary>The descent engine's design thrust, 10,500 lbf: the 100 % of the report's figures.</summary>
+    private const double DesignThrustN = 10_500.0 * 4.4482216152605;
+
+    /// <summary>Descent-orbit perilune: 50,000 ft.</summary>
+    public const double DescentOrbitPeriluneAltitudeM = 50_000.0 * FootM;
+    /// <summary>Trim at minimum throttle while the gimbal finds the centre of mass, before 40 % thrust.</summary>
+    public const double DescentOrbitInsertionTrimSeconds = 15.0;
+    public const double DescentOrbitInsertionThrustN = 0.40 * DesignThrustN;
+    /// <summary>Trim at minimum throttle after PDI, before the fixed throttle position.</summary>
+    public const double TrimSeconds = 26.0;
+    /// <summary>Guidance demand below which the engine leaves the fixed throttle position: 57 %.</summary>
+    public const double ThrottleRecoveryThrustN = 0.57 * DesignThrustN;
+    /// <summary>Time-to-go to the braking target at which the approach target replaces it (high gate).</summary>
+    public const double HighGateTimeToGoSeconds = 60.0;
+    /// <summary>Where the crew took over on rate-of-descent control (P66): 410 ft.</summary>
+    public const double LandingPhaseAltitudeM = 410.0 * FootM;
+    /// <summary>
+    /// Rate of descent of the landing phase: 3 ft/s, the automatic descent's, and the mean of the
+    /// 138 s that the flown one took from 410 ft.
+    /// </summary>
+    public const double LandingDescentRateMps = 3.0 * FootM;
+    /// <summary>Ground distance from PDI to the landing site (published as about 260 n mi).</summary>
+    public const double PoweredDescentRangeM = 256.9 * NauticalMileM;
+
+    /// <summary>
+    /// State the quadratic guidance reaches at zero time-to-go, in the vertical and downrange axes
+    /// at the landing site. Each phase ends before that, where the profile's gate is.
+    /// </summary>
+    private readonly record struct GuidanceTarget(
+        double AltitudeM, double DownrangeM,
+        double ClimbRateMps, double DownrangeSpeedMps,
+        double VerticalAccelerationMps2, double DownrangeAccelerationMps2,
+        double DownrangeJerkMps3, double NominalSeconds);
+
+    // Calibrated so the flown descent passes the events of TN D-6846 table I; see
+    // data/provenance/apollo11_powered_descent_2026.json.
+    private static readonly GuidanceTarget BrakingTarget = new(
+        -464.5, -2_782.3, -48.59, 34.51, -0.14283, -1.8761, 2.7941e-3, 560.0);
+    private static readonly GuidanceTarget ApproachTarget = new(
+        32.97, 64.71, -1.680, 8.394, -0.08929, 0.35986, 0.015555, 170.0);
+
     private const double AlignmentToleranceRad = 10.0 * MathUtils.DEG_TO_RAD;
     private const double AlignmentLeadSeconds = 180.0;
-    private const double TerminalTimeToGoSeconds = 3.0;
+    /// <summary>Time-to-go at which the approach target is as good as reached.</summary>
+    private const double MinimumApproachTimeToGoSeconds = 10.0;
     private const double MaximumTerminalTilt = 0.3;
 
     private readonly double _maximumBurnSeconds;
     private double _burnSeconds;
     private bool _descentOrbitInserted;
+    private double _insertionBurnSeconds;
+    private bool _fixedThrottle = true;
+    // Body-fixed ground points: the landing site and where the approach to it began.
+    private (double Latitude, double Longitude) _site;
+    private (double Latitude, double Longitude) _approachOrigin;
 
     public LunarPoweredDescentStatus Status { get; private set; } = LunarPoweredDescentStatus.DescentOrbitInsertion;
     public string? BlockReason { get; private set; }
@@ -92,23 +134,29 @@ public sealed class LunarPoweredDescent
             Block(vessel, "no-available-thrust");
             return;
         }
-        if (!_descentOrbitInserted && FlyDescentOrbitInsertion(vessel, moon, relative, epoch)) return;
-        double mass = vessel.TotalMass;
-        double maximumAcceleration = maximumThrust / mass;
+        var engine = vessel.Parts.ActiveEngineList.First();
+        if (!_descentOrbitInserted
+            && FlyDescentOrbitInsertion(vessel, engine, moon, relative, maximumThrust, deltaSeconds, epoch)) return;
 
-        double verticalSpeed = surfaceVelocity.Dot(up);
-        var horizontalVelocity = surfaceVelocity - up * verticalSpeed;
-        // Gravity net of the centrifugal relief the remaining horizontal speed still gives.
-        double netGravity = moon.GM / relative.MagnitudeSquared
-            - horizontalVelocity.MagnitudeSquared / relative.Magnitude;
-
-        if (Status is LunarPoweredDescentStatus.Braking
-            && (AltitudeM <= LowGateAltitudeM || TimeToGoSeconds <= TerminalTimeToGoSeconds))
-            Status = LunarPoweredDescentStatus.Terminal;
-
-        Vector3d thrustAcceleration = Status == LunarPoweredDescentStatus.Terminal
-            ? TerminalAcceleration(up, verticalSpeed, horizontalVelocity, netGravity)
-            : BrakingAcceleration(up, verticalSpeed, horizontalVelocity, netGravity, maximumAcceleration);
+        if (Status is LunarPoweredDescentStatus.Coasting or LunarPoweredDescentStatus.Aligning)
+            FixLandingSite(moon, vessel.Position, up, surfaceVelocity, epoch);
+        Vector3d thrustAcceleration = Vector3d.Zero;
+        if (Status != LunarPoweredDescentStatus.Terminal)
+        {
+            var target = Status == LunarPoweredDescentStatus.Approach ? ApproachTarget : BrakingTarget;
+            thrustAcceleration = QuadraticAcceleration(vessel, moon, surfaceVelocity, target, deltaSeconds, epoch);
+            if (Status == LunarPoweredDescentStatus.Braking && TimeToGoSeconds <= HighGateTimeToGoSeconds)
+            {
+                Status = LunarPoweredDescentStatus.Approach;
+                TimeToGoSeconds = double.NaN;
+                thrustAcceleration = QuadraticAcceleration(vessel, moon, surfaceVelocity, ApproachTarget, deltaSeconds, epoch);
+            }
+            else if (Status == LunarPoweredDescentStatus.Approach
+                && (AltitudeM <= LandingPhaseAltitudeM || TimeToGoSeconds <= MinimumApproachTimeToGoSeconds))
+                Status = LunarPoweredDescentStatus.Terminal;
+        }
+        if (Status == LunarPoweredDescentStatus.Terminal)
+            thrustAcceleration = TerminalAcceleration(up, surfaceVelocity, moon.GM / relative.MagnitudeSquared);
         var thrustDirection = thrustAcceleration.Normalized;
         vessel.SASEnabled = false;
         vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
@@ -141,21 +189,43 @@ public sealed class LunarPoweredDescent
             Block(vessel, "burn-duration-envelope-exceeded");
             return;
         }
+        vessel.Throttle = ThrottleFor(engine, thrustAcceleration.Magnitude * vessel.TotalMass, maximumThrust, alignment);
+    }
+
+    /// <summary>
+    /// Engine setting for a demanded thrust: trim, then the fixed throttle position until the demand
+    /// falls to <see cref="ThrottleRecoveryThrustN"/>, then the demand itself inside the engine's
+    /// throttleable range. A demand above that range takes the engine back to full thrust.
+    /// </summary>
+    private double ThrottleFor(Part engine, double demandN, double maximumThrust, double alignment)
+    {
+        double minimum = engine.Definition.MinThrottle;
+        double throttleable = engine.Definition.ResolvedEngineModel?.ThrottleableMaximum ?? 1.0;
+        if (Status == LunarPoweredDescentStatus.Braking && _burnSeconds <= TrimSeconds) return minimum;
+        _fixedThrottle = _fixedThrottle
+            ? demandN >= ThrottleRecoveryThrustN
+            : demandN > throttleable * maximumThrust;
+        if (_fixedThrottle) return 1.0;
         // Thrust off-axis is wasted: scale the demand by the pointing cosine.
-        double throttle = thrustAcceleration.Magnitude * mass / maximumThrust
-            * System.Math.Max(0.0, alignment);
-        vessel.Throttle = System.Math.Clamp(throttle, 0.0, 1.0);
+        return System.Math.Clamp(demandN / maximumThrust * System.Math.Max(0.0, alignment), minimum, throttleable);
     }
 
     /// <summary>
     /// Retrograde DOI burn until the perilune reaches the descent-orbit altitude; true while
     /// it still owns the vehicle.
     /// </summary>
-    private bool FlyDescentOrbitInsertion(Vessel vessel, CelestialBody moon, Vector3d relative, double epoch)
+    private bool FlyDescentOrbitInsertion(Vessel vessel, Part engine, CelestialBody moon, Vector3d relative,
+        double maximumThrust, double deltaSeconds, double epoch)
     {
         var velocity = vessel.Velocity - moon.Velocity;
-        var orbit = OrbitalElements.FromStateVector(relative, velocity, moon.GM, moon.Id, epoch);
-        if (orbit.Periapsis - moon.Radius <= DescentOrbitPeriluneAltitudeM + 100.0)
+        var retrograde = -velocity.Normalized;
+        // Cut early by what the engine still gives while it shuts down.
+        double tail = 0.5 * vessel.Throttle * vessel.Throttle * engine.Definition.EngineShutdownSeconds
+            * maximumThrust / vessel.TotalMass;
+        var orbit = OrbitalElements.FromStateVector(relative, velocity + retrograde * tail, moon.GM, moon.Id, epoch);
+        // A descent resumed after DOI finds the perilune already there, give or take the cutoff.
+        double tolerance = _insertionBurnSeconds > 0.0 ? 0.0 : 500.0;
+        if (orbit.Periapsis - moon.Radius <= DescentOrbitPeriluneAltitudeM + tolerance)
         {
             _descentOrbitInserted = true;
             vessel.Throttle = 0.0;
@@ -163,7 +233,6 @@ public sealed class LunarPoweredDescent
             return false;
         }
         Status = LunarPoweredDescentStatus.DescentOrbitInsertion;
-        var retrograde = -velocity.Normalized;
         vessel.SASEnabled = false;
         vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
             vessel.Orientation, Vector3d.Up, retrograde, vessel.AngularVelocity,
@@ -171,58 +240,79 @@ public sealed class LunarPoweredDescent
             dampingGain: AttitudeGuidance.DampingGainFor(2.3, vessel.GetPitchYawAngularAuthority(moon)));
         bool aligned = vessel.Orientation.Rotate(Vector3d.Up).Normalized.Dot(retrograde)
             >= System.Math.Cos(AlignmentToleranceRad);
-        vessel.Throttle = aligned ? DescentOrbitInsertionThrottle : 0.0;
+        if (aligned) _insertionBurnSeconds += deltaSeconds;
+        vessel.Throttle = !aligned ? 0.0
+            : _insertionBurnSeconds <= DescentOrbitInsertionTrimSeconds ? engine.Definition.MinThrottle
+            : DescentOrbitInsertionThrustN / maximumThrust;
         return true;
     }
 
-    /// <summary>
-    /// Thrust acceleration from linear-acceleration guidance to the low gate. Vertically
-    /// a = 6(h_t − h − v·T)/T² − 2(v_t − v)/T reaches both the gate altitude and descent rate
-    /// at T; horizontally a constant deceleration nulls the speed over T. T is the time-to-go
-    /// that makes the demand <see cref="BrakingThrustFraction"/> of the engine.
-    /// </summary>
-    private Vector3d BrakingAcceleration(Vector3d up, double verticalSpeed, Vector3d horizontalVelocity,
-        double netGravity, double maximumAcceleration)
+    /// <summary>Puts the landing site on the ground <see cref="PoweredDescentRangeM"/> ahead of the vehicle.</summary>
+    private void FixLandingSite(CelestialBody moon, Vector3d position, Vector3d up, Vector3d surfaceVelocity, double epoch)
     {
-        double target = BrakingThrustFraction * maximumAcceleration;
-        double low = 1.0, high = 3_000.0;
-        if (Demand(high).Magnitude > target)
-        {
-            TimeToGoSeconds = high;
-            return Demand(high);
-        }
-        for (int i = 0; i < 60; i++)
-        {
-            double middle = 0.5 * (low + high);
-            if (Demand(middle).Magnitude > target) low = middle;
-            else high = middle;
-        }
-        TimeToGoSeconds = high;
-        return Demand(high);
-
-        Vector3d Demand(double timeToGo)
-        {
-            double vertical = 6.0 * (LowGateAltitudeM - AltitudeM - verticalSpeed * timeToGo) / (timeToGo * timeToGo)
-                - 2.0 * (-LowGateDescentRateMps - verticalSpeed) / timeToGo
-                + netGravity;
-            return up * vertical - horizontalVelocity / timeToGo;
-        }
+        var ahead = (surfaceVelocity - up * surfaceVelocity.Dot(up)).Normalized;
+        double angle = PoweredDescentRangeM / moon.Radius;
+        var site = moon.Position + (up * System.Math.Cos(angle) + ahead * System.Math.Sin(angle)) * moon.Radius;
+        moon.GetGeodeticCoordinatesAtTime(site, epoch, out _site.Latitude, out _site.Longitude, out _);
+        moon.GetGeodeticCoordinatesAtTime(position, epoch, out _approachOrigin.Latitude, out _approachOrigin.Longitude, out _);
     }
 
     /// <summary>
-    /// Vertical descent at a rate proportional to altitude (3 m/s at the gate, 1 m/s at
-    /// contact) while the residual horizontal speed is nulled, tilt-limited so the vertical
-    /// channel always keeps authority.
+    /// Thrust acceleration of the Apollo quadratic guidance law (MSC Internal Note 68-FM-78, TN D-6846):
+    /// the acceleration is a quadratic in time that meets the target's position, velocity and
+    /// acceleration, and its downrange jerk, at zero time-to-go. The jerk makes the time-to-go T the
+    /// root of a cubic in the downrange axis; then
+    /// a = a_t + 12 (r_t − r)/T² − 6 (v_t + v)/T, of which the engine gives all but gravity.
     /// </summary>
-    private Vector3d TerminalAcceleration(Vector3d up, double verticalSpeed, Vector3d horizontalVelocity,
-        double netGravity)
+    private Vector3d QuadraticAcceleration(Vessel vessel, CelestialBody moon, Vector3d surfaceVelocity,
+        in GuidanceTarget target, double deltaSeconds, double epoch)
+    {
+        var site = moon.GetSurfacePositionAtTime(_site.Latitude, _site.Longitude, epoch);
+        var up = (site - moon.Position).Normalized;
+        var downrange = site - moon.GetSurfacePositionAtTime(_approachOrigin.Latitude, _approachOrigin.Longitude, epoch);
+        downrange = (downrange - up * downrange.Dot(up)).Normalized;
+        var offset = vessel.Position - site;
+
+        TimeToGoSeconds = TimeToGo(
+            target.DownrangeM - offset.Dot(downrange), surfaceVelocity.Dot(downrange), target,
+            double.IsFinite(TimeToGoSeconds) ? TimeToGoSeconds - deltaSeconds : target.NominalSeconds);
+        var position = up * target.AltitudeM + downrange * target.DownrangeM;
+        var velocity = up * target.ClimbRateMps + downrange * target.DownrangeSpeedMps;
+        var acceleration = up * target.VerticalAccelerationMps2 + downrange * target.DownrangeAccelerationMps2;
+        return acceleration
+            + (position - offset) * (12.0 / (TimeToGoSeconds * TimeToGoSeconds))
+            - (velocity + surfaceVelocity) * (6.0 / TimeToGoSeconds)
+            - moon.GetGravityAt(vessel.Position);
+    }
+
+    /// <summary>
+    /// Newton's root of j T³ + 6 a T² + (18 v_t + 6 v) T + 24 (r_t − r) = 0 for T = −(time-to-go), from the
+    /// running estimate, which stands when the iteration leaves the descent's branch.
+    /// </summary>
+    private static double TimeToGo(double distance, double speed, in GuidanceTarget target, double estimate)
+    {
+        double j = target.DownrangeJerkMps3, a = target.DownrangeAccelerationMps2;
+        double b = 18.0 * target.DownrangeSpeedMps + 6.0 * speed;
+        double t = -estimate;
+        for (int i = 0; i < 20; i++)
+        {
+            double step = (((j * t + 6.0 * a) * t + b) * t + 24.0 * distance) / ((3.0 * j * t + 12.0 * a) * t + b);
+            t -= step;
+            if (System.Math.Abs(step) < 1e-6) break;
+        }
+        return double.IsFinite(t) && t < 0.0 ? -t : System.Math.Max(1.0, estimate);
+    }
+
+    /// <summary>
+    /// Landing phase: <see cref="LandingDescentRateMps"/> down while the residual horizontal speed
+    /// is nulled, tilt-limited so the vertical channel always keeps authority.
+    /// </summary>
+    private Vector3d TerminalAcceleration(Vector3d up, Vector3d surfaceVelocity, double gravity)
     {
         TimeToGoSeconds = 0.0;
-        double descentRate = System.Math.Clamp(AltitudeM / LowGateAltitudeM * LowGateDescentRateMps,
-            TouchdownDescentRateMps, LowGateDescentRateMps);
-        double vertical = netGravity + (-descentRate - verticalSpeed) / 2.0;
-        vertical = System.Math.Max(0.1 * netGravity, vertical);
-        var horizontal = -horizontalVelocity / 3.0;
+        double verticalSpeed = surfaceVelocity.Dot(up);
+        double vertical = System.Math.Max(0.1 * gravity, gravity + (-LandingDescentRateMps - verticalSpeed) / 2.0);
+        var horizontal = -(surfaceVelocity - up * verticalSpeed) / 3.0;
         double limit = MaximumTerminalTilt * vertical;
         if (horizontal.Magnitude > limit) horizontal = horizontal.Normalized * limit;
         return up * vertical + horizontal;

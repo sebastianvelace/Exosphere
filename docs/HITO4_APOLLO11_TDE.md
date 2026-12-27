@@ -18,8 +18,8 @@
    (`LUNAR_ORBIT`).
 7. Armstrong and Aldrin transfer to Eagle through the tunnel (`Universe.TransferCrew`), Eagle
    undocks on the docking springs and takes control (`SimulationBridge.TransferControlTo`).
-8. `LunarPoweredDescent`: DOI to a 15 km perilune, PDI there, braking guidance to the 150 m
-   low gate, vertical let-down to contact (`LANDED`).
+8. `LunarPoweredDescent`: DOI to a 50,000 ft perilune, PDI there, the braking and approach
+   phases on quadratic guidance, 3 ft/s landing phase to contact (`LANDED`).
 9. `CampaignRuntime` finalizes on `LANDED` → Success when parking + TLI + approach + docking +
    LOI + lunar orbit + landing pass.
 

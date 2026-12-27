@@ -391,16 +391,25 @@ crosses the drogue plane. Armstrong and Aldrin move to Eagle through the tunnel 
 docked (`Universe.TransferCrew`, limited to the destination's `max_crew` seats). Campaign crew
 survival counts every intact vessel, since the crew is split between Columbia and Eagle.
 
-Eagle's descent is `LunarPoweredDescent`. DOI is a retrograde DPS burn at 15% throttle that
-lowers the perilune to 15 km. PDI fires at that perilune. The braking phase flies explicit
-linear-acceleration guidance (the LGC's E-guidance form) to a low gate 150 m up at 3 m/s down.
-Vertically, a = 6(h_t − h − v·T)/T² − 2(v_t − v)/T, plus gravity net of the centrifugal relief.
-Horizontally, a constant deceleration nulls the speed and leaves downrange free. The time-to-go
-T is re-solved every step, so the demand stays at 85% of the DPS. Below the gate the LM lets
-down vertically, at a rate proportional to altitude, to 1 m/s at contact
-(`Apollo11PoweredDescentScenarioTests`: DOI 50 s; PDI to contact 646 s, flight 756 s; 1.0 m/s
-touchdown; ~1 t of DPS propellant left). There is no landing-site targeting or terrain yet. The
-Moon is a sphere, and contact uses the vessel datum like every other surface contact.
+Eagle's descent is `LunarPoweredDescent`, on the profile of NASA TN D-6846. DOI is 15 s at 10%
+thrust and then 40% until the perilune is 50,000 ft. PDI fires there: 26 s of trim at 10%, then the
+fixed throttle position. The Apollo quadratic law
+a = a_t + 12(r_t − r)/T² − 6(v_t + v)/T, less gravity, flies two targets in sequence relative to a
+site fixed on the ground at PDI: braking (P63) until 60 s before its target, then approach (P64),
+where the LM pitches up and the crew sees the site. T is the root of a cubic that meets the
+target's downrange jerk. The engine throttles only from 10 to 60% of 10,500 lbf
+(`throttleableMaximum`); any command above gives full thrust (9,870 lbf), for a hand on the
+throttle too (`Part.ApplyThrottleFloor`). So braking runs at full thrust with only the direction
+steering until the demand falls below 57% (throttle recovery). From 410 ft the landing phase holds
+3 ft/s and nulls the horizontal speed. Targets are calibrated to the published events, not Eagle's
+own erasable load. Specific impulse falls from 302 s at full thrust to 295 s at 25% and below
+(acceptance tests of 15 engines, less the mean loss to throat erosion).
+`Apollo11PoweredDescentScenarioTests`, from the flown 63.7 × 56.0 n mi orbit (flight or plan in
+brackets): DOI 29.5 s and 23.1 m/s (30.0 s, 23.3 m/s); recovery at 380 s (384 s); high gate 7,470 ft
+at 510 s (7,515 ft at 506 s); low gate at 608 s and 79 ft/s (606 s, 57 ft/s); contact at 746 s
+(756 s) and 0.91 m/s; 449 kg of DPS propellant left (349 kg flown). There is no landing-site
+targeting or terrain yet. The Moon is a sphere, and contact uses the vessel datum like every other
+surface contact.
 
 Heating: a part in the wake of a heat-shielded part that leads into the flow (downstream and
 no wider) receives `StressSolver.AfterbodyHeatingFraction` (5%) of the stagnation flux. Every

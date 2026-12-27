@@ -67,6 +67,12 @@ public sealed class EngineModelDefinition
     public double SpecificImpulseVacuumS { get; set; }
     public double MinimumThrottle { get; set; }
     public double MaximumThrottle { get; set; } = 1.0;
+    /// <summary>
+    /// Upper end of the continuous throttle range of an engine that cannot run between there and
+    /// its full setting (the LM descent engine): a command above it gives full thrust. Null: the
+    /// engine throttles all the way up. Requires provenance.
+    /// </summary>
+    public double? ThrottleableMaximum { get; set; }
     public double? PublishedMinimumThrottleLower { get; set; }
     public double? PublishedMinimumThrottleUpper { get; set; }
     public string PublishedThrottleEnvelopeCondition { get; set; } = "";
@@ -144,6 +150,9 @@ public sealed class EngineModelDefinition
             || MinimumThrottle > MaximumThrottle
             || MaximumThrottle > 1.0)
             throw new InvalidDataException($"Engine model '{Id}' has an invalid throttle range.");
+        if (ThrottleableMaximum is { } throttleable
+            && !(throttleable >= MinimumThrottle && throttleable < MaximumThrottle))
+            throw new InvalidDataException($"Engine model '{Id}' has an invalid throttleable maximum.");
         if (PublishedMinimumThrottleLower.HasValue
                 != PublishedMinimumThrottleUpper.HasValue
             || PublishedMinimumThrottleLower is { } throttleLower
@@ -230,6 +239,8 @@ public sealed class EngineModelDefinition
             provenance?.RequireFields(Id, "publicThrustEnvelope");
         if (PublishedMinimumThrottleLower.HasValue)
             provenance?.RequireFields(Id, "publicThrottleEnvelope");
+        if (ThrottleableMaximum.HasValue)
+            provenance?.RequireFields(Id, "throttleableMaximum");
         if (NozzleExitDiameterM is { } exitDiameter
             && (!double.IsFinite(exitDiameter) || exitDiameter <= 0.0))
             throw new InvalidDataException($"Engine model '{Id}' has an invalid nozzle exit diameter.");
