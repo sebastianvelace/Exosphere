@@ -151,13 +151,23 @@ public sealed class OrbitalDecayTests
 
         Assert.False(universe.RequiresOffRailsPhysics(vessel));
 
-        double sma0 = 1.0 / (2.0 / r0 - v0 * v0 / earth.GM);
+        // Rails fly the oblate Earth, whose field swings the osculating semi-major axis by
+        // kilometres along the orbit. The energy that stays constant includes the J2 potential.
+        double SemiMajorAxis()
+        {
+            var position = vessel.Position - earth.Position;
+            double r = position.Magnitude;
+            double sinLatitude = position.Dot(earth.RotationAxis) / r;
+            double oblateness = earth.GM * earth.J2 * earth.EquatorialRadius * earth.EquatorialRadius
+                / (2.0 * r * r * r) * (3.0 * sinLatitude * sinLatitude - 1.0);
+            double energy = (vessel.Velocity - earth.Velocity).MagnitudeSquared / 2.0 - earth.GM / r + oblateness;
+            return -earth.GM / (2.0 * energy);
+        }
+
+        double sma0 = SemiMajorAxis();
         for (int i = 0; i < 200; i++)
             universe.Tick(0.02);
-
-        double r = (vessel.Position - earth.Position).Magnitude;
-        double v = (vessel.Velocity - earth.Velocity).Magnitude;
-        double sma1 = 1.0 / (2.0 / r - v * v / earth.GM);
+        double sma1 = SemiMajorAxis();
         Assert.True(System.Math.Abs(sma1 - sma0) < 1.0,
             $"vacuum rails must not invent decay (Δa={sma1 - sma0:F3} m)");
     }

@@ -5,17 +5,18 @@ using Exosphere.Simulation.Navigation;
 
 /// <summary>
 /// Translunar midcourse correction aimed at a perilune altitude, not at a stored point. The
-/// Earth-centred Lambert arc to a lunar B-plane offset is re-solved from the flown state and
-/// the offset is secant-iterated until the patched-conic encounter (with lunar focusing at
-/// sphere-of-influence entry) predicts the target perilune. Aiming at the point the TLI plan
-/// estimated left Apollo 8 at a 211 km perilune instead of 111 km.
+/// flown conic is shifted in the lunar B-plane, at its own arrival, until the coast under real
+/// forces (<see cref="CoastPrediction"/>) passes the Moon at the target perilune; the crossing of
+/// the Moon's path is left when and where the flown trajectory puts it, since correcting that
+/// buys nothing. Aiming at the point the TLI plan estimated left Apollo 8 at a 211 km perilune
+/// instead of 111 km.
 /// </summary>
 public static class TranslunarCorrection
 {
     /// <summary>
     /// The trim (Apollo MCC-4) is flown inside the Moon's sphere of influence once perilune is
-    /// this close, as a <see cref="PeriapsisCorrection"/> on the Moon-centred hyperbola: there
-    /// the Earth-centred patched conic no longer predicts the approach (it left 72 km, not 111).
+    /// this close, as a <see cref="PeriapsisCorrection"/> on the Moon-centred hyperbola: there an
+    /// Earth-centred conic no longer describes the approach.
     /// </summary>
     public const double TrimLeadTimeSeconds = 6.0 * 3_600.0;
 
@@ -39,8 +40,9 @@ public static class TranslunarCorrection
     /// <summary>Perilune error (m) below which the aim is taken as solved.</summary>
     public const double PeriluneToleranceM = 200.0;
 
-    /// <param name="aimPosition">The current aim point (Earth-relative at <paramref name="arrivalTime"/>);
-    /// it fixes which side of the Moon the trajectory passes and the starting offset.</param>
+    /// <param name="aimPosition">The aim point of the injection (Earth-relative at
+    /// <paramref name="arrivalTime"/>); it fixes which side of the Moon the trajectory passes and
+    /// the starting offset.</param>
     public static LambertGuidedBurn Create(Vessel vessel, CelestialBody earth, CelestialBody moon,
         double epoch, double arrivalTime, Vector3d aimPosition, double targetPeriluneRadius,
         double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0) =>
@@ -69,21 +71,21 @@ public static class TranslunarCorrection
         var velocity = vessel.CenterOfMassVelocity - earth.Velocity;
         var normal = position.Cross(velocity);
         var (moonPosition, moonVelocity) = ephemeris.GetStateAtTime(arrivalTime, earth.GM);
-        var centre = LambertSolver.Solve(earth.GM, position, moonPosition, timeOfFlight, normal);
-        var bAxis = (centre.ArrivalVelocity - moonVelocity).Normalized
+        var (arrivalPosition, arrivalVelocity) = OrbitalElements.FromStateVector(position, velocity, earth.GM,
+            earth.Id, epoch).GetStateAtTime(arrivalTime, earth.GM);
+        var bAxis = (arrivalVelocity - moonVelocity).Normalized
             .Cross(moonPosition.Cross(moonVelocity).Normalized).Normalized;
         double offset = (aimPosition - moonPosition).Dot(bAxis);
         if (System.Math.Abs(offset) < 1.0) offset = 2.0 * targetPeriluneRadius;
 
+        Vector3d Aim(double signedOffset) =>
+            arrivalPosition + bAxis * (signedOffset - (arrivalPosition - moonPosition).Dot(bAxis));
+
         double PredictedPerilune(double signedOffset)
         {
-            var arc = LambertSolver.Solve(earth.GM, position, moonPosition + bAxis * signedOffset,
-                timeOfFlight, normal);
-            var conic = OrbitalElements.FromStateVector(position, arc.DepartureVelocity, earth.GM,
-                earth.Id, epoch);
-            var encounter = LunarTransferPlanner.AnalyzeEncounter(earth.GM, moon.GM, moon.Radius,
-                moon.SphereOfInfluence, conic, ephemeris, epoch, 1.2 * timeOfFlight);
-            return encounter.HasEncounter ? encounter.PredictedPeriapsisRadius : double.NaN;
+            var arc = LambertSolver.Solve(earth.GM, position, Aim(signedOffset), timeOfFlight, normal);
+            return CoastPrediction.From(earth, position, arc.DepartureVelocity, epoch)
+                .NextPeriapsis(moon, epoch + 1.2 * timeOfFlight)?.Radius ?? double.NaN;
         }
 
         double previousOffset = double.NaN, previousError = double.NaN;
@@ -103,7 +105,7 @@ public static class TranslunarCorrection
             offset = System.Math.Sign(previousOffset) * System.Math.Max(0.2 * targetPeriluneRadius,
                 System.Math.Abs(next));
         }
-        return new LambertGuidedBurn(moonPosition + bAxis * offset, arrivalTime, epoch, normal,
+        return new LambertGuidedBurn(Aim(offset), arrivalTime, epoch, normal,
             cutoffDeltaVMps, maximumBurnSeconds);
     }
 }

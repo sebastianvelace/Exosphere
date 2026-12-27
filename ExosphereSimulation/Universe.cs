@@ -491,7 +491,12 @@ public partial class Universe
     // ── Object management ─────────────────────────────────────────────────
 
     /// <summary>Adds a celestial body to the universe (no-op if already present).</summary>
-    public void AddBody(CelestialBody body)   { if (!_bodies.Contains(body))   _bodies.Add(body); }
+    public void AddBody(CelestialBody body)
+    {
+        if (_bodies.Contains(body)) return;
+        _bodies.Add(body);
+        body.CoastFieldSource = CurrentCoastField;
+    }
 
     /// <summary>Adds a vessel to the universe (no-op if already present).</summary>
     public void AddVessel(Vessel vessel)
@@ -1106,17 +1111,13 @@ public partial class Universe
             : int.MaxValue;
 
         bool anyForceSensitive = _vessels.Any(RequiresBoundedWarpPropagation);
-        bool anyContactSensitive = _bodies.Count > 0 && _vessels.Any(v =>
-            v.HasDeployedLandingGear
-            && GetDominantBody(v.Position).GetAltitude(v.Position) < 100.0);
+        bool anyContactSensitive = AnyContactSensitiveVessel();
 
         if (TimeScale <= 4.0)
         {
             // Full RK4 physics, capped at MaxPhysicsStep per sub-step
             _tickBranch = PhysicsSchedulerBranch.FullPhysics;
             FlushDeferredRailsToCurrentTime();
-            _deferredRailAnchors.Clear();
-            _nextDeferredRailDeadline.Clear();
             _tickEffectiveStepCap = anyContactSensitive ? MaxContactStep : MaxPhysicsStep;
             double remaining = _pendingSimulationSeconds;
             while (remaining > 1e-12 && _tickOuterSubsteps < substepBudget)
@@ -1146,48 +1147,38 @@ public partial class Universe
             _tickEffectiveStepCap = cap;
             double remaining = _pendingSimulationSeconds;
             while (remaining > 1e-12 && _tickOuterSubsteps < substepBudget)
-            {
-                double step = System.Math.Min(remaining, cap);
-                step = PrepareControlledPhysicsStep(step, out bool controlCadenceActive);
-                _tickOuterSubsteps++;
-                TickPhysicsMixed(step);
-                AdvanceClock(step);
-                remaining   -= step;
-                _tickProcessedSimulationSeconds += step;
-                CompleteControlledPhysicsStep(step, controlCadenceActive);
-            }
+                remaining -= AdvanceMixedSubstep(System.Math.Min(remaining, cap));
         }
         else
         {
             // Pure rails: everything propagated analytically
             _tickBranch = PhysicsSchedulerBranch.Rails;
             FlushDeferredRailsToCurrentTime();
-            _deferredRailAnchors.Clear();
-            _nextDeferredRailDeadline.Clear();
             _tickEffectiveStepCap = MaxCoastStep;
             double remaining = _pendingSimulationSeconds;
-            if (SchedulerBudgetEnabled)
+            // Unbudgeted, one step covers the whole tick: the coast has its own event-safe
+            // sampling. A budgeted call must still stop between complete global steps so
+            // docking, SOI and wake-up decisions cannot be split across an unfinished fleet
+            // update. Where a path dips into the force-sensitive altitudes, that part alone is
+            // flown with forces.
+            while (remaining > 1e-12 && _tickOuterSubsteps < substepBudget)
             {
-                // TickRails has its own event-safe sampling, but a budgeted call must
-                // still stop between complete global steps so docking, SOI and wake-up
-                // decisions cannot be split across an unfinished fleet update.
-                while (remaining > 1e-12 && _tickOuterSubsteps < substepBudget)
+                double step = CoastBeforeForces(SchedulerBudgetEnabled
+                    ? System.Math.Min(remaining, MaxCoastStep) : remaining);
+                if (step > 0.0)
                 {
-                    double step = System.Math.Min(remaining, MaxCoastStep);
+                    FlushDeferredRailsToCurrentTime(); // the mixed scheduler may have deferred some
                     _tickOuterSubsteps++;
                     TickRails(step);
                     AdvanceClock(step);
-                    remaining -= step;
                     _tickProcessedSimulationSeconds += step;
                 }
-            }
-            else
-            {
-                _tickOuterSubsteps++;
-                TickRails(remaining);
-                AdvanceClock(remaining);
-                _tickProcessedSimulationSeconds += remaining;
-                remaining = 0.0;
+                else
+                {
+                    step = AdvanceMixedSubstep(System.Math.Min(remaining,
+                        GetMixedPhysicsStepCap(AnyContactSensitiveVessel())));
+                }
+                remaining -= step;
             }
 
             _pendingSimulationSeconds = remaining;
@@ -1199,6 +1190,22 @@ public partial class Universe
         _tickBudgetLimited = _pendingSimulationSeconds > 1e-12;
 
         PublishSchedulerTelemetry();
+    }
+
+    private bool AnyContactSensitiveVessel() => _bodies.Count > 0 && _vessels.Any(v =>
+        v.HasDeployedLandingGear
+        && GetDominantBody(v.Position).GetAltitude(v.Position) < 100.0);
+
+    /// <summary>Flies one global step of at most <paramref name="proposedStep"/> with the mixed scheduler; returns it.</summary>
+    private double AdvanceMixedSubstep(double proposedStep)
+    {
+        double step = PrepareControlledPhysicsStep(proposedStep, out bool controlCadenceActive);
+        _tickOuterSubsteps++;
+        TickPhysicsMixed(step);
+        AdvanceClock(step);
+        _tickProcessedSimulationSeconds += step;
+        CompleteControlledPhysicsStep(step, controlCadenceActive);
+        return step;
     }
 
     private double PrepareControlledPhysicsStep(double proposedStep, out bool cadenceActive)
@@ -1374,105 +1381,8 @@ public partial class Universe
                 continue;
             CatchUpDeferredRailVessel(vessel, CurrentTime);
         }
-    }
-
-    /// <summary>
-    /// Restores the last event-safe conic state of a deferred vessel.  During a skipped
-    /// deadline the public position/velocity are projected to the current epoch for
-    /// rendering and navigation, while the orbital elements and rotational anchor retain
-    /// the last event-check epoch. A wake-up restores that complete state before running the
-    /// full rails propagator; otherwise the propagator would interpret a current-epoch
-    /// position as if it belonged to an older conic epoch and introduce a phase jump.
-    /// </summary>
-    private bool RestoreDeferredRailStateAtTime(Vessel vessel, double time)
-    {
-        if (vessel.OrbitalState is not { } orbit)
-            return false;
-
-        var reference = GetBody(orbit.ReferenceBodyId);
-        if (reference is null || !double.IsFinite(reference.GM) || reference.GM <= 0.0)
-            return false;
-
-        try
-        {
-            var (relativePosition, relativeVelocity) =
-                KeplerPropagator.PropagateToTime(orbit, time, reference.GM);
-            var (referencePosition, referenceVelocity) = BodyStateAt(reference, time);
-            Vector3d position = referencePosition + relativePosition;
-            Vector3d velocity = referenceVelocity + relativeVelocity;
-            if (!IsFinitePosition(position) || !IsFinitePosition(velocity))
-                return false;
-
-            if (_deferredRailAnchors.TryGetValue(vessel.Id, out var anchor))
-            {
-                RestoreRailAnchor(vessel, anchor);
-            }
-            SetDatumFromCenterOfMass(vessel, position, velocity);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Projects a deferred conic and attitude to the current public epoch without changing
-    /// its event anchor. The reduced scan checks reference dominance without a full surface walk.
-    /// The projection is accepted only while the reference body remains dominant and the
-    /// conic is non-radial; otherwise the caller must materialize the vessel immediately.
-    /// </summary>
-    private bool ProjectDeferredRailsVesselToTime(Vessel vessel, double targetTime)
-    {
-        if (vessel.OrbitalState is not { } orbit || orbit.IsRadial)
-            return false;
-
-        var reference = GetBody(orbit.ReferenceBodyId);
-        if (reference is null || !double.IsFinite(reference.GM) || reference.GM <= 0.0)
-            return false;
-
-        try
-        {
-            var (relativePosition, relativeVelocity) =
-                KeplerPropagator.PropagateToTime(orbit, targetTime, reference.GM);
-            var (referencePosition, referenceVelocity) = BodyStateAt(reference, targetTime);
-            Vector3d position = referencePosition + relativePosition;
-            Vector3d velocity = referenceVelocity + relativeVelocity;
-            if (!IsFinitePosition(position) || !IsFinitePosition(velocity))
-                return false;
-
-            // Check an interior sample as well as the endpoint.  A high-speed conic can
-            // cross a small sphere of influence and return to the original body before
-            // the deadline ends; endpoint-only validation would miss that event.
-            double midpointTime = CurrentTime + (targetTime - CurrentTime) * 0.5;
-            var (midpointRelativePosition, _) =
-                KeplerPropagator.PropagateToTime(orbit, midpointTime, reference.GM);
-            var (midpointReferencePosition, _) = BodyStateAt(reference, midpointTime);
-            Vector3d midpointPosition = midpointReferencePosition + midpointRelativePosition;
-            if (!IsFinitePosition(midpointPosition)
-                || GetDominantBodyAt(midpointPosition, midpointTime).Id != reference.Id
-                || GetDominantBodyAt(position, targetTime).Id != reference.Id)
-                return false;
-
-            if (_deferredRailAnchors.TryGetValue(vessel.Id, out var anchor))
-            {
-                RestoreRailAnchor(vessel, anchor);
-                double attitudeInterval = targetTime - anchor.Time;
-                if (attitudeInterval > 0)
-                {
-                    if (CoastingMassProperties(vessel) is { } mass)
-                        AdvanceCoastingAttitude(vessel, mass, reference, anchor.Time, attitudeInterval);
-                    else
-                        vessel.AdvanceCoastingAttitude(attitudeInterval);
-                }
-            }
-            SetDatumFromCenterOfMass(vessel, position, velocity);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
+        _deferredRailAnchors.Clear();
+        _nextDeferredRailDeadline.Clear();
     }
 
     /// <summary>Places the datum so the vessel's centre of mass has the given conic state.</summary>
@@ -2581,6 +2491,10 @@ public partial class Universe
     /// </summary>
     private void IntegrateVesselFullPhysics(Vessel vessel, CelestialBody refBody, double dt)
     {
+        // The highest warp coasts without raising IsOnRails, so forces must drop the coasted path here:
+        // the next coast starts from the state they leave.
+        vessel.OrbitalState = null;
+        vessel.Coast = null;
         if (Coupled6DofIntegrationEnabled && !vessel.WaterMotionEnabled && vessel.Parts.TotalMass > 0.0)
             IntegrateVesselOffRailsCoupled6Dof(vessel, refBody, dt);
         else
@@ -3505,309 +3419,6 @@ public partial class Universe
         }
     }
 
-    private void TickRails(double dt)
-    {
-        Environment.Ephemeris.PropagateAll(_bodies, CurrentTime + dt);
-        foreach (var vessel in _vessels)
-        {
-            if (IsDockedSecondary(vessel))
-            {
-                _tickDockedSecondarySkips++;
-                continue;
-            }
-            if (vessel.IsDestroyed)
-            {
-                RecordWorkload(VesselPhysicsWorkload.Destroyed);
-                AdvanceAnchoredWreck(vessel, dt);
-                continue;
-            }
-            if (vessel.IsSurfaceSettled)
-            {
-                if (HasWakeCommand(vessel))
-                {
-                    vessel.IsSurfaceSettled = false;
-                    vessel.SurfaceSettledDuration = 0.0;
-                }
-                else
-                {
-                    RecordWorkload(VesselPhysicsWorkload.SurfaceSettled);
-                    var body = ResolveSurfaceBody(vessel);
-                    AdvanceSurfaceAnchor(vessel, body, dt);
-                    vessel.Tick(dt, body);
-                    continue;
-                }
-            }
-            RecordWorkload(VesselPhysicsWorkload.OnRails);
-            PropagateVesselOnRails(vessel, dt);
-        }
-        ApplyDockingConstraints();
-    }
-
-    // ── Vessel on-rails propagation ───────────────────────────────────────
-
-    private void PropagateVesselOnRails(Vessel vessel, double dt) =>
-        PropagateVesselOnRails(vessel, CurrentTime, CurrentTime + dt);
-
-    /// <summary>
-    /// Analytic coast. The conic in <see cref="Vessel.OrbitalState"/> belongs to the centre
-    /// of mass, the only point of a rigid body in free fall; the datum is rebuilt from the
-    /// coasted attitude at the end (it carries ω×r and the gravity gradient over its offset,
-    /// neither of which a Kepler point mass can represent).
-    /// </summary>
-    private void PropagateVesselOnRails(
-        Vessel vessel,
-        double startTime,
-        double targetTime)
-    {
-        if (targetTime - startTime <= 1e-12)
-            return;
-        var coastMass = CoastingMassProperties(vessel);
-        var centerOfMassBody = coastMass?.CenterOfMassBody ?? vessel.CenterOfMassOffsetLocal;
-        if (centerOfMassBody.MagnitudeSquared == 0.0 && !HasSloshTanks(vessel))
-        {
-            PropagateCenterOfMassOnRails(vessel, startTime, targetTime, coastMass);
-            return;
-        }
-        var offset = vessel.Orientation.Rotate(centerOfMassBody);
-        vessel.Position += offset;
-        vessel.Velocity += vessel.AngularVelocity.Cross(offset) + SloshMeanVelocityCorrection(vessel);
-        try
-        {
-            PropagateCenterOfMassOnRails(vessel, startTime, targetTime, coastMass);
-        }
-        finally
-        {
-            var finalCenterBody = CoastingMassProperties(vessel)?.CenterOfMassBody ?? vessel.CenterOfMassOffsetLocal;
-            offset = vessel.Orientation.Rotate(finalCenterBody);
-            vessel.Position -= offset;
-            vessel.Velocity -= vessel.AngularVelocity.Cross(offset) + SloshMeanVelocityCorrection(vessel);
-        }
-    }
-
-    private void PropagateCenterOfMassOnRails(
-        Vessel vessel,
-        double startTime,
-        double targetTime,
-        Physics.RigidBodyMassProperties? massProperties)
-    {
-        double dt = targetTime - startTime;
-
-        // Compute or reuse cached orbital elements.
-        // CRITICAL: the global bodies were already propagated to the tick's END time by
-        // PropagateAllBodies before this runs, but vessel.Position/Velocity still correspond
-        // to CurrentTime (the conic's epoch). Build the relative state against the reference
-        // body's state AT CurrentTime (via BodyStateAt) — using its end-of-tick position would
-        // bias the initial conic by (body velocity × dt), which at high warp (dt up to 2000 s)
-        // is tens of thousands of km — a wrong orbit the instant warp is engaged.
-        if (vessel.OrbitalState is null)
-        {
-            var refBody      = GetDominantBodyAt(vessel.Position, startTime);
-            var (refP, refV) = BodyStateAt(refBody, startTime);
-            var relPos       = vessel.Position - refP;
-            var relVel       = vessel.Velocity - refV;
-            vessel.OrbitalState    = KeplerPropagator.ComputeElements(
-                relPos, relVel, refBody.GM, refBody.Id, startTime);
-            vessel.ReferenceBodyId = refBody.Id;
-        }
-
-        var reference = GetBody(vessel.OrbitalState.ReferenceBodyId);
-        if (reference is null) return;
-
-        // ── Patched-conic SOI transition guard (pre-step) ─────────────────
-        // The vessel may have drifted into (or out of) another body's sphere of
-        // influence since the cached conic was last computed against `reference`.
-        // If the dominant body changed, re-frame the state to it and recompute the
-        // conic there BEFORE propagating, so this step's arc is integrated in the
-        // correct frame. GetDominantBody works on the inertial position — identical
-        // in every frame — so re-framing preserves inertial continuity (no jump in
-        // absolute position/velocity, only the orbital elements change).
-        // vessel.Position corresponds to CurrentTime (end of the previous tick); evaluate the
-        // dominant body and re-frame against the body state at THAT instant, not end-of-tick.
-        var dominantNow = GetDominantBodyAt(vessel.Position, startTime);
-        if (dominantNow.Id != vessel.OrbitalState!.ReferenceBodyId)
-        {
-            var (bp, bv) = BodyStateAt(dominantNow, startTime);
-            ReframeVesselToBody(vessel, dominantNow, bp, bv, startTime);
-            reference = dominantNow;
-        }
-
-        // ── Periapsis / sub-surface collision check (on-rails) ────────────
-        // The Kepler propagator works in conic sections and cannot detect when the
-        // orbital arc dips below the surface mid-step — the vessel would silently
-        // "tunnel through" the planet and reappear on the other side.
-        //
-        // Guard: if the conic is suborbital (periapsis below the body radius) OR the
-        // trajectory is radial (h≈0 — a straight fall/lob with no well-defined orbit),
-        // the path already intersects the surface. Destroy the vessel immediately
-        // instead of propagating a physically impossible trajectory.
-        //
-        // IsSuborbital() uses the true periapsis radius (valid for elliptic, hyperbolic
-        // AND radial conics). The old a*(1-e) test hid radial/hyperbolic cases where the
-        // numbers sign-flip into a misleading large-positive periapsis — that was the root
-        // of the "rocket exits orbit straight through the planet" bug under warp.
-        // Only a RADIAL conic (h≈0, degenerate) must be resolved here — it cannot be
-        // propagated by Kepler at all. A normal suborbital ELLIPSE (e.g. a vessel that
-        // lowered its periapsis to deorbit) is valid and is left to the per-slice surface
-        // check below: it coasts down realistically and only impacts when it actually reaches
-        // the surface, so the atmosphere/EDL can fly the reentry. Destroying it the instant
-        // its periapsis dips below the radius — while still at apoapsis hundreds of km up —
-        // made reentry under warp impossible.
-        if (vessel.OrbitalState.IsRadial)
-        {
-            var (refP0, refV0) = BodyStateAt(reference, startTime);
-            ResolveOnRailsImpact(vessel, reference, refP0, refV0);
-            return;
-        }
-
-        // ── Sub-step sampling so high warp cannot skip below the surface ───
-        // Even with a periapsis above the surface, a single large warp step could place
-        // the sampled point on the far side of a tight periapsis pass without ever
-        // "seeing" the dip. Walk the step in bounded slices (≤ MaxCoastStep) and check the
-        // propagated radius at each sample. If any sample is below the surface, the arc
-        // grazes the body within this step → resolve the impact at that point, never skip it.
-        double remaining   = dt;
-        double sampleTime  = startTime;
-        var (referenceStartPosition, referenceStartVelocity) =
-            BodyStateAt(reference, startTime);
-        Vector3d lastRelP  = vessel.Position - referenceStartPosition;
-        Vector3d lastRelV  = vessel.Velocity - referenceStartVelocity;
-        while (remaining > 1e-9)
-        {
-            _tickRailsSlices++;
-            double slice = System.Math.Min(remaining, MaxCoastStep);
-            if (massProperties is { } mass)
-                AdvanceCoastingAttitude(vessel, mass, reference, sampleTime, slice);
-            else
-                vessel.AdvanceCoastingAttitude(slice);
-            sampleTime  += slice;
-            remaining   -= slice;
-
-            (lastRelP, lastRelV) = KeplerPropagator.PropagateToTime(
-                vessel.OrbitalState, sampleTime, reference.GM);
-
-            // Reference body inertial state at THIS sub-step time (bodies are globally
-            // frozen at end-of-tick; the crossing/impact happens earlier).
-            var (refPosAt, refVelAt) = BodyStateAt(reference, sampleTime);
-
-            if (reference.GetAltitude(reference.Position + lastRelP) < 0.0)
-            {
-                // The conic crosses the surface inside this step — impact here.
-                vessel.Position = refPosAt + lastRelP;
-                vessel.Velocity = refVelAt + lastRelV;
-                ResolveOnRailsImpact(vessel, reference, refPosAt, refVelAt);
-                return;
-            }
-
-            // ── Mid-step SOI crossing (patched-conic) ─────────────────────
-            // The slice may have carried the vessel across an SOI boundary (e.g.
-            // into the Moon's SOI, or out of Earth's into the Sun's). Resolve the
-            // dominant body at the propagated inertial point. If it changed, commit
-            // the inertial state here, re-frame to the new dominant body with the
-            // conic's epoch set to THIS crossing time (sampleTime) — so the remaining
-            // slices, sampled at absolute times, stay phase-correct — and keep
-            // sub-stepping the rest of the step in the new conic. This walks the
-            // boundary instead of tunnelling through it under warp.
-            // Reconstruct the inertial crossing point with the reference body at the SAME
-            // instant (sampleTime), and decide the dominant body in that same frame.
-            var inertialP = refPosAt + lastRelP;
-            var inertialV = refVelAt + lastRelV;
-            var dominantHere = GetDominantBodyAt(inertialP, sampleTime);
-            if (dominantHere.Id != reference.Id)
-            {
-                vessel.Position = inertialP;
-                vessel.Velocity = inertialV;
-                var (newRefP, newRefV) = BodyStateAt(dominantHere, sampleTime);
-                ReframeVesselToBody(vessel, dominantHere, newRefP, newRefV, sampleTime);
-                reference = dominantHere;
-
-                // Only a radial (degenerate) conic must be resolved here; a suborbital ellipse
-                // in the new frame coasts down and is caught by the per-slice surface check.
-                if (vessel.OrbitalState!.IsRadial)
-                {
-                    ResolveOnRailsImpact(vessel, reference, newRefP, newRefV);
-                    return;
-                }
-
-                // Re-anchor the per-slice state from the NEW conic at this crossing time,
-                // so a crossing on the final slice still reconstructs consistently below.
-                (lastRelP, lastRelV) = KeplerPropagator.PropagateToTime(
-                    vessel.OrbitalState!, sampleTime, reference.GM);
-            }
-        }
-
-        var (referenceTargetPosition, referenceTargetVelocity) =
-            BodyStateAt(reference, targetTime);
-        vessel.Position = referenceTargetPosition + lastRelP;
-        vessel.Velocity = referenceTargetVelocity + lastRelV;
-    }
-
-    private Physics.RigidBodyMassProperties? CoastingMassProperties(Vessel vessel) =>
-        Coupled6DofIntegrationEnabled && vessel.Parts.TryGetMassProperties(out var own)
-            ? DockedCompositeMassProperties(vessel, vessel.SloshStates.Count == 0 ? own : vessel.GetMassProperties()) : null;
-
-    /// <summary>Euler/tidal attitude along the prescribed centre-of-mass conic.</summary>
-    private void AdvanceCoastingAttitude(Vessel vessel, Physics.RigidBodyMassProperties mass,
-        CelestialBody reference, double startTime, double dt)
-    {
-        if (PropellantSloshEnabled && HasSloshTanks(vessel))
-        {
-            AdvanceCoastingSlosh(vessel, reference, startTime, dt);
-            return;
-        }
-        var orbit = vessel.OrbitalState!;
-        Vector3d TidalTorque(Quaterniond orientation, double epoch)
-        {
-            if (!GravityGradientEnabled) return Vector3d.Zero;
-            var (relativePosition, _) = KeplerPropagator.PropagateToTime(orbit, epoch, reference.GM);
-            var (referencePosition, _) = BodyStateAt(reference, epoch);
-            var position = referencePosition + relativePosition;
-            var worldToBody = orientation.Inverse();
-            var torque = Vector3d.Zero;
-            foreach (var attractor in _bodies)
-            {
-                if (attractor.GM == 0) continue;
-                var (attractorPosition, _) = BodyStateAt(attractor, epoch);
-                torque += Physics.GravityGradient.ComputeTorqueBody(attractor.GM,
-                    worldToBody.Rotate(position - attractorPosition), mass.InertiaBody);
-            }
-            return torque;
-        }
-        var result = CoastingAttitudeIntegrator.Advance(vessel.Orientation,
-            vessel.Orientation.Inverse().Rotate(vessel.AngularVelocity), mass, startTime, dt, TidalTorque);
-        vessel.Orientation = result.Orientation;
-        vessel.AngularVelocity = result.Orientation.Rotate(result.AngularVelocityBody);
-    }
-
-    /// <summary>
-    /// Re-frames an on-rails vessel onto a new dominant body, recomputing its conic
-    /// in that body's frame from the SAME inertial state. The vessel's absolute
-    /// (inertial) position and velocity are unchanged — only the reference body and
-    /// the derived Keplerian elements change — so the trajectory is continuous across
-    /// the sphere-of-influence boundary (a patched-conic transition).
-    /// </summary>
-    /// <remarks>
-    /// Caller must have set <see cref="Vessel.Position"/>/<see cref="Vessel.Velocity"/>
-    /// to the inertial state at the crossing point, and pass the new body's inertial
-    /// state <paramref name="bodyPos"/>/<paramref name="bodyVel"/> AT THE SAME instant
-    /// (<paramref name="epoch"/>). The global body objects are frozen at the tick's end
-    /// time during sub-stepping, so the crossing-time body state must be supplied
-    /// explicitly (see <see cref="BodyStateAt"/>) — otherwise the relative state is
-    /// computed against the wrong frame and a spurious inertial jump appears under warp.
-    /// <paramref name="epoch"/> is the simulation time the inertial state corresponds to;
-    /// the recomputed conic stores its mean anomaly at that epoch so subsequent
-    /// propagation to absolute times stays phase-correct.
-    /// </remarks>
-    private static void ReframeVesselToBody(
-        Vessel vessel, CelestialBody newBody, Vector3d bodyPos, Vector3d bodyVel, double epoch)
-    {
-        var relPos = vessel.Position - bodyPos;
-        var relVel = vessel.Velocity - bodyVel;
-
-        vessel.OrbitalState    = KeplerPropagator.ComputeElements(
-            relPos, relVel, newBody.GM, newBody.Id, epoch);
-        vessel.ReferenceBodyId = newBody.Id;
-    }
-
     /// <summary>
     /// Inertial state (position, velocity) of a body at an arbitrary simulation time,
     /// WITHOUT mutating global body state, from the environment's ephemeris
@@ -3849,38 +3460,6 @@ public partial class Universe
             if (_bodies[i].Mass > fallback.Mass)
                 fallback = _bodies[i];
         return fallback;
-    }
-
-    /// <summary>
-    /// Resolves a certain surface impact for an on-rails vessel: marks it destroyed,
-    /// records the surface-relative impact speed, clamps the wreck to the surface for the
-    /// renderer, and drops it off rails. The vessel reenters and is destroyed — it never
-    /// bounces back to orbit or tunnels through the body (R16 user decision).
-    /// </summary>
-    /// <remarks>
-    /// <paramref name="refPos"/>/<paramref name="refVel"/> are the reference body's inertial
-    /// state AT THE IMPACT INSTANT (the bodies are globally frozen at the tick end, so under
-    /// warp the body has moved tens of thousands of km since the impact). They are used for the
-    /// impact-relative speed and the radial direction, so the wreck is clamped on the correct
-    /// side of the body (using the body's stale end-of-tick position for the direction could
-    /// put it on the far side at high warp). The surface clamp itself uses the body's current
-    /// position, since that is where the body renders this frame.
-    /// </remarks>
-    private void ResolveOnRailsImpact(
-        Vessel vessel, CelestialBody reference, Vector3d refPos, Vector3d refVel)
-    {
-        var    relP0       = vessel.Position - refPos;
-        var    relV0       = vessel.Velocity - refVel;
-        double impactSpeed = relV0.Magnitude; // conservative: full orbital speed
-
-        vessel.IsDestroyed      = true;
-        vessel.DestructionCause = VesselDestructionCause.GroundImpact;
-        vessel.CrashImpactSpeed = impactSpeed;
-        vessel.CrashSimPosition = vessel.Position;
-
-        // Clamp to the body's current surface for the renderer, along the true impact direction.
-        var dir = relP0.Magnitude > 0.0 ? relP0.Normalized : Vector3d.Up;
-        AnchorToSurface(vessel, reference, dir, 0.5);
     }
 
     // ── Factory ───────────────────────────────────────────────────────────

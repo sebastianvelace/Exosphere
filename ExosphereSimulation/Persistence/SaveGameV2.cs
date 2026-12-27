@@ -287,7 +287,7 @@ public static class SaveGameV2Codec
     public static SaveGameV2 Capture(Universe universe, SaveGameV2? metadata = null)
     {
         ArgumentNullException.ThrowIfNull(universe);
-        universe.SynchronizeSloshSaveSnapshot();
+        universe.SynchronizeCoastSaveSnapshot();
         var save = metadata ?? new SaveGameV2();
         save.SchemaVersion = SaveGameV2.CurrentSchemaVersion;
         save.SavedAtUtc = DateTimeOffset.UtcNow;

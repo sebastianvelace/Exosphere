@@ -38,18 +38,6 @@ public partial class Universe
         }
     }
 
-    internal void SynchronizeSloshSaveSnapshot()
-    {
-        // A save becomes a new committed modal epoch. Both the continued world and a
-        // restored world must begin the next coast from that same state and partition.
-        foreach (var vessel in _vessels)
-        {
-            if (IsDockedSecondary(vessel) || !HasSloshTanks(vessel)) continue;
-            CatchUpDeferredRailVessel(vessel, CurrentTime);
-            _deferredRailAnchors.Remove(vessel.Id); _nextDeferredRailDeadline.Remove(vessel.Id);
-        }
-    }
-
     private bool HasSloshTanks(Vessel primary) => SloshVesselState.HasDeclaredLiquidTanks(primary)
         || SloshMembers(primary)?.Any(m => SloshVesselState.HasDeclaredLiquidTanks(m.Vessel)) == true;
 
@@ -244,7 +232,7 @@ public partial class Universe
         finally { vessel.EndCoupledPhysicsStep(); }
     }
 
-    private void AdvanceCoastingSlosh(Vessel vessel, CelestialBody reference, double startTime, double dt)
+    private void AdvanceCoastingSlosh(Vessel vessel, CoastTrajectory coast, double startTime, double dt)
     {
         var capture = new ResourceFundingCapture(vessel.Parts.PartList, dt, false, vessel.Parts.TopologyVersion);
         var window = capture.Complete(vessel.Parts.PartList, vessel.Parts.TopologyVersion);
@@ -266,19 +254,15 @@ public partial class Universe
         {
             if (!GravityGradientEnabled) return default;
             double epoch = startTime + local;
-            var (relativePosition, _) = KeplerPropagator.PropagateToTime(vessel.OrbitalState!, epoch, reference.GM);
-            var (refPosition, _) = BodyStateAt(reference, epoch);
-            var center = refPosition + relativePosition;
+            Span<TidalSource> sources = stackalloc TidalSource[_bodies.Count];
             var q = candidate.State.Datum.Orientation; var inverse = q.Inverse();
             var torque = Vector3d.Zero;
             var fields = new List<(double GM, Vector3d R)>();
-            foreach (var attractor in _bodies)
+            foreach (var source in sources[..coast.TidalSources(epoch, sources)])
             {
-                if (attractor.GM == 0) continue;
-                var (attractorPosition, _) = BodyStateAt(attractor, epoch);
-                var r = inverse.Rotate(center - attractorPosition);
-                torque += GravityGradient.ComputeTorqueBody(attractor.GM, r, candidate.Mass.Properties.InertiaBody);
-                fields.Add((attractor.GM, r));
+                var r = inverse.Rotate(source.Separation);
+                torque += GravityGradient.ComputeTorqueBody(source.GM, r, candidate.Mass.Properties.InertiaBody);
+                fields.Add((source.GM, r));
             }
             Vector3d Differential(Vector3d point)
             {

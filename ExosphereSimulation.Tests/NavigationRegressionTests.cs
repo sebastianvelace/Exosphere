@@ -275,9 +275,12 @@ public sealed class NavigationRegressionTests
         };
         universe.AddVessel(vessel);
 
-        // Conserved heliocentric specific energy at departure.
-        var rel0 = startInertial - sun.Position;
-        double energy0 = startVel.MagnitudeSquared * 0.5 - sun.GM / rel0.Magnitude;
+        // Heliocentric specific energy after the same cruise in an independent integration of the
+        // same forces: departing 1.5 million km from the Earth, it is not a constant of the coast.
+        var (referencePosition, referenceVelocity) = CoastReference.Fly(NewSolarSystem(),
+            startInertial, startVel, universe.CurrentTime, universe.CurrentTime + plan.TimeOfFlight * 0.5);
+        double energyReference = referenceVelocity.MagnitudeSquared * 0.5
+            - sun.GM / (referencePosition - sun.Position).Magnitude;
 
         // Cruise roughly half the transfer time of flight under high warp.
         var (endPos, endVel) = RunWarp(universe, vessel, totalSeconds: plan.TimeOfFlight * 0.5, stepSeconds: 2_000.0);
@@ -286,13 +289,12 @@ public sealed class NavigationRegressionTests
         AssertFinite(endVel);
         Assert.Equal("sun", vessel.ReferenceBodyId);
 
-        // Specific orbital energy is conserved for a force-free heliocentric coast —
-        // it must not drift even after a long propagation.
+        // The energy must not drift from that of the real forces even after a long propagation.
         var relEnd = endPos - sun.Position;
         double energyEnd = endVel.MagnitudeSquared * 0.5 - sun.GM / relEnd.Magnitude;
-        double scale = System.Math.Max(1.0, System.Math.Abs(energy0));
-        Assert.True(System.Math.Abs(energy0 - energyEnd) <= scale * 1e-6,
-            $"Heliocentric specific energy drifted: {energy0:R} -> {energyEnd:R}.");
+        double scale = System.Math.Max(1.0, System.Math.Abs(energyReference));
+        Assert.True(System.Math.Abs(energyReference - energyEnd) <= scale * 1e-6,
+            $"Heliocentric specific energy drifted: {energyReference:R} -> {energyEnd:R}.");
 
         // The vessel must have travelled outward toward Mars' orbit, not stalled.
         Assert.True(relEnd.Magnitude > rDepart, "Vessel should climb toward the target orbit.");

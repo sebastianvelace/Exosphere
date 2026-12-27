@@ -71,11 +71,14 @@ public sealed class TranslunarInjectionScenarioTests(ITestOutputHelper output)
         FlyCorrection(universe, csm, moon,
             TranslunarCorrection.CreateTrim(csm, moon, universe.CurrentTime, targetPerilune), "trim");
 
-        // 4. Coast to the approach.
+        // 4. Coast to the approach. The Earth still bends the hyperbola by some 40 km of perilune
+        //    over the six hours after the trim, so the perilune is read half an hour before it.
         csm.Throttle = 0.0;
         csm.PitchYawRoll = Vector3d.Zero;
-        universe.TimeScale = 10_000.0;
-        while (universe.GetDominantBody(csm.Position) != moon && universe.CurrentTime < plan.ArrivalTime + 86_400.0)
+        universe.TimeScale = 1_000.0;
+        while (PeriapsisCaptureBurn.TimeToPeriapsis(csm.Position - moon.Position,
+                   csm.Velocity - moon.Velocity, moon.GM) > 1_800.0
+               && universe.CurrentTime < plan.ArrivalTime + 86_400.0)
             universe.Tick(1.0 / 60.0);
         Assert.Equal(moon, universe.GetDominantBody(csm.Position));
         var approach = OrbitalElements.FromStateVector(csm.Position - moon.Position,

@@ -39,9 +39,8 @@ public partial class CelestialBody
 
     /// <summary>
     /// Unnormalised J2 zonal harmonic (dimensionless). Zero (the default) keeps a
-    /// point-mass field. First-order oblateness only; Kepler-on-rails remains two-body
-    /// (same class as no third body). Active/RK4 vessels feel J2 through
-    /// <see cref="GetGravityAt"/>.
+    /// point-mass field. First-order oblateness only. Vessels feel it through
+    /// <see cref="GetGravityAt"/>, off rails and on rails alike.
     /// </summary>
     public double J2                { get; init; }
 
@@ -103,6 +102,13 @@ public partial class CelestialBody
     public OrbitalElements? PlanningElementsAt(double time) =>
         PlanningElementsSource?.Invoke(time) ?? OrbitalElements;
 
+    /// <summary>
+    /// Set by <see cref="Universe.AddBody"/>: the gravity of the whole universe this body belongs
+    /// to, for the planners that must know where a coast really goes
+    /// (<see cref="Navigation.CoastPrediction"/>).
+    /// </summary>
+    internal Func<Integrators.CoastField>? CoastFieldSource { get; set; }
+
     // ── Runtime state (updated by integrator) ─────────────────────────────
 
     /// <summary>Position in the inertial simulation frame (m).</summary>
@@ -117,6 +123,12 @@ public partial class CelestialBody
     /// instant for the time-free surface queries.
     /// </summary>
     public double StateTime { get; set; }
+
+    /// <summary>
+    /// A copy with the same constants and providers whose state a coast propagator may move to
+    /// other epochs while this body keeps the simulation's.
+    /// </summary>
+    internal CelestialBody DetachedCopy() => (CelestialBody)MemberwiseClone();
 
     // ── Computed helpers ──────────────────────────────────────────────────
 

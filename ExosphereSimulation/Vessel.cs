@@ -75,6 +75,11 @@ public class Vessel
     // ── Modo de física ────────────────────────────────────────────────────
     public bool            IsOnRails     { get; set; }
     public OrbitalElements? OrbitalState { get; set; }  // válido cuando IsOnRails = true
+    /// <summary>
+    /// Integrated free-fall path of the centre of mass while it coasts on rails; the owning
+    /// <see cref="Universe"/> keeps it for as long as <see cref="OrbitalState"/> is the conic it published.
+    /// </summary>
+    internal Integrators.CoastTrajectory? Coast { get; set; }
     public string?         ReferenceBodyId { get; set; } = "earth";
 
     // ── Controles ─────────────────────────────────────────────────────────
