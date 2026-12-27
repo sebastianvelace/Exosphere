@@ -1,6 +1,7 @@
 namespace Exosphere.Simulation.Training;
 
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
 
 /// <summary>
 /// Places a drill's vehicles in their starting situation. States are set once, at the start,
@@ -62,13 +63,28 @@ public static class TrainingSeeder
         }
     }
 
-    /// <summary>On the conic through (perilune, speed) about <paramref name="body"/>, <paramref name="lead"/> s early.</summary>
+    /// <summary>
+    /// <paramref name="lead"/> s before a passage at <paramref name="perilune"/>, on the conic through
+    /// (perilune, speed) moved until the coast really passes there: over three hours the Earth
+    /// lowers an approach by 5 km.
+    /// </summary>
     private static void PlaceBefore(Vessel vessel, CelestialBody body, double perilune, double speed, double now, double lead)
     {
-        var conic = OrbitalElements.FromStateVector(Vector3d.Right * perilune, Vector3d.Forward * speed,
-            body.GM, body.Id, now + lead);
-        var (position, velocity) = conic.GetStateAtTime(now, body.GM);
-        Place(vessel, body, position, velocity, -velocity.Normalized);
+        double aim = perilune;
+        for (int iteration = 0; ; iteration++)
+        {
+            var conic = OrbitalElements.FromStateVector(Vector3d.Right * aim, Vector3d.Forward * speed,
+                body.GM, body.Id, now + lead);
+            var (position, velocity) = conic.GetStateAtTime(now, body.GM);
+            var passage = CoastPrediction.From(body, position, velocity, now).NextPeriapsis(body, now + 2.0 * lead);
+            double error = perilune - (passage?.Radius ?? perilune);
+            if (System.Math.Abs(error) < 10.0 || iteration == 5)
+            {
+                Place(vessel, body, position, velocity, -velocity.Normalized);
+                return;
+            }
+            aim += error;
+        }
     }
 
     private static void Place(Vessel vessel, CelestialBody body, Vector3d relativePosition, Vector3d relativeVelocity,

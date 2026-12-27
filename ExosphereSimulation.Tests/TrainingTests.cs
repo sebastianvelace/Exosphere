@@ -3,6 +3,7 @@ namespace ExosphereSimulation.Tests;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Construction;
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
 using Exosphere.Simulation.Training;
 using Xunit;
 
@@ -75,6 +76,11 @@ public sealed class TrainingTests
         var moon = universe.GetBody("moon")!;
         Assert.Equal("moon", universe.GetDominantBody(player.Position).Id);
         Assert.False(TrainingGoals.IsMet(training, universe, player));
+        var passage = CoastPrediction.From(moon, player.CenterOfMass - moon.Position,
+            player.CenterOfMassVelocity - moon.Velocity, universe.CurrentTime)
+            .NextPeriapsis(moon, universe.CurrentTime + 20_000.0)!.Value;
+        Assert.InRange(passage.Radius - moon.Radius, 110_500.0, 111_500.0); // the briefing says 111 km
+        Assert.InRange(passage.Time - universe.CurrentTime, 10_700.0, 10_900.0);
         double radius = (player.Position - moon.Position).Magnitude;
         var radial = (player.Position - moon.Position).Normalized;
         var along = (player.Velocity - moon.Velocity);
