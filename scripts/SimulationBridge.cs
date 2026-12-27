@@ -303,6 +303,9 @@ public partial class SimulationBridge : Node, IPhysicsStepController
             var launchFx = new LaunchEffectsController { Name = "LaunchEffectsController" };
             worldNode.CallDeferred("add_child", launchFx);
 
+            // Dust the engines blow off the Moon and other airless ground.
+            worldNode.CallDeferred("add_child", new SurfaceDustController { Name = "SurfaceDust" });
+
             // Pre-release engine startup glow, steam and ignition flicker at the mount.
             var startupFx = new EngineStartupController { Name = "EngineStartupController" };
             worldNode.CallDeferred("add_child", startupFx);

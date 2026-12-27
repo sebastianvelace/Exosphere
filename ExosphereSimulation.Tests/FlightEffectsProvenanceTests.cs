@@ -9,6 +9,10 @@ public class FlightEffectsProvenanceTests
     public static TheoryData<string, string, double> CodeConstants() => new()
     {
         { "capsule-shock-layer", "standOffPerDiameter", CapsuleShock.StandOffPerDiameter },
+        { "surface-dust", "onsetHeightM", SurfaceDust.OnsetHeightM },
+        { "surface-dust", "referenceThrustN", SurfaceDust.ReferenceThrustN },
+        { "surface-dust", "sheetAngleDeg", SurfaceDust.SheetAngleDeg },
+        { "surface-dust", "grainSpeedMps", SurfaceDust.GrainSpeedMps },
     };
 
     [Theory]

@@ -11,6 +11,71 @@
       "variant": "drawn shock layer of Mercury, Gemini and Apollo capsules",
       "conditions": "Middle of the flight range over the heat-shield diameter, held constant during entry and scaled with the size of the body. Presentation only.",
       "uncertainty": "The stand-off changes by a factor of about two along the entry; no measurement was found for Mercury or Gemini."
+    },
+    {
+      "dataId": "surface-dust",
+      "field": "filmTable",
+      "status": "published",
+      "source": "Lane and Metzger, Estimation of Apollo lunar dust transport using optical extinction measurements, https://arxiv.org/abs/1503.00154, table 2 (nozzle height, second moment of the lofted grain sizes, radius of the eroding ground); extinction = pi/4 * Qe * M2 with Qe = 2 (section 2)",
+      "accessedDate": "2026-12-27",
+      "variant": "dust sheet under an engine firing at airless ground",
+      "conditions": "Cockpit film of the Apollo 12 descent, 50.7 s before contact to contact. Between rows the moment is interpolated in its logarithm and the radius linearly. Presentation only: no soil is removed.",
+      "uncertainty": "One landing and one method; the authors do not quantify the accuracy of the extinction, and the last 20 s were matched by eye."
+    },
+    {
+      "dataId": "surface-dust",
+      "field": "onsetHeightM",
+      "status": "published",
+      "value": 40.0,
+      "source": "Lane and Metzger, Estimation of Apollo lunar dust transport using optical extinction measurements, https://arxiv.org/abs/1503.00154, section 3: dust and erosion appear at an altitude of about 40 m",
+      "accessedDate": "2026-12-27",
+      "variant": "dust sheet under an engine firing at airless ground",
+      "conditions": "Apollo 12 at its touchdown weight; from the first row of the table (36.6 m) up to this height the sheet fades out linearly.",
+      "uncertainty": "'About 40 m'. The film was read against voice call-outs of the radar altitude."
+    },
+    {
+      "dataId": "surface-dust",
+      "field": "referenceThrustN",
+      "status": "derived",
+      "value": 12204.0,
+      "source": "NASA SP-4029, Apollo by the Numbers, selected mission weights: Apollo 12 LM at lunar landing 16,564.2 lb (7513.4 kg), https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-37_Selected_Mission_Weights.htm ; lunar surface gravity from data/bodies/moon.json (GM over radius squared)",
+      "accessedDate": "2026-12-27",
+      "variant": "dust sheet under an engine firing at airless ground",
+      "conditions": "Thrust equals weight in the slow let-down, the assumption of Lane and Metzger, section 5.1. Other thrusts and heights are compared at equal thrust over distance squared, the scaling of a plume in vacuum.",
+      "uncertainty": "A few per cent for the manoeuvres of the let-down. The scaling to other engines and bodies is an estimate: no landing film of another vehicle was used."
+    },
+    {
+      "dataId": "surface-dust",
+      "field": "sheetAngleDeg",
+      "status": "published",
+      "value": 3.0,
+      "source": "Immer, Lane, Metzger and Clements, Apollo video photogrammetry estimation of plume impingement effects, https://arxiv.org/abs/2104.07669 : 1 to 3 degrees; Lane and Metzger, Estimation of Apollo lunar dust transport using optical extinction measurements, https://arxiv.org/abs/1503.00154, section 2.2: approximately 3 degrees",
+      "accessedDate": "2026-12-27",
+      "variant": "dust sheet under an engine firing at airless ground",
+      "conditions": "The value the extinction table was measured with, so table and sheet stay consistent.",
+      "uncertainty": "1 to 3 degrees on average; one landing over a crater rim threw dust above 22 degrees, which is not drawn."
+    },
+    {
+      "dataId": "surface-dust",
+      "field": "grainSpeedMps",
+      "status": "published",
+      "value": 100.0,
+      "source": "Immer et al., https://arxiv.org/abs/2104.07669 , section 1.1: minimum speed of the grains that struck Surveyor 3, 70 m/s (Jaffe 1972) to 100 m/s (Cour-Palais et al. 1972)",
+      "accessedDate": "2026-12-27",
+      "variant": "dust sheet under an engine firing at airless ground",
+      "conditions": "One speed for the whole sheet: it sets how fast the streaks move and how fast the ground clears after the engine stops (180 m in 1.8 s).",
+      "uncertainty": "A lower bound; the best estimate of the same source is 300 to 2000 m/s. Lane and Metzger also report a faint remainder for at least 30 s after the Apollo 12 shutdown, of unknown cause and unstated amount; it is not drawn."
+    },
+    {
+      "dataId": "surface-dust",
+      "field": "sunlitDustOverGround",
+      "status": "estimated",
+      "value": 2.0,
+      "source": "Picture model of Lane and Metzger, equation C-1: ground times exp(-2 x depth) plus a bright level times (1 - exp(-depth))",
+      "accessedDate": "2026-12-27",
+      "variant": "dust sheet under an engine firing at airless ground",
+      "conditions": "dust_gain = 2 in surface_dust.gdshader. With twice the brightness of the ground, thin dust changes the contrast and not the mean brightness, as in figure 3 of the paper. Streak spacing and length are also estimates.",
+      "uncertainty": "Not measured: the paper gives its bright level only as the white of an 8-bit film frame."
     }
   ]
 }
