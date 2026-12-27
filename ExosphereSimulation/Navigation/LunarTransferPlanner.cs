@@ -21,6 +21,12 @@ public sealed record LunarTransferPlan(
     double          BPlaneAimRadius,
     double          PredictedLunarPeriapsisRadius)
 {
+    /// <summary>
+    /// Earth-relative point (m) the injection aims at for <see cref="ArrivalTime"/>, beside the Moon
+    /// by the miss that its attraction then turns into the target perilune.
+    /// </summary>
+    public Vector3d AimPosition { get; init; }
+
     public double TimeOfFlight       => ArrivalTime - BurnTime;
     public double InjectionDeltaVMag => InjectionDeltaV.Magnitude;
 }
@@ -220,7 +226,10 @@ public static partial class LunarTransferPlanner
                         circularInsertion,
                         targetRadius,
                         aimRadius,
-                        predictedPerilune);
+                        predictedPerilune)
+                    {
+                        AimPosition = targetPosition,
+                    };
                 }
             }
         }

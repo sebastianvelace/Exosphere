@@ -124,4 +124,92 @@ public sealed class LunarAimRealForcesTests(ITestOutputHelper output)
         Assert.InRange(after, -5_000.0, 5_000.0);
         Assert.True(Math.Abs(before) > 100_000.0 || double.IsNaN(before));
     }
+
+    /// <summary>The plane chosen at launch is the one that holds the Moon's arrival when the S-IVB relights.</summary>
+    [Fact]
+    public void TheLaunchPlaneContainsTheMoonAfterTheParkingCoast()
+    {
+        var (universe, earth, moon) = World(dated: true);
+        var site = LaunchSite.LoadFromJson(Path.Combine(SaturnVAscentFlight.DataDirectory(), "launch_sites", "kennedy.json"));
+        const double coast = Apollo8FlightProfile.TliIgnitionSeconds - Apollo8FlightProfile.ParkingOrbitInsertionSeconds;
+        double liftoff = universe.CurrentTime, arrival = liftoff + Apollo8FlightProfile.LoiIgnitionSeconds;
+        var moonAtArrival = moon.PlanningElementsAt(arrival)!;
+        var moonDirection = moonAtArrival.GetStateAtTime(arrival, earth.GM).position.Normalized;
+
+        double OutOfPlaneDeg(double parkingCoast)
+        {
+            var window = LunarLaunchWindow.Evaluate(earth, moonAtArrival, site, liftoff,
+                Apollo8FlightProfile.LoiIgnitionSeconds, parkingCoast, Apollo8FlightProfile.ParkingOrbitAltitudeM)!.Value;
+            var pad = (site.GetPosition(earth, liftoff) - earth.Position).Normalized;
+            double radius = earth.EquatorialRadius + Apollo8FlightProfile.ParkingOrbitAltitudeM;
+            var (position, velocity) = CoastPrediction.From(earth, pad * radius,
+                window.PlaneNormal.Cross(pad) * Math.Sqrt(earth.GM / radius), liftoff).RelativeTo(earth, liftoff + coast);
+            return Math.Asin(position.Cross(velocity).Normalized.Dot(moonDirection)) * MathUtils.RAD_TO_DEG;
+        }
+
+        double fixedPlane = OutOfPlaneDeg(0.0), driftingPlane = OutOfPlaneDeg(coast);
+        output.WriteLine($"Moon out of the parking plane at TLI: {fixedPlane:F3} deg before, {driftingPlane:F3} deg now.");
+        Assert.InRange(Math.Abs(driftingPlane), 0.0, 0.05);
+        Assert.True(Math.Abs(fixedPlane) > 0.2);
+    }
+
+    /// <summary>
+    /// From orbits the Saturn V really flew into, with their plane errors, the aim must close without
+    /// buying a plane change the S-IVB cannot pay.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("apollo8_1968.json")]
+    [InlineData("apollo11_1969.json")]
+    public void AFlownParkingOrbitClosesItsAimOnTheMoon(string? mission)
+    {
+        var root = SaturnVAscentFlight.DataDirectory();
+        Universe Fresh()
+        {
+            var fresh = Universe.LoadFromDataDirectory(root);
+            if (mission != null)
+                MissionEnvironment.Apply(fresh, MissionDefinition.LoadFromJson(Path.Combine(root, "missions", mission)), root);
+            return fresh;
+        }
+        var pad = Fresh();
+        var site = LaunchSite.LoadFromJson(Path.Combine(root, "launch_sites", "kennedy.json"));
+        var window = LunarLaunchWindow.FindNext(pad.GetBody("earth")!,
+            pad.GetBody("moon")!.PlanningElementsAt(pad.CurrentTime + Apollo8FlightProfile.LoiIgnitionSeconds)!, site,
+            pad.CurrentTime, Apollo8FlightProfile.LoiIgnitionSeconds, Apollo8FlightProfile.MinimumLaunchAzimuthDegrees,
+            Apollo8FlightProfile.MaximumLaunchAzimuthDegrees,
+            parkingCoastSeconds: Apollo8FlightProfile.TliIgnitionSeconds - Apollo8FlightProfile.ParkingOrbitInsertionSeconds,
+            parkingAltitudeM: Apollo8FlightProfile.ParkingOrbitAltitudeM)!.Value;
+
+        var flight = SaturnVAscentFlight.Fly(window.LiftoffTime, window.PlaneNormal, missionFile: mission);
+        Assert.True(flight.Inserted);
+        var (earth, moon, stack) = (flight.Earth, flight.Universe.GetBody("moon")!, flight.Vessel);
+        double now = flight.Universe.CurrentTime;
+        double departure = window.LiftoffTime + Apollo8FlightProfile.TliIgnitionSeconds;
+        const double coast = Apollo8FlightProfile.LoiIgnitionSeconds - Apollo8FlightProfile.TliIgnitionSeconds;
+        var position = stack.CenterOfMass - earth.Position;
+        var velocity = stack.CenterOfMassVelocity - earth.Velocity;
+        var conic = LunarTransferPlanner.Compute(earth.GM, moon.GM, moon.Radius, moon.SphereOfInfluence,
+            OrbitalElements.FromStateVector(position, velocity, earth.GM, earth.Id, now),
+            moon.PlanningElementsAt(departure + coast)!, departure, coast,
+            Apollo8FlightProfile.InitialLunarPeriluneAltitudeM, windowSamples: 60);
+        var plan = LunarTransferPlanner.CloseAim(conic, earth, moon, position, velocity, now);
+
+        var judge = Fresh();
+        judge.SetSimulationTime(now);
+        var judgeEarth = judge.GetBody("earth")!;
+        var (burn, parking) = CoastReference.Fly(judge, judgeEarth.Position + position, judgeEarth.Velocity + velocity,
+            now, plan.BurnTime);
+        var (time, radius) = CoastReference.Periapsis(judge, "moon", burn, parking + plan.InjectionDeltaV,
+            plan.BurnTime, plan.ArrivalTime + 40_000.0);
+        output.WriteLine($"injection {conic.InjectionDeltaVMag:F0} to {plan.InjectionDeltaVMag:F0} m/s, perilune "
+            + $"{(radius - moon.Radius) / 1000:F2} km, {time - plan.ArrivalTime:F1} s late, arrival "
+            + $"{(plan.ArrivalTime - conic.ArrivalTime) / 3600:F2} h from the conic plan.");
+        Assert.InRange(radius - moon.Radius - Apollo8FlightProfile.InitialLunarPeriluneAltitudeM, -1_000.0, 1_000.0);
+        Assert.InRange(time - plan.ArrivalTime, -30.0, 30.0);
+        Assert.InRange(plan.ArrivalTime - conic.ArrivalTime, -4.0 * 3_600.0, 4.0 * 3_600.0);
+        double impulse = stack.Parts.Parts.First(part => part.Definition.Id.StartsWith("saturn5_j2_sivb_engine")).Definition.IspVac;
+        double available = impulse * 9.80665 * Math.Log(stack.TotalMass / (stack.TotalMass - flight.SivbPropellantKg));
+        Assert.True(plan.InjectionDeltaVMag < available,
+            $"The injection asks {plan.InjectionDeltaVMag:F0} m/s of a stage that holds {available:F0} m/s.");
+    }
 }

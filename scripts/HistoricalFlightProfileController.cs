@@ -163,7 +163,10 @@ public partial class HistoricalFlightProfileController : Node
         _pendingApolloLaunchWindow = LunarLaunchWindow.FindNext(earth, moonAtArrival, site,
             earliestLiftoffTime, liftoffToArrival,
             Apollo8FlightProfile.MinimumLaunchAzimuthDegrees,
-            Apollo8FlightProfile.MaximumLaunchAzimuthDegrees);
+            Apollo8FlightProfile.MaximumLaunchAzimuthDegrees,
+            parkingCoastSeconds: Apollo8FlightProfile.TliIgnitionSeconds
+                - Apollo8FlightProfile.ParkingOrbitInsertionSeconds,
+            parkingAltitudeM: Apollo8FlightProfile.ParkingOrbitAltitudeM);
         if (_pendingApolloLaunchWindow is not { } window)
         {
             GD.PrintErr("[HISTORICAL] No Apollo launch window within 24 h; launching due east.");
@@ -1448,10 +1451,9 @@ public partial class HistoricalFlightProfileController : Node
             bridge.SetWarpIndex(0);
             // Aim at the perilune altitude through the predicted encounter, not at the point
             // the TLI plan estimated (that left a 211 km perilune instead of 111 km).
-            var aim = plan.EarthTransferOrbit.GetStateAtTime(plan.ArrivalTime, earth.GM).position;
             var moon = universe.GetBody("moon")!;
             _apolloMidcourseBurn = TranslunarCorrection.Create(vessel, earth, moon, universe.CurrentTime,
-                plan.ArrivalTime, aim, moon.Radius + Apollo8FlightProfile.InitialLunarPeriluneAltitudeM,
+                plan.ArrivalTime, plan.AimPosition, moon.Radius + Apollo8FlightProfile.InitialLunarPeriluneAltitudeM,
                 out double periluneError);
             if (!(System.Math.Abs(periluneError) < TranslunarCorrection.PeriluneToleranceM))
                 GD.PrintErr($"[HISTORICAL] Midcourse aim did not converge (perilune error {periluneError:F0} m); "

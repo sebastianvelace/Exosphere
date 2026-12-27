@@ -40,9 +40,10 @@ public static class TranslunarCorrection
     /// <summary>Perilune error (m) below which the aim is taken as solved.</summary>
     public const double PeriluneToleranceM = 200.0;
 
-    /// <param name="aimPosition">The aim point of the injection (Earth-relative at
-    /// <paramref name="arrivalTime"/>), used when the flown path misses the Moon altogether. A path
-    /// that reaches it keeps the side it passes on.</param>
+    /// <param name="aimPosition">The aim point of the injection
+    /// (<see cref="LunarTransferPlan.AimPosition"/>, Earth-relative at <paramref name="arrivalTime"/>);
+    /// it fixes which side of the Moon the trajectory passes, and replaces the flown arrival when
+    /// that misses the Moon's sphere of influence altogether.</param>
     public static LambertGuidedBurn Create(Vessel vessel, CelestialBody earth, CelestialBody moon,
         double epoch, double arrivalTime, Vector3d aimPosition, double targetPeriluneRadius,
         double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0) =>
@@ -71,43 +72,40 @@ public static class TranslunarCorrection
         var velocity = vessel.CenterOfMassVelocity - earth.Velocity;
         var normal = position.Cross(velocity);
         var (moonPosition, moonVelocity) = ephemeris.GetStateAtTime(arrivalTime, earth.GM);
-        var (arrivalPosition, arrivalVelocity) = OrbitalElements.FromStateVector(position, velocity, earth.GM,
-            earth.Id, epoch).GetStateAtTime(arrivalTime, earth.GM);
-        var bAxis = (arrivalVelocity - moonVelocity).Normalized
-            .Cross(moonPosition.Cross(moonVelocity).Normalized).Normalized;
-        // The impact parameter follows the shift one to one, signed by the side of the Moon.
         var moonNormal = moonPosition.Cross(moonVelocity).Normalized;
+        var (arrival, arrivalVelocity) = OrbitalElements.FromStateVector(position, velocity, earth.GM,
+            earth.Id, epoch).GetStateAtTime(arrivalTime, earth.GM);
+        var approach = (arrivalVelocity - moonVelocity).Normalized;
+        var beside = approach.Cross(moonNormal).Normalized;
+        var across = approach.Cross(beside);
+        double side = (aimPosition - moonPosition).Dot(beside) < 0.0 ? -1.0 : 1.0;
 
-        CoastPassage? Passage(double shift) => CoastPrediction.From(earth, position,
-                LambertSolver.Solve(earth.GM, position, arrivalPosition + bAxis * shift, timeOfFlight, normal)
-                    .DepartureVelocity, epoch)
+        CoastPassage? Passage(Vector3d aim) => CoastPrediction.From(earth, position,
+                LambertSolver.Solve(earth.GM, position, aim, timeOfFlight, normal).DepartureVelocity, epoch)
             .NextPeriapsis(moon, epoch + 1.2 * timeOfFlight);
 
-        double shift = 0.0, slope = 1.0, previousShift = double.NaN, previousMiss = double.NaN;
-        var passage = Passage(shift);
+        var passage = Passage(arrival);
         if (passage == null)
         {
-            // The flown path misses the Moon altogether: start from the point the injection aimed at.
-            shift = (aimPosition - arrivalPosition).Dot(bAxis);
-            passage = Passage(shift);
+            arrival = aimPosition;
+            passage = Passage(arrival);
         }
-        double side = passage is { } first && first.ImpactParameter(moonNormal) < 0.0 ? -1.0 : 1.0;
+        double tiltMiss = passage is { } first ? LunarTransferPlanner.KeptOutOfPlaneMiss(
+            first.MissVector(moonNormal).OutOfPlane, first.ImpactParameterFor(targetPeriluneRadius)) : 0.0;
         predictedPeriluneErrorM = double.NaN;
         for (int iteration = 0; passage is { } flown; iteration++)
         {
-            double miss = flown.ImpactParameter(moonNormal);
-            predictedPeriluneErrorM = side * miss > 0.0
-                ? flown.Radius - targetPeriluneRadius : -flown.Radius - targetPeriluneRadius;
+            var (inPlane, outOfPlane) = flown.MissVector(moonNormal);
+            predictedPeriluneErrorM = (side * inPlane > 0.0 ? flown.Radius : -flown.Radius) - targetPeriluneRadius;
             // The last pass only evaluates the final aim, so the reported error is its own.
             if (System.Math.Abs(predictedPeriluneErrorM) < PeriluneToleranceM || iteration == 12) break;
-            if (!double.IsNaN(previousShift) && miss != previousMiss)
-                slope = (miss - previousMiss) / (shift - previousShift);
-            (previousShift, previousMiss) = (shift, miss);
-            shift += (side * flown.ImpactParameterFor(targetPeriluneRadius) - miss) / slope;
-            passage = Passage(shift);
+            // The miss vector follows the aim point nearly one to one.
+            double whole = flown.ImpactParameterFor(targetPeriluneRadius);
+            arrival += beside * (side * System.Math.Sqrt(whole * whole - tiltMiss * tiltMiss) - inPlane)
+                + across * (tiltMiss - outOfPlane);
+            passage = Passage(arrival);
             if (passage == null) predictedPeriluneErrorM = double.NaN;
         }
-        return new LambertGuidedBurn(arrivalPosition + bAxis * shift, arrivalTime, epoch, normal,
-            cutoffDeltaVMps, maximumBurnSeconds);
+        return new LambertGuidedBurn(arrival, arrivalTime, epoch, normal, cutoffDeltaVMps, maximumBurnSeconds);
     }
 }

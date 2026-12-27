@@ -103,15 +103,21 @@ public readonly record struct CoastPassage(
         System.Math.Sqrt(System.Math.Max(0.0, Velocity.MagnitudeSquared - 2.0 * Gm / Position.Magnitude));
 
     /// <summary>
-    /// Miss distance the path would have without the body's own attraction (m), signed by the sense
-    /// of the passage about <paramref name="normal"/>. It follows the aim point one to one, where the
-    /// periapsis radius does not.
+    /// Where the approach asymptote pierces the B-plane: the miss vector the path would have without
+    /// the body's own attraction (m), which follows an aim point one to one where the periapsis does
+    /// not. <c>InPlane</c> lies in the plane of <paramref name="normal"/> and is positive when the
+    /// passage turns about it, negative when it turns the other way; <c>OutOfPlane</c> is across it.
     /// </summary>
-    public double ImpactParameter(Vector3d normal)
+    public (double InPlane, double OutOfPlane) MissVector(Vector3d normal)
     {
         var angularMomentum = Position.Cross(Velocity);
-        double distance = angularMomentum.Magnitude / ExcessSpeed;
-        return angularMomentum.Dot(normal) < 0.0 ? -distance : distance;
+        var eccentricity = Velocity.Cross(angularMomentum) / Gm - Position.Normalized;
+        double e = eccentricity.Magnitude;
+        var axis = eccentricity / e;
+        var incoming = axis / e + angularMomentum.Normalized.Cross(axis) * System.Math.Sqrt(1.0 - 1.0 / (e * e));
+        var miss = incoming.Cross(angularMomentum) / ExcessSpeed;
+        var inPlane = incoming.Cross(normal).Normalized;
+        return (miss.Dot(inPlane), miss.Dot(incoming.Cross(inPlane)));
     }
 
     /// <summary>Impact parameter (m) that gives a periapsis radius at this passage's excess speed.</summary>

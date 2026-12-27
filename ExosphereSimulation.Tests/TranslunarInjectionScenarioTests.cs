@@ -46,7 +46,7 @@ public sealed class TranslunarInjectionScenarioTests(ITestOutputHelper output)
         Assert.NotNull(sivb);
         universe.AddVessel(sivb!);
         var csm = stack;
-        var aim = plan.EarthTransferOrbit.GetStateAtTime(plan.ArrivalTime, earth.GM).position;
+        var aim = plan.AimPosition;
         double targetPerilune = moon.Radius + Apollo8FlightProfile.InitialLunarPeriluneAltitudeM;
         CoastUntil(universe, plan.BurnTime + 6.0 * 3_600.0, warp: 1_000.0);
         var correction = TranslunarCorrection.Create(csm, earth, moon, universe.CurrentTime,
@@ -118,7 +118,7 @@ public sealed class TranslunarInjectionScenarioTests(ITestOutputHelper output)
             burn.Advance(vessel, body, dt, t);
             if (double.IsNaN(initial)) initial = burn.RemainingDeltaVMps;
         }, () => burn.IsFinished, universe.CurrentTime + 1_200.0);
-        output.WriteLine($"{label} {burn.Status} initial dv={initial:F2} m/s burn={burn.BurnSeconds:F1}s");
+        output.WriteLine($"{label} {burn.Status} initial dv={initial:F2} m/s burn={burn.BurnSeconds:F1}s residual={burn.RemainingDeltaVMps:F2} m/s");
         Assert.Equal(LambertGuidedBurnStatus.Completed, burn.Status);
         vessel.PitchYawRoll = Vector3d.Zero;
         return initial;
