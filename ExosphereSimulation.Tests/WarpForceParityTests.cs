@@ -5,6 +5,7 @@ using Exosphere.Simulation.Campaign;
 using Exosphere.Simulation.Construction;
 using Exosphere.Simulation.Environment;
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Persistence;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -186,6 +187,64 @@ public sealed class WarpForceParityTests(ITestOutputHelper output)
         var reference = Fly(1_000.0, 1.0 / 60.0);
         Assert.InRange((Fly(100_000.0, 1.0 / 60.0) - reference).Magnitude, 0.0, 1e-3);
         Assert.InRange((Fly(10_000.0, 1.0 / 37.0) - reference).Magnitude, 0.0, 1e-3);
+    }
+
+    /// <summary>The scheduler defers the vessels nobody flies; their path must not notice.</summary>
+    [Fact]
+    public void APassiveVesselCoastsAsTheActiveOneDoes()
+    {
+        double Radius(CelestialBody earth, int index) => earth.EquatorialRadius + 1_000_000.0 + 400_000.0 * index;
+
+        Vector3d[] Fly(int active, int count, double warp)
+        {
+            var universe = Universe.LoadFromDataDirectory(SaturnVAscentFlight.DataDirectory());
+            var earth = universe.GetBody("earth")!;
+            var vessels = new List<Vessel>();
+            for (int i = 0; i < count; i++)
+            {
+                double radius = Radius(earth, i);
+                vessels.Add(new Vessel($"coast{i}"));
+                Release(universe, vessels[i], earth.Position + Vector3d.Right * radius,
+                    earth.Velocity + new Vector3d(0.0, 0.8, 0.6) * (Math.Sqrt(earth.GM / radius) * 1.1));
+            }
+            universe.ActiveVessel = vessels[active];
+            Warp(universe, warp, 2.0 * 86_400.0);
+            return vessels.Select(v => v.Position - earth.Position).ToArray();
+        }
+
+        var first = Fly(active: 0, count: 5, warp: 1_000.0);
+        var last = Fly(active: 4, count: 5, warp: 100_000.0);
+        for (int i = 0; i < first.Length; i++)
+            Assert.InRange((first[i] - last[i]).Magnitude, 0.0, 1e-3);
+    }
+
+    [Theory]
+    [InlineData(1_000.0)]
+    [InlineData(100_000.0)]
+    public void ASaveMadeDuringACoastContinuesExactly(double warp)
+    {
+        var root = SaturnVAscentFlight.DataDirectory();
+        var catalog = PartCatalog.LoadFromDirectory(Path.Combine(root, "parts"));
+        var universe = Universe.LoadFromDataDirectory(root);
+        var earth = universe.GetBody("earth")!;
+        double radius = earth.EquatorialRadius + 1_500_000.0;
+        var vessel = Eagle();
+        Release(universe, vessel, earth.Position + Vector3d.Right * radius,
+            earth.Velocity + new Vector3d(0.0, 0.8, 0.6) * (Math.Sqrt(earth.GM / radius) * 1.3));
+        Warp(universe, warp, 40_000.0);
+
+        string json = SaveGameV2Json.Serialize(SaveGameV2Codec.Capture(universe));
+        var restored = Universe.LoadFromDataDirectory(root);
+        SaveGameV2Codec.Restore(restored, SaveGameV2Json.DeserializeOrMigrate(json), catalog);
+        Warp(universe, warp, 140_000.0);
+        Warp(restored, warp, 140_000.0);
+
+        var copy = restored.ActiveVessel!;
+        Assert.Equal(universe.CurrentTime, restored.CurrentTime);
+        Assert.Equal(vessel.Position, copy.Position);
+        Assert.Equal(vessel.Velocity, copy.Velocity);
+        Assert.Equal(vessel.Orientation, copy.Orientation);
+        Assert.Equal(vessel.AngularVelocity, copy.AngularVelocity);
     }
 
     /// <summary>
