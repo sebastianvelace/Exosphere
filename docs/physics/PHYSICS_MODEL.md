@@ -78,6 +78,13 @@ sub-solar points agree with Horizons to 0.1°. That frame is the principal-axes 
 gravity field needs; selenographic (mean-Earth) coordinates differ from it by 0.03° (about
 0.9 km), which a landing-site target must correct.
 
+Dated missions also fly the Moon's GRGM1200A field to degree 60 (`MissionEnvironment.LunarGravityDegree`,
+97.5% of the anomaly at 100 km). Only the degrees that still reach the vessel are summed
+(`SphericalHarmonicGravity.DegreeAt`), so the field costs about 0.1 ms per vessel and tick near the
+Moon and a few microseconds elsewhere. It draws Columbia's 66.1 × 54.5 n mi orbit to 63.1 × 56.7 by
+100:40 GET (flown 63.7 × 56.0, `LunarGravityFieldTests`). A vessel on rails under time warp follows
+a conic and does not feel it. Undated flights keep a point-mass Moon.
+
 `CelestialBody.GetRotatingBasis` is the single source of these axes: surface sites, lunar
 gravity and the drawn globes (`FloatingOrigin.TextureBasis`) all read it. East-positive
 longitude makes the texture axes a reflection, so the globe meshes are turned by the proper

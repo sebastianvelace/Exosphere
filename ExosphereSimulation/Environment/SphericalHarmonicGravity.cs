@@ -17,6 +17,9 @@ public sealed class SphericalHarmonicGravity : IGravityField
 {
     public const int MaximumDegree = 120;
 
+    /// <summary>Attenuation (R/r)ⁿ below which a degree is left out: far under double precision of the central term.</summary>
+    private const double NegligibleAttenuation = 1e-12;
+
     private readonly double _gm;
     private readonly double _radius;
     private readonly int _degree;
@@ -77,12 +80,25 @@ public sealed class SphericalHarmonicGravity : IGravityField
         return xAxis * a.X + yAxis * a.Y + zAxis * a.Z;
     }
 
+    /// <summary>
+    /// Highest degree that can still be felt at a distance (m) from the centre. Degree n fades as
+    /// (R/r)ⁿ, so a field at the Moon's distance costs six degrees, and all of them near the surface.
+    /// </summary>
+    public int DegreeAt(double distance)
+    {
+        if (distance <= _radius) return _degree;
+        double degree = System.Math.Ceiling(
+            System.Math.Log(NegligibleAttenuation) / System.Math.Log(_radius / distance));
+        return (int)System.Math.Min(_degree, degree);
+    }
+
     /// <summary>Acceleration (m/s², body-fixed axes) at a body-fixed position (m).</summary>
     public Vector3d AccelerationBodyFixed(Vector3d r)
     {
         double r2 = r.MagnitudeSquared;
         if (r2 < 1.0) return Vector3d.Zero;
-        int size = _degree + 2;
+        int degree = DegreeAt(System.Math.Sqrt(r2));
+        int size = degree + 2;
         int length = Index(size, size) + 1;
         var v = _v;
         if (v == null || v.Length < length) _v = v = new double[length];
@@ -119,8 +135,8 @@ public sealed class SphericalHarmonicGravity : IGravityField
         }
 
         double ax = 0.0, ay = 0.0, az = 0.0;
-        for (int m = 0; m <= _degree; m++)
-            for (int n = m; n <= _degree; n++)
+        for (int m = 0; m <= degree; m++)
+            for (int n = m; n <= degree; n++)
             {
                 double c = _c[Index(n, m)], s = _s[Index(n, m)];
                 if (m == 0)
