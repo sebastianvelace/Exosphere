@@ -28,13 +28,14 @@ public class VaporConeTests
     public void Cone_IsAbsentWithoutAirData(double mach, double altitudeM, double cosine) =>
         Assert.Equal(0.0, VaporCone.Strength(mach, altitudeM, cosine));
 
-    // Station as a fraction of the height, and hull diameter there, off the drawn stack of each launcher.
+    // Station as a fraction of the height, and hull diameter there, off the drawn stack of each launcher. The commercial
+    // ones are published lengths: Falcon 9 (70.0 - 13.1 m) / 70.0 m, New Glenn (98.0 - 21.9 m) / 98.0 m, each +-0.01.
     [Theory]
     [InlineData("apollo11_saturn5_as506_1969.json", 0.35, 0.50, 10.06)] // aft of the first/second stage transition
     [InlineData("apollo8_saturn5_as503_1968.json", 0.35, 0.50, 10.06)]
-    [InlineData("falcon9_block5_standard_2025.json", 0.79, 0.81, 5.2)]  // base of the fairing
+    [InlineData("falcon9_block5_standard_2025.json", 0.803, 0.823, 5.2)]  // base of the fairing
     [InlineData("falcon9_block5_extended_2025.json", 0.74, 0.76, 5.2)]
-    [InlineData("newglenn_7x2_public_2026.json", 0.79, 0.81, 7.0)]
+    [InlineData("newglenn_7x2_public_2026.json", 0.767, 0.787, 7.0)]
     [InlineData("starship_flight7_block2_2025.json", 0.83, 0.86, 9.0)]  // base of the nose cone
     [InlineData("starship_flight12_v3_2026.json", 0.83, 0.86, 9.0)]
     [InlineData("starship_flight15_v3_2026.json", 0.83, 0.86, 9.0)]
