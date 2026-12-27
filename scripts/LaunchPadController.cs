@@ -232,12 +232,10 @@ public partial class LaunchPadController : Node3D
         var steel     = Mat(new Color(0.55f, 0.56f, 0.58f), 0.55f, 0.85f); // grey lattice steel
         var darkSteel = Mat(new Color(0.28f, 0.28f, 0.31f), 0.60f, 0.80f); // OLM / dark steel
         var insul     = Mat(new Color(0.63f, 0.62f, 0.58f), 0.82f, 0.20f); // weathered cryogenic steel
-        var cladding  = Mat(new Color(0.28f, 0.24f, 0.20f), 0.93f, 0.08f); // rusted campus walls
         // Weathered, slightly lighter concrete for the wide tarmac, plus a mid
         // scorch tone between clean concrete and fully-charred burnt.
         var tarmac    = Mat(new Color(0.30f, 0.30f, 0.28f), 0.96f, 0.0f); // weathered apron
         var scorch    = Mat(new Color(0.16f, 0.15f, 0.13f), 0.97f, 0.0f); // blast-zone stain
-        var sandFill  = Mat(new Color(0.31f, 0.28f, 0.21f), 0.98f, 0.0f);
         var gravel    = Mat(new Color(0.20f, 0.19f, 0.17f), 0.98f, 0.0f);
         var asphalt   = Mat(new Color(0.08f, 0.085f, 0.08f), 0.96f, 0.0f);
         var paint     = Mat(new Color(0.62f, 0.52f, 0.22f), 0.88f, 0.0f);
@@ -253,12 +251,10 @@ public partial class LaunchPadController : Node3D
             return;
         }
 
-        BuildStarbaseCivilWorks(sandFill, gravel, asphalt, tarmac, concDark, paint);
-        BuildSupportCampus(cladding, darkSteel, asphalt, paint, insul, steel);
+        // Tanks, bunkers and roads around the mount come from the map, over the photograph of the site.
+        BuildStarbaseCivilWorks(gravel, tarmac, concDark);
         BuildOrbitalLaunchMount(darkSteel, concDark);
         BuildMechazillaTower(steel, darkSteel);
-        BuildTankFarm(insul, steel);
-        BuildGroundSupport(insul, steel, darkSteel, concrete, concDark);
         BuildStarbaseGeospatialContext();
         ApplyLaunchSurfaceMaterials();
         BuildNightFloodlights();
@@ -272,8 +268,6 @@ public partial class LaunchPadController : Node3D
         // material families few so the launch complex still batches efficiently.
         var concrete = CreateLaunchSurfaceMaterial(
             new Color(0.34f, 0.33f, 0.31f), 0.24f, 0.18f, 0.08f, 0.04f);
-        var asphalt = CreateLaunchSurfaceMaterial(
-            new Color(0.08f, 0.085f, 0.08f), 0.32f, 0.25f, 0.11f, 0.12f);
         var sand = CreateLaunchSurfaceMaterial(
             new Color(0.31f, 0.28f, 0.21f), 0.18f, 0.34f, 0.16f, 0.0f);
         var gravel = CreateLaunchSurfaceMaterial(
@@ -288,16 +282,10 @@ public partial class LaunchPadController : Node3D
 
         if (IsStarbaseSite)
         {
-            ApplySurface("OrbitalPadApron", concrete);
+            // Pale like the yard around it in the photograph.
+            ApplySurface("OrbitalPadApron", CreateLaunchSurfaceMaterial(
+                new Color(0.60f, 0.57f, 0.51f), 0.24f, 0.18f, 0.08f, 0.0f));
             ApplySurface("OlmFoundationMat", gravel);
-            // Graded caliche, as bright as the yard around it in the NAIP photograph.
-            var fill = CreateLaunchSurfaceMaterial(
-                new Color(0.76f, 0.71f, 0.60f), 0.28f, 0.22f, 0.08f, 0.0f);
-            ApplySurface("WestSupportFill", fill);
-            ApplySurface("EastUtilityFill", fill);
-            ApplySurface("PersonnelParking", asphalt);
-            ApplySurface("StateHighway4Access", asphalt);
-            ApplySurface("TankFarmServiceLane", asphalt);
         }
         else
         {
@@ -481,87 +469,13 @@ public partial class LaunchPadController : Node3D
             : "LaunchPadController_Kennedy";
     }
 
-    private void BuildSupportCampus(StandardMaterial3D wall, StandardMaterial3D roof,
-        StandardMaterial3D asphalt, StandardMaterial3D paint,
-        StandardMaterial3D equipment, StandardMaterial3D steel)
-    {
-        // Campus fill is broken into a west support pad and east utilities pad so wetland
-        // strips remain visible instead of covering Boca Chica with one rectangular slab.
-        Spawn("WestSupportFill", new BoxMesh { Size = new Vector3(200f * U, 1.0f * U, 120f * U) },
-            wall, new Vector3(-75f * U, GradeY - 0.5f * U, 75f * U));
-        Spawn("EastUtilityFill", new BoxMesh { Size = new Vector3(125f * U, 1.0f * U, 175f * U) },
-            wall, new Vector3(105f * U, GradeY - 0.5f * U, 18f * U));
-
-        foreach (var b in LaunchSupportCampusSpec.StarbasePostDeluge)
-            BuildMetalBuilding(b, wall, roof, paint);
-
-        // Personnel parking opposite the VLA along the simplified Highway 4 corridor.
-        Spawn("PersonnelParking", new BoxMesh { Size = new Vector3(62f * U, 0.16f * U, 42f * U) },
-            asphalt, new Vector3(-134f * U, GradeY + 0.10f * U, 66f * U));
-        for (int row = 0; row < 4; row++)
-        for (int stall = 0; stall < 10; stall++)
-            Spawn($"ParkingMark{row}_{stall}", new BoxMesh
-                { Size = new Vector3(0.10f * U, 0.03f * U, 5f * U) }, paint,
-                new Vector3((-159f + stall * 5.5f) * U, GradeY + 0.20f * U,
-                    (51f + row * 10f) * U));
-
-        // Electrical substation: shared transformer/bus geometry, visually fenced by rails.
-        Spawn("SubstationSlab", new BoxMesh { Size = new Vector3(30f * U, 0.25f * U, 22f * U) },
-            asphalt, new Vector3(-42f * U, GradeY + 0.12f * U, -62f * U));
-        for (int i = 0; i < 6; i++)
-        {
-            Spawn($"Transformer{i}", new BoxMesh { Size = new Vector3(3.2f * U, 3.0f * U, 2.4f * U) },
-                equipment, new Vector3((-53f + (i % 3) * 10f) * U, GradeY + 1.5f * U,
-                    (-67f + (i / 3) * 10f) * U));
-        }
-
-        // Two process vessels at the documented desalination category (layout estimated).
-        foreach (float south in new[] { -55f, -69f })
-            Spawn("WaterProcessTank", new CylinderMesh
-                { TopRadius = 3.5f * U, BottomRadius = 3.5f * U,
-                    Height = 9f * U, RadialSegments = 20 }, equipment,
-                new Vector3(116f * U, GradeY + 4.5f * U, south * U));
-
-        // Retention pond and raised berm for storm/deluge handling.
-        var water = Mat(new Color(0.08f, 0.20f, 0.24f), 0.30f, 0.05f);
-        Spawn("RetentionPond", new BoxMesh { Size = new Vector3(55f * U, 0.12f * U, 28f * U) },
-            water, new Vector3(112f * U, GradeY - 0.45f * U, -105f * U));
-        foreach (var (x, z, sx, sz) in new[]
-        {
-            (84.5f, -105f, 2f, 32f), (139.5f, -105f, 2f, 32f),
-            (112f, -121f, 57f, 2f), (112f, -89f, 57f, 2f),
-        })
-            Spawn("PondBerm", new BoxMesh { Size = new Vector3(sx * U, 1.2f * U, sz * U) },
-                wall, new Vector3(x * U, GradeY + 0.25f * U, z * U));
-    }
-
-    private void BuildMetalBuilding(CampusBuildingSpec b, StandardMaterial3D wall,
-        StandardMaterial3D roof, StandardMaterial3D accent)
-    {
-        Spawn($"Campus_{b.Id}", new BoxMesh { Size = new Vector3(
-            (float)b.Width * U, (float)b.Height * U, (float)b.Depth * U) }, wall,
-            new Vector3((float)b.East * U, GradeY + (float)b.Height * U * 0.5f,
-                (float)b.South * U));
-        Spawn($"Campus_{b.Id}_Roof", new BoxMesh { Size = new Vector3(
-            ((float)b.Width + 0.8f) * U, 0.35f * U, ((float)b.Depth + 0.8f) * U) }, roof,
-            new Vector3((float)b.East * U, GradeY + ((float)b.Height + 0.18f) * U,
-                (float)b.South * U));
-        Spawn($"Campus_{b.Id}_Door", new BoxMesh
-            { Size = new Vector3(System.Math.Min((float)b.Width * 0.35f, 6f) * U,
-                System.Math.Min((float)b.Height * 0.65f, 4.5f) * U, 0.18f * U) }, accent,
-            new Vector3((float)b.East * U,
-                GradeY + System.Math.Min((float)b.Height * 0.65f, 4.5f) * U * 0.5f,
-                ((float)b.South - (float)b.Depth * 0.5f - 0.10f) * U));
-    }
-
     /// <summary>
     /// One coherent grade-level civil assembly for Boca Chica. This replaces the former
     /// stack of overlapping 700 m ground boxes, four apron skins and duplicated roads.
     /// Dimensions are in metres and share <see cref="GradeY"/> with every structural footing.
     /// </summary>
-    private void BuildStarbaseCivilWorks(StandardMaterial3D sandFill, StandardMaterial3D gravel,
-        StandardMaterial3D asphalt, StandardMaterial3D concrete, StandardMaterial3D joint,
-        StandardMaterial3D paint)
+    private void BuildStarbaseCivilWorks(StandardMaterial3D gravel, StandardMaterial3D concrete,
+        StandardMaterial3D joint)
     {
         // Do not add a solid island/skirt under the site. The EarthGround shader owns
         // the continuous marsh/sand/water context; an opaque cylinder here becomes a
@@ -594,16 +508,6 @@ public partial class LaunchPadController : Node3D
                 new Vector3(0, -Mathf.RadToDeg(a), 0));
         }
 
-        // Highway 4 / site access approaches from inland and terminates west of the pad.
-        const float roadYawDeg = -5f;
-        var roadCentre = new Vector3(-92f, 0.12f, 58f);
-        SpawnRot("StateHighway4Access",
-            new BoxMesh { Size = new Vector3(14f * U, 0.18f * U, 330f * U) },
-            asphalt, roadCentre * U + new Vector3(0, GradeY, 0), new Vector3(0, roadYawDeg, 0));
-        Spawn("TankFarmServiceLane",
-            new BoxMesh { Size = new Vector3(115f * U, 0.16f * U, 11f * U) },
-            asphalt, new Vector3(52f * U, GradeY + 0.11f * U, 38f * U));
-
         // Expansion joints are sparse and non-coplanar with the slab to avoid z-fighting.
         for (int i = -2; i <= 2; i++)
         {
@@ -615,13 +519,6 @@ public partial class LaunchPadController : Node3D
                 joint, new Vector3(0, GradeY + 0.37f * U, i * 18f * U));
         }
 
-        // The marks follow the road, which is not aligned with the pad grid.
-        var roadDirection = Vector3.Back.Rotated(Vector3.Up, Mathf.DegToRad(roadYawDeg));
-        for (int i = 0; i < 12; i++)
-            SpawnRot($"HighwayCenterMark{i}", new BoxMesh
-                { Size = new Vector3(0.35f * U, 0.04f * U, 8f * U) },
-                paint, (roadCentre + roadDirection * (-154f + i * 28f)) * U
-                    + new Vector3(0, GradeY + 0.11f * U, 0), new Vector3(0, roadYawDeg, 0));
     }
 
     private void BuildNightFloodlights()
@@ -914,141 +811,6 @@ public partial class LaunchPadController : Node3D
             };
             streak.SetSurfaceOverrideMaterial(0, mat);
             AddChild(streak);
-        }
-    }
-
-    // ── Propellant lines, GSE blockhouse and water-deluge tower ───────────
-    private void BuildGroundSupport(StandardMaterial3D insul, StandardMaterial3D steel,
-                                    StandardMaterial3D darkSteel, StandardMaterial3D concrete,
-                                    StandardMaterial3D concDark)
-    {
-        const float padY = GradeY;
-
-        // ── Propellant pipe runs from the tank farm toward the OLM ─────────
-        // The tank farm sits near (+45,+45). Run a couple of insulated lines on
-        // low pipe-rack supports angling in toward the mount QD side.
-        var pipeStart = new Vector3(40f * U, padY, 40f * U);
-        var pipeEnd   = new Vector3(13f * U, padY, 13f * U);
-        Vector3 d     = pipeEnd - pipeStart;
-        float   run   = new Vector2(d.X, d.Z).Length();
-        float   yaw   = Mathf.RadToDeg(Mathf.Atan2(d.Z, d.X));
-        Vector3 pmid  = (pipeStart + pipeEnd) * 0.5f;
-
-        foreach (var (lane, tag) in new[] { (-1.4f * U, "LOX"), (1.4f * U, "CH4") })
-        {
-            // Perpendicular offset so the two lines run parallel.
-            float ox =  Mathf.Sin(Mathf.Atan2(d.Z, d.X)) * lane;
-            float oz = -Mathf.Cos(Mathf.Atan2(d.Z, d.X)) * lane;
-            var pipe = new MeshInstance3D
-            {
-                Name            = $"Pipe{tag}",
-                Mesh            = new CylinderMesh
-                    { TopRadius = 0.9f * U, BottomRadius = 0.9f * U, Height = run, RadialSegments = 10 },
-                Position        = new Vector3(pmid.X + ox, padY + 1.6f * U, pmid.Z + oz),
-                // Cylinder default axis is +Y; lay it down along the run direction.
-                RotationDegrees = new Vector3(0, -yaw, 90f),
-            };
-            pipe.SetSurfaceOverrideMaterial(0, insul);
-            AddChild(pipe);
-        }
-
-        // Low pipe-rack support posts under the lines.
-        int racks = 5;
-        for (int i = 1; i < racks; i++)
-        {
-            float t = i / (float)racks;
-            Vector3 p = pipeStart.Lerp(pipeEnd, t);
-            Spawn($"PipeRack{i}", new BoxMesh { Size = new Vector3(4.5f * U, 1.6f * U, 0.6f * U) },
-                steel, new Vector3(p.X, padY + 0.8f * U, p.Z));
-        }
-
-        // ── Deluge header tank and continuous high-flow pipe route ─────
-        // The actual post-2023 system is dominated by ground-level storage and a
-        // pressurised manifold. This compact header tank is deliberately not the
-        // former oversized water-tower silhouette.
-        var delugePos = new Vector3(52f * U, padY, -22f * U);
-        const float delH = 18f * U, delR = 5f * U, standH = 6f * U;
-        // Support stand legs.
-        for (int i = 0; i < 4; i++)
-        {
-            float a  = i * Mathf.Tau / 4f + Mathf.Pi / 4f;
-            float lx = delugePos.X + Mathf.Cos(a) * delR * 0.8f;
-            float lz = delugePos.Z + Mathf.Sin(a) * delR * 0.8f;
-            Spawn($"DelugeLeg{i}", new BoxMesh { Size = new Vector3(0.7f * U, standH, 0.7f * U) },
-                steel, new Vector3(lx, padY + standH * 0.5f, lz));
-        }
-        Spawn("DelugeTank", new CylinderMesh
-            { TopRadius = delR, BottomRadius = delR, Height = delH, RadialSegments = 20 },
-            insul, new Vector3(delugePos.X, padY + standH + delH * 0.5f, delugePos.Z));
-        var delDome = new MeshInstance3D
-        {
-            Name     = "DelugeDome",
-            Mesh     = new SphereMesh
-                { Radius = delR, Height = delR, IsHemisphere = true, RadialSegments = 20, Rings = 7 },
-            Position = new Vector3(delugePos.X, padY + standH + delH, delugePos.Z),
-        };
-        delDome.SetSurfaceOverrideMaterial(0, insul);
-        AddChild(delDome);
-        Vector3 tankOutlet = new(delugePos.X, padY + standH + 1.2f * U, delugePos.Z);
-        Vector3 pumpInlet = new(37f * U, padY + 1.2f * U, -22f * U);
-        Vector3 manifold = new(15f * U, padY + 1.2f * U, -10f * U);
-        Vector3 plateFeed = new(7f * U, padY + 0.55f * U, -4f * U);
-        AddPipeBetween("DelugeDowncomer", tankOutlet, pumpInlet, 0.65f * U, steel);
-        AddPipeBetween("DelugeMain", pumpInlet, manifold, 0.72f * U, steel);
-        AddPipeBetween("DelugePlateFeed", manifold, plateFeed, 0.60f * U, steel);
-
-        // ── A couple of horizontal GSE / nitrogen bullet tanks near the farm ─
-        foreach (var (zoff, tag) in new[] { (0f, "A"), (8f * U, "B") })
-        {
-            var bullet = new MeshInstance3D
-            {
-                Name            = $"GseBullet{tag}",
-                Mesh            = new CylinderMesh
-                    { TopRadius = 2.2f * U, BottomRadius = 2.2f * U, Height = 16f * U, RadialSegments = 14 },
-                Position        = new Vector3(66f * U, padY + 2.5f * U, 30f * U + zoff),
-                RotationDegrees = new Vector3(0, 0, 90f),  // lay horizontal along X
-            };
-            bullet.SetSurfaceOverrideMaterial(0, insul);
-            AddChild(bullet);
-            // Saddle supports.
-            Spawn($"GseSaddle{tag}1", new BoxMesh { Size = new Vector3(1f * U, 2.5f * U, 3f * U) },
-                steel, new Vector3(60f * U, padY + 1.2f * U, 30f * U + zoff));
-            Spawn($"GseSaddle{tag}2", new BoxMesh { Size = new Vector3(1f * U, 2.5f * U, 3f * U) },
-                steel, new Vector3(72f * U, padY + 1.2f * U, 30f * U + zoff));
-        }
-
-        // ── Cable / utility tray running from the support campus toward the tower ──
-        // Elevated tray on short posts (reads as the buried-run riser bringing
-        // power and data from the control building to the OLM/OLIT).
-        var trayStart = new Vector3(-45f * U, padY, 45f * U);
-        var trayEnd   = new Vector3(-30f * U, padY, 6f * U);
-        Vector3 td    = trayEnd - trayStart;
-        float trayRun = new Vector2(td.X, td.Z).Length();
-        float trayYaw = Mathf.RadToDeg(Mathf.Atan2(td.Z, td.X));
-        Vector3 tmid  = (trayStart + trayEnd) * 0.5f;
-        var tray = new MeshInstance3D
-        {
-            Name            = "CableTray",
-            Mesh            = new BoxMesh { Size = new Vector3(trayRun, 0.5f * U, 1.4f * U) },
-            Position        = new Vector3(tmid.X, padY + 1.4f * U, tmid.Z),
-            RotationDegrees = new Vector3(0, -trayYaw, 0),
-        };
-        tray.SetSurfaceOverrideMaterial(0, darkSteel);
-        AddChild(tray);
-        int trayPosts = 5;
-        for (int i = 0; i <= trayPosts; i++)
-        {
-            Vector3 p = trayStart.Lerp(trayEnd, i / (float)trayPosts);
-            Spawn($"TrayPost{i}", new BoxMesh { Size = new Vector3(0.5f * U, 1.4f * U, 0.5f * U) },
-                steel, new Vector3(p.X, padY + 0.7f * U, p.Z));
-        }
-
-        // A couple of short vertical GSE bottle tanks near the farm (N2/He).
-        foreach (var (xoff, tag) in new[] { (0f, "X"), (7f * U, "Y") })
-        {
-            Spawn($"GseBottle{tag}", new CylinderMesh
-                { TopRadius = 2.0f * U, BottomRadius = 2.0f * U, Height = 11f * U, RadialSegments = 16 },
-                insul, new Vector3(58f * U + xoff, padY + 5.5f * U, 12f * U));
         }
     }
 
@@ -1496,83 +1258,6 @@ public partial class LaunchPadController : Node3D
         AddCable("ShipQDSupportCable", cableTop, cableEnd, cableMat);
     }
 
-    // ── Tank farm: cluster of tall white cryo storage tanks on a bund ─────
-    private void BuildTankFarm(StandardMaterial3D insul, StandardMaterial3D steel)
-    {
-        // Off to the +X / +Z corner, away from the tower.
-        Vector3 origin = new(58f * U, GradeY, 48f * U);
-        const float tankR = 4.2f * U;
-        float baseH = (float)Spec.CommodityTankMaxHeight * U;
-
-        // Concrete containment bund (spill berm) the whole farm sits on.
-        var bundCol = Mat(new Color(0.42f, 0.41f, 0.39f), 0.95f, 0.0f);
-        Spawn("TankBund", new BoxMesh { Size = new Vector3(60f * U, 1.6f * U, 44f * U) },
-            bundCol, new Vector3(origin.X + 20f * U, origin.Y + 0.8f * U, origin.Z + 10f * U));
-        // Low retaining wall around the bund (four thin boxes).
-        foreach (var (dx, dz, lx, lz) in new[]
-        {
-            (-30f * U, 0f, 1.0f * U, 44f * U), (30f * U, 0f, 1.0f * U, 44f * U),
-            (0f, -22f * U, 60f * U, 1.0f * U), (0f, 22f * U, 60f * U, 1.0f * U),
-        })
-        {
-            Spawn("BundWall", new BoxMesh { Size = new Vector3(lx, 2.4f * U, lz) },
-                bundCol, new Vector3(origin.X + 20f * U + dx, origin.Y + 1.2f * U, origin.Z + 10f * U + dz));
-        }
-
-        // FAA baseline: approximately fifteen vertical commodity tanks up to 100 ft.
-        float[] hMul = { 1.0f, .92f, .78f, .96f, .84f,
-                         .88f, 1.0f, .72f, .94f, .80f,
-                         .76f, .90f, .68f, .86f, .74f };
-        int idx = 0;
-        for (int gz = 0; gz < 3; gz++)
-        for (int gx = 0; gx < 5; gx++)
-        {
-            float tankH = baseH * hMul[idx];
-            float px = origin.X + gx * 10f * U;
-            float pz = origin.Z + gz * 10f * U;
-            string n = $"Tank{gx}_{gz}";
-
-            // Tank body.
-            Spawn($"{n}Body", new CylinderMesh
-                { TopRadius = tankR, BottomRadius = tankR, Height = tankH, RadialSegments = 24 },
-                insul, new Vector3(px, origin.Y + tankH * 0.5f, pz));
-
-            // Domed top cap.
-            var dome = new MeshInstance3D
-            {
-                Name     = $"{n}Dome",
-                Mesh     = new SphereMesh
-                    { Radius = tankR, Height = tankR, IsHemisphere = true, RadialSegments = 24, Rings = 8 },
-                Position = new Vector3(px, origin.Y + tankH, pz),
-            };
-            dome.SetSurfaceOverrideMaterial(0, insul);
-            AddChild(dome);
-
-            // Short support skirt at the base.
-            Spawn($"{n}Skirt", new CylinderMesh
-                { TopRadius = tankR * 0.95f, BottomRadius = tankR, Height = 2f * U, RadialSegments = 20 },
-                steel, new Vector3(px, origin.Y + 1f * U, pz));
-
-            idx++;
-        }
-
-        // Top-of-tank interconnect piping header running along each row.
-        foreach (int row in new[] { 0, 1, 2 })
-        {
-            float pz   = origin.Z + row * 10f * U;
-            float topY = origin.Y + baseH + 1.5f * U;
-            Spawn($"TankHeader{row}", new CylinderMesh
-                { TopRadius = 0.65f * U, BottomRadius = 0.65f * U, Height = 42f * U, RadialSegments = 10 },
-                steel, new Vector3(origin.X + 20f * U, topY, pz))
-                .RotationDegrees = new Vector3(0, 90f, 90f);
-        }
-        // Cross header tying the two rows together at the tower side.
-        Spawn("TankCrossHeader", new CylinderMesh
-            { TopRadius = 0.65f * U, BottomRadius = 0.65f * U, Height = 22f * U, RadialSegments = 10 },
-            steel, new Vector3(origin.X, origin.Y + baseH + 1.5f * U, origin.Z + 10f * U))
-            .RotationDegrees = new Vector3(90f, 0, 0);
-    }
-
     // ── Lightning-protection towers (thin tall masts) ─────────────────────
     private void BuildLightningTowers(StandardMaterial3D steel)
     {
@@ -1647,29 +1332,6 @@ public partial class LaunchPadController : Node3D
         Vector3 axis = up.Cross(dir);
         if (axis.LengthSquared() > 1e-6f)
             node.Quaternion = new Quaternion(axis.Normalized(), Mathf.Acos(Mathf.Clamp(up.Dot(dir), -1f, 1f)));
-        node.SetSurfaceOverrideMaterial(0, mat);
-        AddChild(node);
-    }
-
-    // Straight cylindrical pipe with a true endpoint-to-endpoint connection.
-    private void AddPipeBetween(string name, Vector3 a, Vector3 b, float radius,
-        StandardMaterial3D mat)
-    {
-        Vector3 d = b - a;
-        float len = d.Length();
-        if (len < 0.001f) return;
-        var node = new MeshInstance3D
-        {
-            Name = name,
-            Mesh = new CylinderMesh
-                { TopRadius = radius, BottomRadius = radius, Height = len, RadialSegments = 10 },
-            Position = a + d * 0.5f,
-        };
-        Vector3 dir = d / len;
-        Vector3 axis = Vector3.Up.Cross(dir);
-        if (axis.LengthSquared() > 1e-6f)
-            node.Quaternion = new Quaternion(axis.Normalized(),
-                Mathf.Acos(Mathf.Clamp(Vector3.Up.Dot(dir), -1f, 1f)));
         node.SetSurfaceOverrideMaterial(0, mat);
         AddChild(node);
     }

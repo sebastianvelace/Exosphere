@@ -11,14 +11,15 @@ using System.Text.Json;
 /// geospatial data. The simulation datum and the hero OLM remain owned by
 /// LaunchPadController; this layer supplies the surrounding roads, water,
 /// wetlands, buildings, storage tanks and a restrained 3DEP relief mesh.
+/// Every place comes from <see cref="SiteMap"/>, already east and south of the pad in use.
 /// </summary>
 public partial class LaunchPadController
 {
     private const string StarbaseOpenMapPath = "res://data/launch_sites/starbase_openmap.json";
     private const string StarbaseReliefPath = "res://data/launch_sites/starbase_3dep_relief.json";
 
-    private const float DepReliefCentreX = 67f;
-    private const float DepReliefCentreZ = 0f;
+    // Centre of the elevation tile from its own origin, metres east and south.
+    private static readonly Vector2 DepReliefCentre = new(67f, 0f);
     private const float DepReliefScale = 0.55f;
     // Far-field rim/alpha: do not drop the rim. Raise HeroDepReliefPeakAlpha only
     // if T-0 loses too much centre relief; keep DepReliefPeakAlpha at 0.08.
@@ -39,139 +40,93 @@ public partial class LaunchPadController
     private bool _heroGeospatialFadeCollected;
     private float _lastHeroGeospatialHide = float.NaN;
 
-    private void BuildStarbaseGeospatialContext()
+    // The hero mount and its apron own this much ground: a mapped structure that reaches into it is left out.
+    private const float MappedStructureClearanceM = 24f;
+
+    /// <summary>The mapped surroundings of the pad in use, in its own frame.</summary>
+    private static SiteMap? LoadStarbaseMap()
     {
-        if (!FileAccess.FileExists(StarbaseOpenMapPath))
+        string json = FileAccess.GetFileAsString(StarbaseOpenMapPath);
+        if (json.Length == 0)
         {
-            GD.PushWarning($"[STARBASE_GEO] Missing {StarbaseOpenMapPath}");
-            return;
+            GD.PushWarning($"[STARBASE_GEO] Could not read {StarbaseOpenMapPath}");
+            return null;
         }
-
-        var file = FileAccess.Open(StarbaseOpenMapPath, FileAccess.ModeFlags.Read);
-        if (file == null)
-        {
-            GD.PushWarning($"[STARBASE_GEO] Could not open {StarbaseOpenMapPath}");
-            return;
-        }
-
-        string json = file.GetAsText();
-        file.Close();
-
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("features", out var features)
-                || features.ValueKind != JsonValueKind.Array)
-                return;
-
-            var road = FarContextMat(new Color(0.075f, 0.080f, 0.075f), 0.92f, 0.0f, 0.008f, 0.46f);
-            var wetSand = FarContextMat(new Color(0.29f, 0.27f, 0.20f), 0.96f, 0.0f, 0.004f, 0.30f);
-            var wetland = FarContextMat(new Color(0.20f, 0.24f, 0.17f), 0.99f, 0.0f, 0.012f, 0.36f);
-            var water = FarContextMat(new Color(0.035f, 0.16f, 0.20f), 0.98f, 0.0f, 0.025f, 0.58f);
-            var building = Mat(new Color(0.22f, 0.21f, 0.19f), 0.92f, 0.08f);
-            var roof = Mat(new Color(0.10f, 0.11f, 0.11f), 0.88f, 0.22f);
-            var tank = Mat(new Color(0.47f, 0.48f, 0.47f), 0.52f, 0.78f);
-            var tower = Mat(new Color(0.42f, 0.44f, 0.46f), 0.58f, 0.82f);
-
-            int roads = 0, polygons = 0, buildings = 0, tanks = 0;
-            foreach (var feature in features.EnumerateArray())
-            {
-                string kind = StringValue(feature, "kind");
-                string id = StringValue(feature, "id");
-                switch (kind)
-                {
-                    case "road":
-                        roads += BuildGeospatialRoad(feature, road);
-                        break;
-                    case "coastline":
-                        roads += BuildGeospatialCoastline(feature, wetSand);
-                        break;
-                    case "water":
-                        polygons += BuildGeospatialPolygon(feature, "GeoWater_", water,
-                            GradeY + 0.075f * U, 0.08f);
-                        break;
-                    case "wetland":
-                        polygons += BuildGeospatialPolygon(feature, "GeoWetland_", wetland,
-                            GradeY + 0.105f * U, 0.05f);
-                        break;
-                    case "yard":
-                        // The expansion yard is intentionally excluded from this first
-                        // visual layer: it covers the hero apron in OSM and would hide
-                        // the authored launch-surface detail. The tank-farm yard remains
-                        // a useful, non-overlapping site-scale cue.
-                        if (StringValue(feature, "name").Contains("Tank Farm", StringComparison.OrdinalIgnoreCase))
-                            polygons += BuildGeospatialPolygon(feature, "GeoYard_", wetSand,
-                                GradeY + 0.105f * U, 0.06f);
-                        break;
-                    case "building":
-                        if (BuildGeospatialBuilding(feature, building, roof, tower))
-                            buildings++;
-                        break;
-                    case "tank":
-                        if (BuildGeospatialTank(feature, tank, tower))
-                            tanks++;
-                        break;
-                }
-            }
-
-            BuildStarbase3DepRelief();
-            Vector2 originOffsetM = ApplyActiveSiteGeoOriginOffset();
-            string originSite = SimulationBridge.Instance?.LaunchSiteOrNull?.Id ?? "unknown";
-            GD.Print($"[STARBASE_GEO] roads={roads} polygons={polygons} buildings={buildings} tanks={tanks} " +
-                $"source=OSM+3DEP originSite={originSite} offsetX={originOffsetM.X:F1} offsetZ={originOffsetM.Y:F1}");
+            var map = SiteMap.Parse(json);
+            var site = SimulationBridge.Instance?.LaunchSiteOrNull;
+            return site == null ? map : map.CentredOn(site.Latitude, site.Longitude);
         }
         catch (Exception ex)
         {
             GD.PushWarning($"[STARBASE_GEO] Invalid geospatial data: {ex.Message}");
+            return null;
         }
     }
 
-    /// <summary>
-    /// OSM/3DEP features are exported relative to the orbital-site origin. Pad-2 is a
-    /// separate WGS84 launch datum, so translate the whole presentation layer into the
-    /// active site's ENU frame after construction. The physics launch position remains
-    /// owned by LaunchSite and is never modified here.
-    /// </summary>
-    private static Vector2 ActiveSiteGeoOriginOffsetM()
+    private void BuildStarbaseGeospatialContext()
     {
-        var site = SimulationBridge.Instance?.LaunchSiteOrNull;
-        if (site == null)
-            return Vector2.Zero;
+        if (LoadStarbaseMap() is not { } map)
+            return;
 
-        const double sourceLatitude = 25.9972;
-        const double sourceLongitude = -97.1566;
-        const double metresPerDegreeLatitude = 111_132.92;
-        double metresPerDegreeLongitude = 111_412.84
-            * System.Math.Cos(sourceLatitude * System.Math.PI / 180.0);
+        var road = FarContextMat(new Color(0.075f, 0.080f, 0.075f), 0.92f, 0.0f, 0.008f, 0.46f);
+        var wetSand = FarContextMat(new Color(0.29f, 0.27f, 0.20f), 0.96f, 0.0f, 0.004f, 0.30f);
+        var wetland = FarContextMat(new Color(0.20f, 0.24f, 0.17f), 0.99f, 0.0f, 0.012f, 0.36f);
+        var water = FarContextMat(new Color(0.035f, 0.16f, 0.20f), 0.98f, 0.0f, 0.025f, 0.58f);
+        var building = Mat(new Color(0.62f, 0.60f, 0.55f), 0.95f, 0.0f);
+        var tank = Mat(new Color(0.74f, 0.73f, 0.70f), 0.55f, 0.0f);
+        var support = Mat(new Color(0.34f, 0.33f, 0.31f), 0.92f, 0.0f);
+        var tower = Mat(new Color(0.42f, 0.44f, 0.46f), 0.58f, 0.82f);
 
-        float eastM = (float)((site.Longitude - sourceLongitude) * metresPerDegreeLongitude);
-        // Local +Z is south, hence northward latitude deltas become negative Z.
-        float southM = (float)(-(site.Latitude - sourceLatitude) * metresPerDegreeLatitude);
-        return new Vector2(eastM, southM);
-    }
-
-    private Vector2 ApplyActiveSiteGeoOriginOffset()
-    {
-        Vector2 offsetM = ActiveSiteGeoOriginOffsetM();
-        if (offsetM == Vector2.Zero)
-            return offsetM;
-
-        Vector3 offset = new(offsetM.X * U, 0f, offsetM.Y * U);
-        foreach (Node child in GetChildren())
+        int roads = 0, polygons = 0, buildings = 0, tanks = 0;
+        foreach (var feature in map.Features)
         {
-            string name = child.Name.ToString();
-            if (child is Node3D node
-                && (name.StartsWith("Geo", StringComparison.Ordinal)
-                    || name == "Starbase3DepRelief"))
-                node.Position += offset;
+            switch (feature.Kind)
+            {
+                case "road":
+                    roads += BuildGeospatialRoad(feature, road);
+                    break;
+                case "coastline":
+                    roads += BuildGeospatialCoastline(feature, wetSand);
+                    break;
+                case "water":
+                    polygons += BuildGeospatialPolygon(feature, "GeoWater_", water,
+                        GradeY + 0.075f * U, 0.08f);
+                    break;
+                case "wetland":
+                    polygons += BuildGeospatialPolygon(feature, "GeoWetland_", wetland,
+                        GradeY + 0.105f * U, 0.05f);
+                    break;
+                case "building":
+                    if (BuildGeospatialBuilding(feature, building, tower))
+                        buildings++;
+                    break;
+                case "tank":
+                    BuildGeospatialTank(feature, tank, support);
+                    tanks++;
+                    break;
+            }
         }
-        return offsetM;
+
+        BuildStarbase3DepRelief();
+        GD.Print($"[STARBASE_GEO] roads={roads} polygons={polygons} buildings={buildings} tanks={tanks} " +
+            $"source=OSM+3DEP site={LaunchSiteId} origin={map.Latitude:F6},{map.Longitude:F6}");
     }
 
-    private int BuildGeospatialRoad(JsonElement feature, StandardMaterial3D material)
+    private static Vector2 Plan(SiteMapPoint p) => new((float)p.EastM, (float)p.SouthM);
+
+    private static List<Vector2> Plan(SiteMapFeature feature)
     {
-        var points = ReadPoints(feature);
-        float widthM = Mathf.Clamp(Number(feature, "widthM", 8f), 4f, 18f);
+        var points = new List<Vector2>(feature.Points.Count);
+        foreach (var point in feature.Points) points.Add(Plan(point));
+        return points;
+    }
+
+    private int BuildGeospatialRoad(SiteMapFeature feature, StandardMaterial3D material)
+    {
+        var points = Plan(feature);
+        float widthM = Mathf.Clamp((float)feature.WidthM, 4f, 18f);
         int built = 0;
         for (int i = 0; i + 1 < points.Count; i++)
         {
@@ -182,7 +137,7 @@ public partial class LaunchPadController
 
             Vector2 mid = (a + b) * 0.5f;
             float yaw = -Mathf.RadToDeg(Mathf.Atan2(b.Y - a.Y, b.X - a.X));
-            SpawnRot($"GeoRoad_{StringValue(feature, "id")}_{i}",
+            SpawnRot($"GeoRoad_{feature.Id}_{i}",
                 new BoxMesh { Size = new Vector3(lengthM * U, 0.11f * U, widthM * U) },
                 material,
                 new Vector3(mid.X * U, GradeY + 0.16f * U, mid.Y * U),
@@ -192,10 +147,10 @@ public partial class LaunchPadController
         return built;
     }
 
-    private int BuildGeospatialCoastline(JsonElement feature,
+    private int BuildGeospatialCoastline(SiteMapFeature feature,
         StandardMaterial3D shoreMaterial)
     {
-        var points = ReadPoints(feature);
+        var points = Plan(feature);
         int built = 0;
         for (int i = 0; i + 1 < points.Count; i++)
         {
@@ -207,7 +162,7 @@ public partial class LaunchPadController
             Vector2 dir = (b - a).Normalized();
             Vector2 mid = (a + b) * 0.5f;
             float yaw = -Mathf.RadToDeg(Mathf.Atan2(dir.Y, dir.X));
-            SpawnRot($"GeoShore_{StringValue(feature, "id")}_{i}",
+            SpawnRot($"GeoShore_{feature.Id}_{i}",
                 // The mapped coastline is a reference line, not an elevated seawall.
                 // EarthGround already owns the broad ocean/coast radiance and the OSM
                 // water polygons provide the measured local water footprints.
@@ -220,10 +175,10 @@ public partial class LaunchPadController
         return built;
     }
 
-    private int BuildGeospatialPolygon(JsonElement feature, string prefix,
+    private int BuildGeospatialPolygon(SiteMapFeature feature, string prefix,
         StandardMaterial3D material, float topY, float depthM)
     {
-        var points = ReadPoints(feature);
+        var points = Plan(feature);
         if (points.Count < 3)
             return 0;
 
@@ -231,105 +186,81 @@ public partial class LaunchPadController
         if (mesh == null)
             return 0;
 
-        var node = Spawn(prefix + StringValue(feature, "id"), mesh, material, Vector3.Zero);
+        var node = Spawn(prefix + feature.Id, mesh, material, Vector3.Zero);
         node.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         return 1;
     }
 
-    private bool BuildGeospatialBuilding(JsonElement feature,
-        StandardMaterial3D material, StandardMaterial3D roof, StandardMaterial3D towerMaterial)
+    private bool BuildGeospatialBuilding(SiteMapFeature feature, StandardMaterial3D material,
+        StandardMaterial3D towerMaterial)
     {
-        float heightM = Mathf.Clamp(Number(feature, "heightM", 4f), 2f, 160f);
-        float widthM = Mathf.Clamp(Number(feature, "widthM", 8f), 2f, 90f);
-        float depthM = Mathf.Clamp(Number(feature, "depthM", 8f), 2f, 90f);
-        float x = Number(feature, "x");
-        float z = Number(feature, "z");
-        string id = StringValue(feature, "id");
-        string name = StringValue(feature, "name");
-
-        // OSM has one historical/semantic Flame Trench way carrying a bogus building
-        // height. It is already authored by LaunchPadController and is not a building.
-        if (name.Contains("Flame Trench", StringComparison.OrdinalIgnoreCase))
+        // The pad's own tower stands for this one, and its mount for whatever lies under it.
+        if (feature.DrawnBySite == LaunchSiteId
+            || feature.DistanceFrom(default) < MappedStructureClearanceM)
             return false;
 
-        if (heightM >= 100f && name.Contains("Integration Tower", StringComparison.OrdinalIgnoreCase))
+        if (feature.HeightM >= 100.0)
         {
-            BuildGeospatialTower(id, x, z, widthM, depthM, heightM, towerMaterial);
+            BuildGeospatialTower(feature, towerMaterial);
             return true;
         }
 
-        Spawn($"GeoBuilding_{id}",
-            new BoxMesh { Size = new Vector3(widthM * U, heightM * U, depthM * U) },
-            material,
-            new Vector3(x * U, GradeY + heightM * 0.5f * U, z * U));
-        Spawn($"GeoBuildingRoof_{id}",
-            new BoxMesh { Size = new Vector3((widthM + 0.6f) * U, 0.22f * U, (depthM + 0.6f) * U) },
-            roof,
-            new Vector3(x * U, GradeY + (heightM + 0.11f) * U, z * U));
+        float height = (float)feature.HeightM * U;
+        if (BuildExtrudedPolygon(Plan(feature), GradeY + height, height) is not { } mesh)
+            return false;
+        Spawn($"GeoBuilding_{feature.Id}", mesh, material, Vector3.Zero);
         return true;
     }
 
-    private void BuildGeospatialTower(string id, float x, float z,
-        float widthM, float depthM, float heightM, StandardMaterial3D material)
+    private void BuildGeospatialTower(SiteMapFeature feature, StandardMaterial3D material)
     {
-        float halfX = Mathf.Min(widthM, 18f) * 0.5f * U;
-        float halfZ = Mathf.Min(depthM, 18f) * 0.5f * U;
-        float height = heightM * U;
-        float column = 0.65f * U;
-        float[] cx = { -halfX, halfX, halfX, -halfX };
-        float[] cz = { -halfZ, -halfZ, halfZ, halfZ };
-        for (int i = 0; i < 4; i++)
-            Spawn($"GeoTower_{id}_Column{i}",
+        float height = (float)feature.HeightM * U;
+        const float column = 0.65f * U;
+        var corners = Plan(feature);
+        for (int i = 0; i < corners.Count; i++)
+            Spawn($"GeoTower_{feature.Id}_Column{i}",
                 new BoxMesh { Size = new Vector3(column, height, column) }, material,
-                new Vector3(x * U + cx[i], GradeY + height * 0.5f, z * U + cz[i]));
+                new Vector3(corners[i].X * U, GradeY + height * 0.5f, corners[i].Y * U));
 
-        int levels = Mathf.Clamp(Mathf.RoundToInt(heightM / 12f), 8, 16);
+        int levels = Mathf.Clamp(Mathf.RoundToInt((float)feature.HeightM / 12f), 8, 16);
         for (int level = 0; level <= levels; level++)
+        for (int i = 0; i < corners.Count; i++)
         {
-            float y = GradeY + height * level / levels;
-            Spawn($"GeoTower_{id}_RailX{level}",
-                new BoxMesh { Size = new Vector3(halfX * 2f, 0.26f * U, 0.26f * U) },
-                material, new Vector3(x * U, y, z * U - halfZ));
-            Spawn($"GeoTower_{id}_RailZ{level}",
-                new BoxMesh { Size = new Vector3(0.26f * U, 0.26f * U, halfZ * 2f) },
-                material, new Vector3(x * U - halfX, y, z * U));
+            Vector2 a = corners[i], b = corners[(i + 1) % corners.Count];
+            SpawnRot($"GeoTower_{feature.Id}_Rail{level}_{i}",
+                new BoxMesh { Size = new Vector3(a.DistanceTo(b) * U, 0.26f * U, 0.26f * U) }, material,
+                new Vector3((a.X + b.X) * 0.5f * U, GradeY + height * level / levels, (a.Y + b.Y) * 0.5f * U),
+                new Vector3(0f, -Mathf.RadToDeg((b - a).Angle()), 0f));
         }
     }
 
-    private bool BuildGeospatialTank(JsonElement feature,
+    /// <summary>A capsule laid along the compass heading of the tank's long axis.</summary>
+    private static Vector3 MappedTankRotation(SiteMapFeature feature) =>
+        new(90f, -(float)feature.LongAxisHeadingDeg, 0f);
+
+    private void BuildGeospatialTank(SiteMapFeature feature,
         StandardMaterial3D bodyMaterial, StandardMaterial3D supportMaterial)
     {
-        float x = Number(feature, "x");
-        float z = Number(feature, "z");
-        float lengthM = Mathf.Clamp(Number(feature, "lengthM", 48f), 20f, 70f);
-        // The mapped minor footprint axis includes bund/orthophoto tolerance. Cap the
-        // visual shell to the observed cryogenic bullet-tank scale instead of making a
-        // 16 m diameter tank that would dwarf the OLM.
-        float diameterM = Mathf.Clamp(Number(feature, "diameterM", 8f), 5.5f, 7.5f);
-        float radius = diameterM * 0.5f * U;
-        float length = lengthM * U;
-        string id = StringValue(feature, "id");
-        float yaw = Number(feature, "yawDeg", -14f);
-
-        SpawnRot($"GeoTank_{id}",
-            new CylinderMesh
-            {
-                TopRadius = radius,
-                BottomRadius = radius,
-                Height = length,
-                RadialSegments = 18,
-            },
+        float radius = (float)feature.DiameterM * 0.5f;
+        float top = (float)feature.HeightM;
+        Vector2 centre = Plan(feature.Centre);
+        SpawnRot($"GeoTank_{feature.Id}",
+            new CapsuleMesh { Radius = radius * U, Height = (float)feature.LengthM * U, RadialSegments = 20, Rings = 4 },
             bodyMaterial,
-            new Vector3(x * U, GradeY + radius + 0.35f * U, z * U),
-            new Vector3(0f, yaw, 90f));
+            new Vector3(centre.X * U, GradeY + (top - radius) * U, centre.Y * U), MappedTankRotation(feature));
 
-        // Two low saddles make the horizontal orientation legible from the pad camera.
-        for (int i = -1; i <= 1; i += 2)
-            Spawn($"GeoTank_{id}_Saddle{i}",
-                new BoxMesh { Size = new Vector3(1.2f * U, 2.0f * U, 2.2f * U) },
-                supportMaterial,
-                new Vector3((x + i * lengthM * 0.27f) * U, GradeY + 1.0f * U, z * U));
-        return true;
+        // Saddles carry the shell at the height the map gives for its top.
+        float heading = Mathf.DegToRad((float)feature.LongAxisHeadingDeg);
+        var along = new Vector2(Mathf.Sin(heading), -Mathf.Cos(heading));
+        float saddleHeight = top - radius;
+        foreach (float station in new[] { -0.30f, 0f, 0.30f })
+        {
+            Vector2 place = centre + along * station * (float)feature.LengthM;
+            SpawnRot($"GeoSaddle_{feature.Id}",
+                new BoxMesh { Size = new Vector3(radius * 1.5f * U, saddleHeight * U, 1.2f * U) },
+                supportMaterial, new Vector3(place.X * U, GradeY + saddleHeight * 0.5f * U, place.Y * U),
+                new Vector3(0f, -(float)feature.LongAxisHeadingDeg, 0f));
+        }
     }
 
     private void BuildStarbase3DepRelief()
@@ -371,13 +302,20 @@ public partial class LaunchPadController
             float stepZ = grid.GetProperty("stepM")[1].GetSingle();
             var values = root.GetProperty("valuesM");
             float baseY = GradeY + 0.10f * U;
+            Vector2 centre = DepReliefCentre;
+            if (SimulationBridge.Instance?.LaunchSiteOrNull is { } site)
+            {
+                var origin = root.GetProperty("origin");
+                centre += Plan(SiteMap.OriginSeenFrom(site.Latitude, site.Longitude,
+                    origin.GetProperty("latitude").GetDouble(), origin.GetProperty("longitude").GetDouble()));
+            }
             float halfColumns = (columns - 1) * 0.5f;
             float halfRows = (rows - 1) * 0.5f;
 
             Vector3 Vertex(int row, int column)
             {
-                float x = DepReliefCentreX + (column - halfColumns) * stepX;
-                float z = DepReliefCentreZ + (halfRows - row) * stepZ;
+                float x = centre.X + (column - halfColumns) * stepX;
+                float z = centre.Y + (row - halfRows) * stepZ; // north to south, like the pad frame
                 float y = baseY + values[row][column].GetSingle() * DepReliefScale * U;
                 return new Vector3(x * U, y, z * U);
             }
@@ -512,6 +450,13 @@ public partial class LaunchPadController
         if (points.Count < 3)
             return null;
 
+        // One winding for every outline, so that the walls below always face outwards.
+        float area = 0f;
+        for (int i = 0; i < points.Count; i++)
+            area += points[i].Cross(points[(i + 1) % points.Count]);
+        if (area < 0f)
+            points.Reverse();
+
         var polygon = points.ToArray();
         var indices = Geometry2D.TriangulatePolygon(polygon);
         if (indices.Length < 3)
@@ -519,6 +464,7 @@ public partial class LaunchPadController
 
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
+        st.SetSmoothGroup(uint.MaxValue); // flat faces and sharp corners
         Vector3 Top(Vector2 p) => new(p.X * U, topY, p.Y * U);
         Vector3 Bottom(Vector2 p) => new(p.X * U, topY - depth, p.Y * U);
 
@@ -530,46 +476,17 @@ public partial class LaunchPadController
             int next = (i + 1) % points.Count;
             Vector3 a = Top(points[i]), b = Top(points[next]);
             Vector3 c = Bottom(points[next]), d = Bottom(points[i]);
-            st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
-            st.AddVertex(a); st.AddVertex(c); st.AddVertex(d);
+            st.AddVertex(a); st.AddVertex(c); st.AddVertex(b);
+            st.AddVertex(a); st.AddVertex(d); st.AddVertex(c);
         }
 
         st.GenerateNormals();
         return st.Commit();
     }
 
-    private static List<Vector2> ReadPoints(JsonElement feature)
-    {
-        var points = new List<Vector2>();
-        if (!feature.TryGetProperty("points", out var array)
-            || array.ValueKind != JsonValueKind.Array)
-            return points;
-        foreach (var pair in array.EnumerateArray())
-        {
-            if (pair.ValueKind != JsonValueKind.Array || pair.GetArrayLength() < 2)
-                continue;
-            points.Add(new Vector2(pair[0].GetSingle(), pair[1].GetSingle()));
-        }
-        return points;
-    }
-
     private static bool NearRenderContext(Vector2 a, Vector2 b, float limitM)
     {
         return Mathf.Max(a.Abs().X, a.Abs().Y) <= limitM
             || Mathf.Max(b.Abs().X, b.Abs().Y) <= limitM;
-    }
-
-    private static float Number(JsonElement element, string name, float fallback = 0f)
-    {
-        return element.TryGetProperty(name, out var value) && value.TryGetSingle(out float number)
-            ? number
-            : fallback;
-    }
-
-    private static string StringValue(JsonElement element, string name)
-    {
-        return element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? "unknown"
-            : "unknown";
     }
 }

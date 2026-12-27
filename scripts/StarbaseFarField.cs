@@ -2,9 +2,7 @@ namespace Exosphere.Game;
 
 using Godot;
 using Exosphere.Simulation;
-using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 /// <summary>
 /// Low-cost contextual LOD for Starbase. The detailed pad is intentionally local;
@@ -148,61 +146,42 @@ public partial class LaunchPadController
         StandardMaterial3D land,
         StandardMaterial3D steel, StandardMaterial3D roof)
     {
-        if (!FileAccess.FileExists(StarbaseOpenMapPath))
+        // Read from StarbaseOpenMapPath, like the near layer.
+        if (LoadStarbaseMap() is not { } map)
             return false;
 
-        var file = FileAccess.Open(StarbaseOpenMapPath, FileAccess.ModeFlags.Read);
-        if (file == null)
-            return false;
-
-        string json = file.GetAsText();
-        file.Close();
-        try
+        int built = 0;
+        foreach (var feature in map.Features)
         {
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("features", out var features)
-                || features.ValueKind != JsonValueKind.Array)
-                return false;
-
-            int built = 0;
-            foreach (var feature in features.EnumerateArray())
+            switch (feature.Kind)
             {
-                string kind = StringValue(feature, "kind");
-                switch (kind)
-                {
-                    case "road":
-                        built += BuildMappedFarRoad(feature, road);
-                        break;
-                    case "coastline":
-                        built += BuildMappedFarCoastline(feature, shore);
-                        break;
-                    case "water":
-                    case "wetland":
-                    case "yard":
-                        built += BuildMappedFarPolygon(feature, kind, water, wetland, yard, land);
-                        break;
-                    case "building":
-                        built += BuildMappedFarBuilding(feature, steel, roof);
-                        break;
-                    case "tank":
-                        built += BuildMappedFarTank(feature, steel);
-                        break;
-                }
+                case "road":
+                    built += BuildMappedFarRoad(feature, road);
+                    break;
+                case "coastline":
+                    built += BuildMappedFarCoastline(feature, shore);
+                    break;
+                case "water":
+                case "wetland":
+                case "yard":
+                    built += BuildMappedFarPolygon(feature, feature.Kind, water, wetland, yard, land);
+                    break;
+                case "building":
+                    built += BuildMappedFarBuilding(feature, steel, roof);
+                    break;
+                case "tank":
+                    built += BuildMappedFarTank(feature, steel);
+                    break;
             }
+        }
 
-            return built > 0;
-        }
-        catch (Exception ex)
-        {
-            GD.PushWarning($"[STARBASE_FAR] Invalid mapped context: {ex.Message}");
-            return false;
-        }
+        return built > 0;
     }
 
-    private int BuildMappedFarRoad(JsonElement feature, StandardMaterial3D material)
+    private int BuildMappedFarRoad(SiteMapFeature feature, StandardMaterial3D material)
     {
-        var points = ReadPoints(feature);
-        float widthM = Mathf.Clamp(Number(feature, "widthM", 8f), 4f, 18f);
+        var points = Plan(feature);
+        float widthM = Mathf.Clamp((float)feature.WidthM, 4f, 18f);
         int built = 0;
         for (int i = 0; i + 1 < points.Count; i++)
         {
@@ -212,7 +191,7 @@ public partial class LaunchPadController
                 continue;
             Vector2 mid = (a + b) * 0.5f;
             float yaw = -Mathf.RadToDeg(Mathf.Atan2(b.Y - a.Y, b.X - a.X));
-            AddFarContextRotated($"MappedRoad_{StringValue(feature, "id")}_{i}",
+            AddFarContextRotated($"MappedRoad_{feature.Id}_{i}",
                 new BoxMesh { Size = new Vector3(lengthM * U, 0.08f * U, widthM * U) },
                 material,
                 new Vector3(mid.X * U, GradeY + 0.16f * U, mid.Y * U),
@@ -222,9 +201,9 @@ public partial class LaunchPadController
         return built;
     }
 
-    private int BuildMappedFarCoastline(JsonElement feature, StandardMaterial3D shore)
+    private int BuildMappedFarCoastline(SiteMapFeature feature, StandardMaterial3D shore)
     {
-        var points = ReadPoints(feature);
+        var points = Plan(feature);
         int built = 0;
         for (int i = 0; i + 1 < points.Count; i++)
         {
@@ -235,8 +214,7 @@ public partial class LaunchPadController
             Vector2 dir = (b - a).Normalized();
             Vector2 mid = (a + b) * 0.5f;
             float yaw = -Mathf.RadToDeg(Mathf.Atan2(dir.Y, dir.X));
-            string id = StringValue(feature, "id");
-            AddFarContextRotated($"MappedShore_{id}_{i}",
+            AddFarContextRotated($"MappedShore_{feature.Id}_{i}",
                 // Coastline is a datum cue, not a second elevated seawall. Its narrow
                 // footprint prevents the long OSM shoreline from reading as a neon rail.
                 new BoxMesh { Size = new Vector3(lengthM * U, 0.025f * U, 2.2f * U) },
@@ -264,11 +242,11 @@ public partial class LaunchPadController
         return 1;
     }
 
-    private int BuildMappedFarPolygon(JsonElement feature, string kind,
+    private int BuildMappedFarPolygon(SiteMapFeature feature, string kind,
         StandardMaterial3D water, StandardMaterial3D wetland,
         StandardMaterial3D yard, StandardMaterial3D land)
     {
-        var points = ReadPoints(feature);
+        var points = Plan(feature);
         var material = kind switch
         {
             "water" => water,
@@ -279,74 +257,43 @@ public partial class LaunchPadController
         var mesh = BuildExtrudedPolygon(points, GradeY + 0.09f * U, 0.06f * U);
         if (mesh == null)
             return 0;
-        AddFarContextMesh($"Mapped{kind}_{StringValue(feature, "id")}", mesh, material, Vector3.Zero)
+        AddFarContextMesh($"Mapped{kind}_{feature.Id}", mesh, material, Vector3.Zero)
             .CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         return 1;
     }
 
-    private int BuildMappedFarBuilding(JsonElement feature,
+    private int BuildMappedFarBuilding(SiteMapFeature feature,
         StandardMaterial3D steel, StandardMaterial3D roof)
     {
-        string name = StringValue(feature, "name");
-        if (name.Contains("Flame Trench", StringComparison.OrdinalIgnoreCase))
-            return 0;
-        float heightM = Mathf.Clamp(Number(feature, "heightM", 4f), 2f, 160f);
-        float widthM = Mathf.Clamp(Number(feature, "widthM", 8f), 2f, 90f);
-        float depthM = Mathf.Clamp(Number(feature, "depthM", 8f), 2f, 90f);
-        float x = Number(feature, "x");
-        float z = Number(feature, "z");
-        string id = StringValue(feature, "id");
-        if (heightM >= 100f && name.Contains("Integration Tower", StringComparison.OrdinalIgnoreCase))
+        var outline = Plan(feature);
+        float height = (float)feature.HeightM * U;
+        if (feature.HeightM >= 100.0)
         {
-            float halfX = Mathf.Min(widthM, 18f) * 0.5f * U;
-            float halfZ = Mathf.Min(depthM, 18f) * 0.5f * U;
-            float height = heightM * U;
-            foreach ((float dx, float dz) in new[]
-            {
-                (-halfX, -halfZ), (halfX, -halfZ), (halfX, halfZ), (-halfX, halfZ),
-            })
-                AddFarShadowMesh($"MappedTower_{id}",
+            foreach (var corner in outline)
+                AddFarShadowMesh($"MappedTower_{feature.Id}",
                     new BoxMesh { Size = new Vector3(0.65f * U, height, 0.65f * U) },
-                    steel,
-                    new Vector3(x * U + dx, GradeY + height * 0.5f, z * U + dz));
+                    steel, new Vector3(corner.X * U, GradeY + height * 0.5f, corner.Y * U));
             for (int level = 1; level <= 4; level++)
-                AddFarShadowMesh($"MappedTowerRail_{id}_{level}",
-                    new BoxMesh { Size = new Vector3(widthM * U, 0.26f * U, depthM * U) },
-                    steel,
-                    new Vector3(x * U, GradeY + height * level / 5f, z * U));
+                if (BuildExtrudedPolygon(outline, GradeY + height * level / 5f, 0.26f * U) is { } deck)
+                    AddFarShadowMesh($"MappedTowerRail_{feature.Id}_{level}", deck, steel, Vector3.Zero);
             return 1;
         }
 
-        AddFarShadowMesh($"MappedBuilding_{id}",
-            new BoxMesh { Size = new Vector3(widthM * U, heightM * U, depthM * U) },
-            steel,
-            new Vector3(x * U, GradeY + heightM * 0.5f * U, z * U));
-        AddFarShadowMesh($"MappedRoof_{id}",
-            new BoxMesh { Size = new Vector3((widthM + 0.6f) * U, 0.22f * U, (depthM + 0.6f) * U) },
-            roof,
-            new Vector3(x * U, GradeY + (heightM + 0.11f) * U, z * U));
+        if (BuildExtrudedPolygon(outline, GradeY + height, height) is not { } mesh)
+            return 0;
+        AddFarShadowMesh($"MappedBuilding_{feature.Id}", mesh, roof, Vector3.Zero);
         return 1;
     }
 
-    private int BuildMappedFarTank(JsonElement feature, StandardMaterial3D material)
+    private int BuildMappedFarTank(SiteMapFeature feature, StandardMaterial3D material)
     {
-        float x = Number(feature, "x");
-        float z = Number(feature, "z");
-        float lengthM = Mathf.Clamp(Number(feature, "lengthM", 48f), 20f, 70f);
-        float diameterM = Mathf.Clamp(Number(feature, "diameterM", 8f), 5.5f, 7.5f);
-        float radius = diameterM * 0.5f * U;
-        float yaw = Number(feature, "yawDeg", -14f);
-        var tank = AddFarRotated($"MappedTank_{StringValue(feature, "id")}",
-            new CylinderMesh
-            {
-                TopRadius = radius,
-                BottomRadius = radius,
-                Height = lengthM * U,
-                RadialSegments = 12,
-            },
+        float radius = (float)feature.DiameterM * 0.5f;
+        Vector2 centre = Plan(feature.Centre);
+        var tank = AddFarRotated($"MappedTank_{feature.Id}",
+            new CapsuleMesh { Radius = radius * U, Height = (float)feature.LengthM * U, RadialSegments = 12, Rings = 3 },
             material,
-            new Vector3(x * U, GradeY + radius + 0.35f * U, z * U),
-            new Vector3(0f, yaw, 90f));
+            new Vector3(centre.X * U, GradeY + ((float)feature.HeightM - radius) * U, centre.Y * U),
+            MappedTankRotation(feature));
         tank.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
         return 1;
     }

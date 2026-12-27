@@ -4787,8 +4787,7 @@ public partial class _PlaytestShot : Node
             string childName = child.Name.ToString();
             if (childName.StartsWith("DelugeOutlet", StringComparison.Ordinal))
                 delugeOutlets++;
-            if (childName.EndsWith("Body", StringComparison.Ordinal)
-                && childName.StartsWith("Tank", StringComparison.Ordinal))
+            if (childName.StartsWith("GeoTank_", StringComparison.Ordinal))
                 tankBodies++;
             if (childName == "ChopstickL" || childName == "ChopstickR")
                 chopsticks++;
@@ -5713,7 +5712,7 @@ verify_pngs() {
       return 1
     fi
     for slug in pad liftoff; do
-      if ! grep -Eq "^VISUAL_LAUNCH slug=${slug} present=True .*nightFloodlights=4 .*delugeOutlets=16 .*tankBodies=15 .*chopsticks=2" "$LOG"; then
+      if ! grep -Eq "^VISUAL_LAUNCH slug=${slug} present=True .*nightFloodlights=4 .*delugeOutlets=16 .*tankBodies=18 .*chopsticks=2" "$LOG"; then
         echo "ERROR: ${slug} capture did not prove the active launch complex structure" >&2
         return 1
       fi
