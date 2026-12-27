@@ -61,6 +61,7 @@ public partial class AudioManager
     /// <summary>Queues a procedural event tone (replaces any in-flight event).</summary>
     private void Trigger(float freq, float duration, float amp)
     {
+        if (!_soundCarries) return;
         _event = new EventTone
         {
             Freq      = freq,

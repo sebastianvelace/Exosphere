@@ -42,13 +42,13 @@ rg -q --fixed-strings 'double q        = vessel.GetDynamicPressure(body);' "$LEV
   || fail "audio dynamic-pressure source was removed"
 rg -q --fixed-strings 'double radialSpeed = surfVel.Dot(' "$LEVELS" \
   || fail "audio surface-velocity sample is not reused"
-rg -q --fixed-strings 'Mathf.Lerp(_engineLevel,    _sampled.Gain(_sampled.Engine)' "$AUDIO" \
+rg -q --fixed-strings 'Glide(_engineLevel,    _sampled.Gain(_sampled.Engine)' "$AUDIO" \
   || fail "audio per-frame level smoothing missing"
 
 # Loudness comes from the delivered thrust of the burning engines and the distance to the camera.
 rg -q --fixed-strings 'EngineExhaust.Sample(vessel.Parts' "$LEVELS" \
   || fail "engine level does not read the burning engines"
-rg -q --fixed-strings 'LaunchAcoustics.ReceivedMeanSquarePa2(' "$LEVELS" \
+rg -q --fixed-strings 'plume.MeanSquarePa2At(ear' "$LEVELS" \
   || fail "engine level ignores the path to the listener"
 
 # A generator player created quiet and never raised is a silent game: the synthesis carries the level.

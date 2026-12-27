@@ -12,12 +12,14 @@ using Exosphere.Simulation.Acoustics;
 /// AudioManager.Levels.cs, and one curve turns the sum into a signal level
 /// (<see cref="LaunchAcoustics.PlaybackDbFs"/>), so loudness follows thrust, exhaust speed and distance:
 ///
-///   • Engine roar — what the air carries from the plume.
-///   • Structure-borne rumble — what remains once there is no air: conduction through the airframe.
+///   • Engine roar — what the air carries from the plume to the listener, who stands at the camera.
+///   • Structure-borne rumble — what the airframe conducts to the hull and cabin views.
 ///   • Airflow — boundary-layer noise from dynamic pressure, brighter with Mach, loudest at Max-Q.
 ///   • Re-entry roar — gated on the same convective heat flux as the fireball.
 ///   • Buffet — amplitude modulation of the last two through the transonic band and under load.
-///   • Ambience — the quiet bed when nothing burns.
+///   • Ambience — wind and pad outside, fans and pumps in the cabin.
+///
+/// Outside in vacuum all of them are exactly zero (<see cref="Soundscape"/>).
 ///
 /// One-shot events live in AudioManager.Events.cs. All voices keep their filter state between buffers,
 /// so fills join without clicks, and the fill path allocates nothing.
@@ -175,16 +177,20 @@ public partial class AudioManager : Node
         }
 
         float k = 1f - Mathf.Exp(-delta * 8f);
-        _engineLevel    = Mathf.Lerp(_engineLevel,    _sampled.Gain(_sampled.Engine),    k);
-        _structureLevel = Mathf.Lerp(_structureLevel, _sampled.Gain(_sampled.Structure), k);
-        _airflowLevel   = Mathf.Lerp(_airflowLevel,   _sampled.Gain(_sampled.Airflow),   k);
-        _plasmaLevel    = Mathf.Lerp(_plasmaLevel,    _sampled.Gain(_sampled.Plasma),    k);
-        _ambienceLevel  = Mathf.Lerp(_ambienceLevel,  _sampled.Gain(_sampled.Ambience),  k);
-        _buffetDepth    = Mathf.Lerp(_buffetDepth,    _sampled.BuffetDepth,              k);
+        _engineLevel    = Glide(_engineLevel,    _sampled.Gain(_sampled.Engine),    k);
+        _structureLevel = Glide(_structureLevel, _sampled.Gain(_sampled.Structure), k);
+        _airflowLevel   = Glide(_airflowLevel,   _sampled.Gain(_sampled.Airflow),   k);
+        _plasmaLevel    = Glide(_plasmaLevel,    _sampled.Gain(_sampled.Plasma),    k);
+        _ambienceLevel  = Glide(_ambienceLevel,  _sampled.Gain(_sampled.Ambience),  k);
+        _buffetDepth    = Mathf.Lerp(_buffetDepth, _sampledBuffetDepth, k);
 
         // Timbre moves more slowly than level so the Mach sweep glides instead of stepping.
-        _aeroBright = Mathf.Lerp(_aeroBright, _sampled.Brightness, 1f - Mathf.Exp(-delta * 2f));
+        _aeroBright = Mathf.Lerp(_aeroBright, _sampledBrightness, 1f - Mathf.Exp(-delta * 2f));
     }
+
+    /// <summary>Approaches the target, and reaches silence instead of only nearing it.</summary>
+    private static float Glide(float level, double target, float blend) =>
+        target <= 0.0 && level < 1e-5f ? 0f : Mathf.Lerp(level, (float)target, blend);
 
     // ── Sea-level engine roar ──────────────────────────────────────────────────
     private void FillEngineSl()
@@ -297,17 +303,17 @@ public partial class AudioManager : Node
         int frames = pb.GetFramesAvailable();
         for (int i = 0; i < frames; i++)
         {
-            // Very low filtered noise ⇒ wind/pad rumble.
+            // Very low filtered noise ⇒ wind/pad rumble, or the fans of a cabin.
             float noise = _rng.RandfRange(-1f, 1f);
             _ambLpA += 0.04f * (noise  - _ambLpA);
             _ambLpB += 0.08f * (_ambLpA - _ambLpB);
 
-            // Slow swell so the bed feels alive.
+            // Wind comes and goes; fans do not.
             _ambPhase += Mathf.Tau * 0.13f / MixRate;
             if (_ambPhase > Mathf.Tau) _ambPhase -= Mathf.Tau;
-            float swell = 0.7f + 0.3f * Mathf.Sin(_ambPhase);
+            float swell = _sampledGusts ? 1f + 0.4f * Mathf.Sin(_ambPhase) : 1f;
 
-            float s = _ambLpB * 19.4f * swell * _ambienceLevel;
+            float s = _ambLpB * 14.4f * swell * _ambienceLevel;
             pb.PushFrame(new Vector2(s, s));
         }
     }

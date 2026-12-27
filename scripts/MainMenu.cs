@@ -758,6 +758,7 @@ public partial class MainMenu : Control
                 UserInterfaceSettings.CycleSoundVolume();
                 ShowSettings();
             }));
+        body.AddChild(Description(UiText.Get("sound_note")));
         body.AddChild(SettingRow(UiText.Get("motion"),
             UserInterfaceSettings.ReducedMotion ? "ON" : "OFF", () =>
             {

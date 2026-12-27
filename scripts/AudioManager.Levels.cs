@@ -3,6 +3,7 @@ namespace Exosphere.Game;
 using Godot;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Acoustics;
+using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Physics;
 
 /// <summary>What the listener hears: the sound pressure of every voice, read from the flight at 20 Hz.</summary>
@@ -19,70 +20,66 @@ public partial class AudioManager
     // Heat-flux gates (W/m²), the ones of ReentryPlasmaController: roar and fireball ignite together.
     private const double FluxThreshold = VehicleVisualPhysics.VisibleReentryFluxWm2;
     private const double FluxPeak      = VehicleVisualPhysics.SaturatedReentryFluxWm2;
-    private const double PlasmaRoarDb  = 110.0;
-
-    /// <summary>Density (kg/m³) under which the air no longer hides the structure-borne rumble.</summary>
-    private const float AirborneDensityRef = 0.05f;
-
-    /// <summary>Sound power level minus the level conducted to the hull and cabin, dB.</summary>
-    private const double StructurePathLossDb = 106.0;
-
-    /// <summary>Wind, sea and pad machinery on a quiet pad.</summary>
-    private const double AmbienceDb = 60.0;
-
-    /// <summary>Mean-square pressures (Pa²) at the listener, and the timbre that goes with them.</summary>
-    private struct HeardSound
-    {
-        public double Engine, Structure, Airflow, Plasma, Ambience;
-        public float Brightness, BuffetDepth;
-
-        public readonly float Gain(double voice) => (float)LaunchAcoustics.PlaybackGain(
-            voice, Engine + Structure + Airflow + Plasma + Ambience);
-    }
 
     // The voices fill continuously; the physical inputs behind them are refreshed at 20 Hz.
     private const double PhysicsSamplePeriodSeconds = 1.0 / 20.0;
     private double _physicsSampleTimer;
     private Vessel? _sampledVessel;
     private Universe? _sampledUniverse;
-    private HeardSound _sampled;
+    private Soundscape _sampled;
+    private float _sampledBrightness, _sampledBuffetDepth;
+    private bool _sampledGusts;
 
-    /// <summary>The listener stands at the camera; the active vessel is drawn at the origin.</summary>
-    private double ListenerDistanceM() =>
-        (GetViewport()?.GetCamera3D()?.GlobalPosition.Length() ?? 0f) * MetresPerRenderUnit;
+    /// <summary>False when there is nothing between an event and the listener to carry its sound.</summary>
+    private bool _soundCarries = true;
+
+    private static ListenerPlace PlaceOf(CameraView? view) => view switch
+    {
+        CameraView.Ground => ListenerPlace.Ground,
+        CameraView.Onboard => ListenerPlace.Hull,
+        CameraView.Cockpit => ListenerPlace.Cabin,
+        _ => ListenerPlace.Outside,
+    };
 
     private void SampleAudioLevels(Vessel? vessel, Universe? universe)
     {
         _sampled = default;
+        _sampledBrightness = _sampledBuffetDepth = 0f;
+        _soundCarries = true;
         if (vessel == null || universe == null) return;
 
         // Whatever body we are actually flying at: a Mars entry has to sound like a Mars entry.
         var body = universe.GetDominantBody(vessel.Position);
         double alt      = body.GetAltitude(vessel.Position);
-        double rho      = body.GetAtmosphericDensity(vessel.Position);
+        double rho      = AirDensityAt(body, vessel.Position, alt);
         var    surfVel  = vessel.GetAirRelativeVelocity(body);
         double q        = vessel.GetDynamicPressure(body);
-        double soundSpeed = body.Atmosphere is { } atmosphere
-            ? System.Math.Sqrt(atmosphere.SoundSpeedConstant * body.AtmosphericTemperatureAt(vessel.Position, alt))
-            : 0.0;
+        double soundSpeed = SoundSpeedAt(body, vessel.Position, alt);
         double mach = soundSpeed > 0.0 ? surfVel.Magnitude / soundSpeed : 0.0;
 
-        var exhaust = EngineExhaust.Sample(vessel.Parts, body.GetAtmosphericPressure(vessel.Position));
-        if (exhaust.ThrustN > 0.0)
-        {
-            double distance = ListenerDistanceM();
-            _sampled.Engine = LaunchAcoustics.ReceivedMeanSquarePa2(
-                    exhaust.SoundPowerW, distance, 1.0, rho, rho, soundSpeed)
-                * LaunchAcoustics.AbsorptionShare(
-                    LaunchAcoustics.PeakFrequencyHz(exhaust.ExhaustSpeedMps, exhaust.EffectiveDiameterM),
-                    LaunchAcoustics.AbsorptionCornerHz(distance));
-            _sampled.Structure = LaunchAcoustics.MeanSquarePa2(
-                    10.0 * System.Math.Log10(exhaust.SoundPowerW / 1e-12) - StructurePathLossDb)
-                * System.Math.Clamp(1.0 - rho / AirborneDensityRef, 0.0, 1.0);
-        }
+        // The cabin rides at the top of the stack; every other microphone stands at the camera, and the
+        // active vessel is drawn at the origin.
+        var place = PlaceOf(CameraController.Instance?.View);
+        var axis = vessel.Orientation.Rotate(Vector3d.Up);
+        var ear = vessel.Position;
+        if (place == ListenerPlace.Cabin)
+            ear += axis * vessel.VehicleLength;
+        else if (GetViewport()?.GetCamera3D() is { } camera)
+            ear += new Vector3d(camera.GlobalPosition.X, camera.GlobalPosition.Y, camera.GlobalPosition.Z)
+                * MetresPerRenderUnit;
+        double earAltitude = body.GetAltitude(ear);
+        double earDensity = AirDensityAt(body, ear, earAltitude);
 
-        _sampled.Airflow = LaunchAcoustics.AirflowMeanSquarePa2(q, mach);
-        _sampled.Brightness = Mathf.Clamp((float)mach / MachRef, 0f, 1f);
+        var exhaust = EngineExhaust.Sample(vessel.Parts, body.GetAtmosphericPressure(vessel.Position));
+        double roar = 0.0;
+        if (exhaust.ThrustN > 0.0 && soundSpeed > 0.0)
+        {
+            var plume = PlumeState.At(universe.CurrentTime, vessel.Position, surfVel, -axis, alt, rho, exhaust);
+            roar = plume.MeanSquarePa2At(ear, earDensity, SoundSpeedAt(body, ear, earAltitude),
+                place == ListenerPlace.Ground);
+            if (place is ListenerPlace.Hull or ListenerPlace.Cabin)
+                roar *= Soundscape.CaughtUpShare(surfVel.Dot((ear - plume.Position).Normalized) / soundSpeed);
+        }
 
         // Plasma roar rides the flux gate the visuals use, including its descending gate: flux alone
         // crosses 25 kW/m² during ascent above ~40 km, where no fireball is drawn.
@@ -91,17 +88,28 @@ public partial class AudioManager
         float plasma = VehicleVisualPhysics.IsVisibleReentryHeating(radialSpeed, flux)
             ? Mathf.Clamp((float)((flux - FluxThreshold) / (FluxPeak - FluxThreshold)), 0f, 1f)
             : 0f;
-        _sampled.Plasma = plasma * LaunchAcoustics.MeanSquarePa2(PlasmaRoarDb);
+
+        _sampled = Soundscape.Hear(place, roar, exhaust.SoundPowerW, rho > 0.0 ? q : 0.0, mach, plasma,
+            earDensity, earAltitude);
+        _soundCarries = place is ListenerPlace.Hull or ListenerPlace.Cabin || earDensity > 0.0;
+        _sampledGusts = place != ListenerPlace.Cabin;
+        _sampledBrightness = Mathf.Clamp((float)mach / MachRef, 0f, 1f);
 
         // Buffet has three sources, all scaled by q because nothing shakes an airframe in vacuum: the
         // transonic band (roughest), the aerodynamic load itself and entry turbulence.
         float qNorm = Mathf.Clamp((float)q / MaxQRefPa, 0f, 1f);
         float transonic = Mathf.Exp(-Mathf.Pow(((float)mach - 1f) / 0.35f, 2f));
-        _sampled.BuffetDepth = Mathf.Clamp(
+        _sampledBuffetDepth = Mathf.Clamp(
             (transonic * 0.55f + qNorm * 0.35f + plasma * 0.35f) * qNorm, 0f, 0.75f);
-
-        // Full at the ground, silent above ~80 km.
-        _sampled.Ambience = LaunchAcoustics.MeanSquarePa2(AmbienceDb)
-            * System.Math.Clamp(1.0 - alt / 80_000.0, 0.0, 1.0);
     }
+
+    /// <summary>The residual thermosphere above the atmosphere still drags, but is too thin to carry sound.</summary>
+    private static double AirDensityAt(CelestialBody body, Vector3d position, double altitude) =>
+        body.Atmosphere is { } atmosphere && altitude < atmosphere.MaxAltitude
+            ? body.AtmosphericDensityAt(position, altitude) : 0.0;
+
+    private static double SoundSpeedAt(CelestialBody body, Vector3d position, double altitude) =>
+        body.Atmosphere is { } atmosphere && altitude < atmosphere.MaxAltitude
+            ? System.Math.Sqrt(atmosphere.SoundSpeedConstant * body.AtmosphericTemperatureAt(position, altitude))
+            : 0.0;
 }

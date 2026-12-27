@@ -136,7 +136,63 @@
       "accessedDate": "2026-12-26",
       "variant": "Outside a vehicle at the heat flux where the fireball saturates",
       "conditions": "110 dB at the saturated flux of VehicleVisualPhysics, in proportion to the flux below it.",
-      "uncertainty": "Order of magnitude only."
+      "uncertainty": "Order of magnitude only.",
+      "value": 110.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "sourceRegionDiameters",
+      "status": "published",
+      "source": "Hart et al., 'Tracking a Starship launch and associated sonic booms', POMA 56, 040010 (2025), https://physics.byu.edu/docs/publication/12231",
+      "accessedDate": "2026-12-26",
+      "variant": "Free plume of a launch vehicle",
+      "conditions": "Starship's sound source lay 16 to 19 effective nozzle diameters from the bottom of the rocket.",
+      "uncertainty": "AIAA 2024-3033 gives a source region of 10 to 30 diameters.",
+      "value": 17.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "hullLossDb",
+      "status": "estimated",
+      "source": "No published cabin level at liftoff was found. Apollo 11 technical crew debriefing, sections 3.5 and 15.4, https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11tcdb.html: severe noise until the tower was clear at about 12 s, quieter after it, and a quiet entry.",
+      "accessedDate": "2026-12-26",
+      "variant": "Cabin wall of a crewed vehicle",
+      "conditions": "One loss for every vehicle and frequency. It puts a Starship-class cabin near 120 dB at liftoff and Mach 25 boundary-layer noise under the fans.",
+      "uncertainty": "+/-10 dB.",
+      "value": 38.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "structurePathLossDb",
+      "status": "estimated",
+      "source": "No published level of structure-borne engine noise in a cabin was found.",
+      "accessedDate": "2026-12-26",
+      "variant": "Engine vibration heard on the hull and in the cabin",
+      "conditions": "Level is the plume's sound power level minus this figure. It puts Super Heavy at 100 dB and the lunar module's descent engine just above the cabin fans.",
+      "uncertainty": "+/-10 dB.",
+      "value": 106.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "machineryDb",
+      "status": "published",
+      "source": "Allen, 'Internal Acoustics of the ISS and other Spacecraft', NTRS 20170008857, https://ntrs.nasa.gov/citations/20170008857",
+      "accessedDate": "2026-12-26",
+      "variant": "Cabin with fans and pumps running",
+      "conditions": "Inside the measured range: Apollo command module 59 and 64 dB speech interference level, Shuttle flight deck 63 dBA and mid-deck 68 dBA, early lunar modules 70 to 82 dBA.",
+      "uncertainty": "-5 to +15 dB between vehicles.",
+      "value": 65.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "siteAmbienceDb",
+      "status": "estimated",
+      "source": "Design value; no recording of a quiet launch pad was measured.",
+      "accessedDate": "2026-12-26",
+      "variant": "Outside near the ground",
+      "conditions": "Falls 6 dB per doubling of height above 100 m and with air density.",
+      "uncertainty": "+/-10 dB.",
+      "value": 60.0
     }
   ]
 }

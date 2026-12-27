@@ -3,6 +3,7 @@ namespace ExosphereSimulation.Tests;
 using Exosphere.Simulation.Acoustics;
 using Exosphere.Simulation.Construction;
 using Exosphere.Simulation.Data;
+using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Propulsion;
 using Xunit;
 
@@ -19,7 +20,7 @@ public sealed class LaunchAcousticsTests
     private static readonly DataProvenanceRegistry Registry =
         DataProvenanceRegistry.LoadFromDirectory(Path.Combine(Data, "provenance"));
 
-    private static double PowerLevelDb(double watts) => 10.0 * Math.Log10(watts / 1e-12);
+    private static double PowerLevelDb(double watts) => 10.0 * System.Math.Log10(watts / 1e-12);
 
     /// <summary>The first stage of a catalogue vehicle at full thrust on its pad.</summary>
     private static EngineExhaust Liftoff(string variantFile)
@@ -35,7 +36,7 @@ public sealed class LaunchAcousticsTests
     private static double MaximumGroundLevelDb(EngineExhaust exhaust, double distanceM)
     {
         double loudest = LaunchAcoustics.Directivity(
-            Math.Cos(LaunchAcoustics.PeakDirectivityAngleDeg * Math.PI / 180.0));
+            System.Math.Cos(LaunchAcoustics.PeakDirectivityAngleDeg * System.Math.PI / 180.0));
         double free = LaunchAcoustics.ReceivedMeanSquarePa2(exhaust.SoundPowerW, distanceM, loudest,
             SeaLevelDensity, SeaLevelDensity, SoundSpeed);
         double share = LaunchAcoustics.AbsorptionShare(
@@ -111,7 +112,7 @@ public sealed class LaunchAcousticsTests
     public void DirectivityHasTheMeasuredLobeAndCreatesNoPower()
     {
         double Db(double degrees) =>
-            10.0 * Math.Log10(LaunchAcoustics.Directivity(Math.Cos(degrees * Math.PI / 180.0)));
+            10.0 * System.Math.Log10(LaunchAcoustics.Directivity(System.Math.Cos(degrees * System.Math.PI / 180.0)));
         Assert.InRange(Db(64.0), 4.5, 5.5);
         Assert.InRange(Db(64.0) - Db(48.0), 1.5, 4.5);
         Assert.InRange(Db(64.0) - Db(79.0), 1.5, 4.5);
@@ -146,8 +147,76 @@ public sealed class LaunchAcousticsTests
         double loud = LaunchAcoustics.MeanSquarePa2(140.0), quiet = LaunchAcoustics.MeanSquarePa2(120.0);
         double a = LaunchAcoustics.PlaybackGain(loud, loud + quiet), b = LaunchAcoustics.PlaybackGain(quiet, loud + quiet);
         Assert.Equal(LaunchAcoustics.PlaybackDbFs(LaunchAcoustics.LevelDb(loud + quiet)),
-            10.0 * Math.Log10(a * a + b * b), 9);
-        Assert.Equal(20.0, 20.0 * Math.Log10(a / b), 9);
+            10.0 * System.Math.Log10(a * a + b * b), 9);
+        Assert.Equal(20.0, 20.0 * System.Math.Log10(a / b), 9);
+    }
+
+    /// <summary>What a vehicle climbing straight up sounds like, near sea level.</summary>
+    private static Soundscape Ascent(EngineExhaust exhaust, ListenerPlace place, double lengthM, double heightM,
+        double speedMps)
+    {
+        var plume = PlumeState.At(0.0, Vector3d.Up * heightM, Vector3d.Up * speedMps, -Vector3d.Up, heightM,
+            SeaLevelDensity, exhaust);
+        double mach = speedMps / SoundSpeed;
+        double roar = plume.MeanSquarePa2At(Vector3d.Up * (heightM + lengthM), SeaLevelDensity, SoundSpeed)
+            * Soundscape.CaughtUpShare(mach);
+        return Soundscape.Hear(place, roar, exhaust.SoundPowerW, 0.5 * SeaLevelDensity * speedMps * speedMps,
+            mach, 0.0, SeaLevelDensity, heightM);
+    }
+
+    private static double PlaybackDb(Soundscape sound) =>
+        LaunchAcoustics.PlaybackDbFs(LaunchAcoustics.LevelDb(sound.Total));
+
+    /// <summary>
+    /// Apollo 11's crew reported severe noise until the tower was clear, about 12 s, and quiet after it.
+    /// Heights and speeds are those of each vehicle 15 s after liftoff.
+    /// </summary>
+    [Theory]
+    [InlineData(Starship, 123.0, 640.0, 86.0)]
+    [InlineData("apollo11_saturn5_as506_1969.json", 110.0, 250.0, 40.0)]
+    public void TheCabinQuietensOnceTheTowerIsClear(string variant, double lengthM, double heightM, double speedMps)
+    {
+        var exhaust = Liftoff(variant);
+        double liftoff = PlaybackDb(Ascent(exhaust, ListenerPlace.Cabin, lengthM, 5.0, 0.0));
+        double later = PlaybackDb(Ascent(exhaust, ListenerPlace.Cabin, lengthM, heightM, speedMps));
+        Assert.True(liftoff - later >= 6.0, $"{liftoff:F1} to {later:F1} dBFS");
+
+        // In orbit the fans remain, 20 to 40 dB under the launch.
+        double orbit = PlaybackDb(Soundscape.Hear(ListenerPlace.Cabin, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 300_000.0));
+        Assert.InRange(liftoff - orbit, 20.0, 40.0);
+    }
+
+    [Fact]
+    public void AVacuumIsSilentOutsideWithEnginesOnOrOff()
+    {
+        var exhaust = Liftoff(Starship);
+        var plume = PlumeState.At(0.0, Vector3d.Zero, Vector3d.Zero, -Vector3d.Up, 100_000.0, 0.0, exhaust);
+        double roar = plume.MeanSquarePa2At(new Vector3d(100.0, 0.0, 0.0), 0.0, 0.0);
+        foreach (double watts in new[] { 0.0, exhaust.SoundPowerW })
+        {
+            var outside = Soundscape.Hear(ListenerPlace.Outside, roar, watts, 0.0, 0.0, 0.0, 0.0, 2.0);
+            Assert.Equal(0.0, outside.Total);
+            Assert.Equal(0.0, outside.Gain(outside.Engine));
+        }
+        var hull = Soundscape.Hear(ListenerPlace.Hull, roar, exhaust.SoundPowerW, 0.0, 0.0, 0.0, 0.0, 2.0);
+        Assert.True(hull.Structure > 0.0 && hull.Engine == 0.0 && hull.Ambience == 0.0);
+    }
+
+    [Fact]
+    public void TheVehicleOutrunsItsOwnRoarAtMachOne()
+    {
+        Assert.Equal(1.0, Soundscape.CaughtUpShare(0.0));
+        Assert.InRange(10.0 * System.Math.Log10(Soundscape.CaughtUpShare(0.9)), -20.1, -19.9);
+        Assert.Equal(0.0, Soundscape.CaughtUpShare(1.0));
+        Assert.Equal(0.0, Soundscape.CaughtUpShare(3.0));
+    }
+
+    /// <summary>Apollo 11: a quiet entry. Peak load of a lunar return, about 25 kPa at Mach 25.</summary>
+    [Fact]
+    public void ACapsuleEntryStaysNearTheCabinFans()
+    {
+        var entry = Soundscape.Hear(ListenerPlace.Cabin, 0.0, 0.0, 25_000.0, 25.0, 1.0, 1e-4, 60_000.0);
+        Assert.InRange(LaunchAcoustics.LevelDb(entry.Total) - Soundscape.MachineryDb, 0.0, 12.0);
     }
 
     public static TheoryData<string, double> CodeConstants() => new()
@@ -156,6 +225,12 @@ public sealed class LaunchAcousticsTests
         { "peakDirectivityAngleDeg", LaunchAcoustics.PeakDirectivityAngleDeg },
         { "groundPressureFactor", LaunchAcoustics.GroundPressureFactor },
         { "peakStrouhal", LaunchAcoustics.PeakStrouhal },
+        { "sourceRegionDiameters", PlumeState.SourceRegionDiameters },
+        { "hullLossDb", Soundscape.HullLossDb },
+        { "structurePathLossDb", Soundscape.StructurePathLossDb },
+        { "machineryDb", Soundscape.MachineryDb },
+        { "siteAmbienceDb", Soundscape.SiteAmbienceDb },
+        { "plasmaRoarDb", Soundscape.PlasmaRoarDb },
     };
 
     [Theory]
