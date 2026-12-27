@@ -46,6 +46,12 @@ public class LaunchSite
     /// <summary>Launch azimuth (degrees clockwise from north). 90 ⇒ due east.</summary>
     public double Heading   { get; init; }
 
+    /// <summary>
+    /// Water thrown at the exhaust during liftoff (kg/s); it only sizes the drawn launch cloud.
+    /// Zero where nothing is known about it.
+    /// </summary>
+    public double DelugeWaterKgS { get; init; }
+
     /// <summary>Inertial position of the pad surface on <paramref name="body"/>.</summary>
     public Vector3d GetPosition(CelestialBody body) =>
         body.GetSurfacePosition(Latitude, Longitude, Altitude);
@@ -113,6 +119,7 @@ public class LaunchSite
             Longitude = root.GetProperty("longitude").GetDouble(),
             Altitude  = root.TryGetProperty("altitude", out var alt) ? alt.GetDouble() : 0.0,
             Heading   = root.TryGetProperty("heading",  out var hdg) ? hdg.GetDouble() : 90.0,
+            DelugeWaterKgS = root.TryGetProperty("deluge_water_kg_s", out var water) ? water.GetDouble() : 0.0,
         };
     }
 

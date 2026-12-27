@@ -76,6 +76,82 @@
       "variant": "dust sheet under an engine firing at airless ground",
       "conditions": "dust_gain = 2 in surface_dust.gdshader. With twice the brightness of the ground, thin dust changes the contrast and not the mean brightness, as in figure 3 of the paper. Streak spacing and length are also estimates.",
       "uncertainty": "Not measured: the paper gives its bright level only as the white of an 8-bit film frame."
+    },
+    {
+      "dataId": "launch-cloud",
+      "field": "referenceFlowKgS",
+      "status": "derived",
+      "value": 51250.0,
+      "source": "data/parts super_heavy_v3_booster_flight12 (92.4 MN over 330 s of specific impulse: 28,552 kg/s) plus the deluge of data/launch_sites/starbase_pad2.json (22,700 kg/s)",
+      "accessedDate": "2026-12-27",
+      "variant": "cloud of steam and exhaust round the pad",
+      "conditions": "Flow behind the cloud whose shape and growth were set on the frames of Flight 14. Every other cloud is that one scaled by the cube root of its own flow.",
+      "uncertainty": "Half the water would make the other clouds 9 % larger in length."
+    },
+    {
+      "dataId": "launch-cloud",
+      "field": "volumeRule",
+      "status": "estimated",
+      "source": "NASA TM X-2935, https://ntrs.nasa.gov/citations/19730024594 : the first stage of a Saturn V leaves 546,000 kg of exhaust below 2 km in two lobes, a Scout 1,592 kg in one",
+      "accessedDate": "2026-12-27",
+      "variant": "cloud of steam and exhaust round the pad",
+      "conditions": "Volume in proportion to the mass let out: a cloud stops being visible at about the same mixture with the air. Two rows of lobes along the flame trench of the pad.",
+      "uncertainty": "No measured cloud volume was found for the first seconds of any of these launches; humidity and wind are ignored."
+    },
+    {
+      "dataId": "launch-cloud",
+      "field": "waterBoiledPerExhaustKg",
+      "status": "derived",
+      "value": 4.0,
+      "source": "Heating value of methane 50 MJ/kg over a mixture of 3.6 kg of oxygen per kg of fuel, 10.9 MJ per kg of exhaust, over 2.57 MJ to bring a kilogram of water from 25 C to steam (NIST webbook values)",
+      "accessedDate": "2026-12-27",
+      "variant": "cloud of steam and exhaust round the pad",
+      "conditions": "Upper bound of the water that can turn into steam. It only acts where a small engine stands on a large deluge, and at LC-36.",
+      "uncertainty": "Kerosene gives about 5. Some of the heat leaves with the exhaust, so the true figure is lower."
+    },
+    {
+      "dataId": "launch-site-kennedy",
+      "field": "deluge_water_kg_s",
+      "status": "derived",
+      "value": 2839.0,
+      "source": "NASA SP-350, Apollo Expeditions to the Moon, chapter 6.3, https://discmaster.textfiles.com/file/16325/Remembering%20Apollo%2011.iso/sp-350/ch-6-3.html : 28,000 gallons a minute for the flame deflector and trench and 17,000 on the mobile launcher",
+      "accessedDate": "2026-12-27",
+      "variant": "deluge water at liftoff",
+      "conditions": "Sizes the drawn launch cloud and nothing else; water beyond what the exhaust can boil is not counted. 45,000 US gallons a minute at 3.785 kg.",
+      "uncertainty": "Apollo installation. The system of the later users of LC-39A differs and was not found."
+    },
+    {
+      "dataId": "launch-site-starbase",
+      "field": "deluge_water_kg_s",
+      "status": "estimated",
+      "value": 22700.0,
+      "source": "SpaceX filing of 11 October 2024 in SAVE RGV v. SpaceX, case 1:24-cv-00148, document 8, pages 10 and 11, https://storage.courtlistener.com/recap/gov.uscourts.txsd.1976360/gov.uscourts.txsd.1976360.8.0.pdf : about 180,000 gallons in each use, about 20 % of the liquid water may leave the pad",
+      "accessedDate": "2026-12-27",
+      "variant": "deluge water at liftoff",
+      "conditions": "Sizes the drawn launch cloud and nothing else; water beyond what the exhaust can boil is not counted. 681,000 kg let out in 30 s, the length of the full flow at LC-39A in NASA SP-350.",
+      "uncertainty": "The volume is published, the time is not: a factor of two either way."
+    },
+    {
+      "dataId": "launch-site-starbase_pad2",
+      "field": "deluge_water_kg_s",
+      "status": "estimated",
+      "value": 22700.0,
+      "source": "SpaceX filing of 11 October 2024 in SAVE RGV v. SpaceX, case 1:24-cv-00148, document 8, pages 10 and 11, https://storage.courtlistener.com/recap/gov.uscourts.txsd.1976360/gov.uscourts.txsd.1976360.8.0.pdf : about 180,000 gallons in each use, about 20 % of the liquid water may leave the pad",
+      "accessedDate": "2026-12-27",
+      "variant": "deluge water at liftoff",
+      "conditions": "Sizes the drawn launch cloud and nothing else; water beyond what the exhaust can boil is not counted. The same figure as the first pad.",
+      "uncertainty": "No document for the second pad was found; an unsourced web page gives 650,000 gallons a minute (41,000 kg/s) for a test in 2026."
+    },
+    {
+      "dataId": "launch-site-cape_canaveral_lc36",
+      "field": "deluge_water_kg_s",
+      "status": "estimated",
+      "value": 63000.0,
+      "source": "Florida Department of Environmental Protection, notice of the LC-36 deluge permit, https://prodenv.dep.state.fl.us/DepStaging/api/dms/38.1339272.1 : at most 1,000,000 gallons a launch, about 90 % turning into steam. Read in a search excerpt; the document did not open.",
+      "accessedDate": "2026-12-27",
+      "variant": "deluge water at liftoff",
+      "conditions": "Sizes the drawn launch cloud and nothing else; water beyond what the exhaust can boil is not counted. 3,785,000 kg let out in 60 s.",
+      "uncertainty": "The volume is a ceiling and the time is assumed. The exhaust of New Glenn boils at most 26,000 kg/s, and that is what counts."
     }
   ]
 }

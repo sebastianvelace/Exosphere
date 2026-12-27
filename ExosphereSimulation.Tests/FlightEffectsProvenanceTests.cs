@@ -13,16 +13,33 @@ public class FlightEffectsProvenanceTests
         { "surface-dust", "referenceThrustN", SurfaceDust.ReferenceThrustN },
         { "surface-dust", "sheetAngleDeg", SurfaceDust.SheetAngleDeg },
         { "surface-dust", "grainSpeedMps", SurfaceDust.GrainSpeedMps },
+        { "launch-cloud", "referenceFlowKgS", LaunchCloud.ReferenceFlowKgS },
+        { "launch-cloud", "waterBoiledPerExhaustKg", LaunchCloud.WaterBoiledPerExhaustKg },
     };
 
     [Theory]
     [MemberData(nameof(CodeConstants))]
-    public void CodeConstantMatchesItsProvenanceRecord(string dataId, string field, double codeValue)
+    public void CodeConstantMatchesItsProvenanceRecord(string dataId, string field, double codeValue) =>
+        Assert.Equal(codeValue, Records().Require(dataId, field).Value);
+
+    [Fact]
+    public void DelugeOfEveryPadMatchesItsProvenanceRecord()
+    {
+        var records = Records();
+        var pads = LaunchSite.LoadAllFromDirectory(Path.Combine(DataDirectory(), "launch_sites")).Values
+            .Where(pad => pad.DelugeWaterKgS > 0.0).ToArray();
+        Assert.Equal(4, pads.Length);
+        Assert.All(pads, pad => Assert.Equal(pad.DelugeWaterKgS,
+            records.Require("launch-site-" + pad.Id, "deluge_water_kg_s").Value));
+    }
+
+    private static DataProvenanceRegistry Records() =>
+        DataProvenanceRegistry.LoadFromDirectory(Path.Combine(DataDirectory(), "provenance"));
+
+    private static string DataDirectory()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "data", "provenance"))) root = root.Parent;
-        var record = DataProvenanceRegistry.LoadFromDirectory(Path.Combine(root!.FullName, "data", "provenance"))
-            .Require(dataId, field);
-        Assert.Equal(codeValue, record.Value);
+        return Path.Combine(root!.FullName, "data");
     }
 }

@@ -8,6 +8,7 @@ uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_neare
 uniform vec3 size_m = vec3(100.0);
 uniform vec3 sun_local = vec3(0.0, 1.0, 0.0);
 uniform vec3 fire_local = vec3(0.0);
+uniform float fire_area_m2 = 800.0;
 uniform float solar_visibility = 1.0;
 uniform float source_power = 0.0;
 uniform float opacity = 0.0;
@@ -74,7 +75,7 @@ void fragment() {
             vec3 light = vec3(0.16, 0.20, 0.27)
                 + vec3(0.95, 0.93, 0.88) * sunlight * solar_visibility;
             vec3 fire_distance = (p - fire_local) * size_m;
-            float fire = source_power * 800.0 / (800.0 + dot(fire_distance, fire_distance));
+            float fire = source_power * fire_area_m2 / (fire_area_m2 + dot(fire_distance, fire_distance));
             light += vec3(3.6, 1.7, 0.12) * fire;
             radiance += transmittance * alpha * light;
             transmittance *= 1.0 - alpha;

@@ -5,13 +5,14 @@ using Exosphere.Simulation;
 using Exosphere.Simulation.Presentation;
 using Exosphere.Simulation.Parts;
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Visual;
 
 /// <summary>
-/// Ground-interaction launch VFX: the iconic Super Heavy deluge cloud.
-/// When the booster ignites on the pad, a massive billowing wall of white-grey
-/// steam/smoke (water-deluge vaporisation + exhaust) erupts at y≈0 and rolls
-/// OUTWARD horizontally, then boils upward — accompanied by darker dust kicked
-/// up low and outward.
+/// Ground-interaction launch VFX: the cloud of steam, exhaust and dust round the pad.
+/// When the engines ignite on the pad, white-grey steam/smoke (water-deluge
+/// vaporisation + exhaust) erupts at y≈0 and rolls OUTWARD along the flame trench,
+/// then boils upward — accompanied by darker dust kicked up low and outward. Its size
+/// follows the mass flow of the engines and of the pad's water (<see cref="LaunchCloud"/>).
 ///
 /// This controller owns the ground cloud; PlumeSystem owns engine exhaust.
 /// Condensed water uses ray-integrated noisy ellipsoids in both renderers, with
@@ -43,6 +44,7 @@ public partial class LaunchEffectsController : Node3D
     private GpuParticles3D _haze        = null!;  // faint lingering ground dust haze
     // N5: second dust emitter — radial blast wave at ground level.
     private GpuParticles3D _dustRadial  = null!;  // fast flat dust ring expanding radially
+    private (GpuParticles3D emitter, QuadMesh quad, Vector2 size)[] _dustLayers = null!;
     private PadSteamCloud _steamCloud = null!;
     private readonly List<EngineReadout> _engineReadouts = new(39);
     private double _lastCloudSimulationTime = double.NaN;
@@ -50,6 +52,7 @@ public partial class LaunchEffectsController : Node3D
     public float DeliveredSourcePower => _sampledTarget;
     public float CloudAgeSeconds => _ignitionAge;
     public float CloudOpticalWeight => _steamCloud.OpticalWeight;
+    public double CloudScale => _cloudScale;
     private static ImageTexture? _softCircle;
     private static ImageTexture SoftCircle => _softCircle ??= BuildSoftCircleTexture();
     // Smoothed intensity so ignition/cutoff ramps instead of popping.
@@ -57,12 +60,16 @@ public partial class LaunchEffectsController : Node3D
     private bool _emitting;
     private bool _launchCloudArmed;
     private float _ignitionAge;
+    private double _cloudScale;
+    private double _dustScale = 1.0;
+    private LaunchPadController? _trenchPad;
     private const double PhysicsSamplePeriodSeconds = 1.0 / 20.0;
     private double _physicsSampleTimer;
     private Vessel? _sampledVessel;
     private Universe? _sampledUniverse;
     private bool _sampledStateValid;
     private float _sampledTarget;
+    private double _sampledCloudScale;
     private double _sampledAltitude;
     private Vector3 _sampledUp = Vector3.Up;
 
@@ -80,6 +87,8 @@ public partial class LaunchEffectsController : Node3D
         _pivot.AddChild(_dustRadial);  // N5: radial blast wave at pad deck level
         _pivot.AddChild(_dust);        // dust sits under the steam
         _pivot.AddChild(_steamCloud);
+        _dustLayers = System.Array.ConvertAll(new[] { _dust, _haze, _dustRadial },
+            emitter => (emitter, (QuadMesh)emitter.DrawPass1, ((QuadMesh)emitter.DrawPass1).Size));
 
         SetEmitting(false);
         Visible = false;
@@ -121,7 +130,10 @@ public partial class LaunchEffectsController : Node3D
         _lastCloudSimulationTime = simTime;
 
         if (target > 0f && _intensity < 0.01f)
-            _ignitionAge = 0f;
+            (_ignitionAge, _cloudScale) = (0f, 0.0);
+        // What has been let out stays: the cloud does not shrink when the engines throttle down or leave.
+        if (target > 0f)
+            _cloudScale = System.Math.Max(_cloudScale, _sampledCloudScale);
 
         // Asymmetric smoothing: erupt fast at ignition, linger/fade slower so the
         // cloud reads as a self-sustaining body of vapour, not a switch.
@@ -142,7 +154,10 @@ public partial class LaunchEffectsController : Node3D
         // A cloud under the moving rocket incorrectly slides across the wetlands.
         var pad = LaunchPadController.Instance;
         if (pad != null)
+        {
             _pivot.GlobalTransform = pad.GlobalTransform;
+            if (!ReferenceEquals(pad, _trenchPad)) FaceTrench(pad);
+        }
         else
         {
             _pivot.Position = -_sampledUp * (float)(_sampledAltitude / MetresPerUnit);
@@ -150,10 +165,34 @@ public partial class LaunchEffectsController : Node3D
         }
 
         // ── Drive the layers ──────────────────────────────────────────────────
+        ScaleDust(_cloudScale);
         SetEmitting(target > MinThrottle);
         DriveAmounts(_intensity);
         _ignitionAge += elapsed;
         DriveSteamCloud(_intensity, _ignitionAge);
+    }
+
+    /// <summary>
+    /// The exhaust leaves along the flame trench; the Starbase mount has none and keeps the east-west
+    /// banks of the Flight 14 frames.
+    /// </summary>
+    private void FaceTrench(LaunchPadController pad)
+    {
+        _trenchPad = pad;
+        Vector3 run = pad.GetNodeOrNull<Node3D>("FlameTrench")?.Position ?? Vector3.Right;
+        _steamCloud.Rotation = new Vector3(0f, Mathf.Atan2(-run.Z, run.X), 0f);
+    }
+
+    /// <summary>Particle billboards drop the scale of their node, so their quads follow it here.</summary>
+    private void ScaleDust(double scale)
+    {
+        if (System.Math.Abs(scale - _dustScale) < 0.01) return;
+        _dustScale = scale;
+        foreach (var (emitter, quad, size) in _dustLayers)
+        {
+            emitter.Scale = Vector3.One * (float)scale;
+            quad.Size = size * (float)scale;
+        }
     }
 
     private void SampleLaunchState(Vessel? vessel, Universe? universe)
@@ -184,6 +223,10 @@ public partial class LaunchEffectsController : Node3D
             float t = ((float)altitude - FullIntensityM) /
                       (TriggerCeilingM - FullIntensityM);
             target = delivered * (1f - Mathf.Clamp(t, 0f, 1f)); // 1 at/under FullIntensityM → 0 at ceiling
+            double exhaustKgS = 0.0;
+            foreach (EngineReadout engine in _engineReadouts) exhaustKgS += engine.MassFlowKgS;
+            _sampledCloudScale = LaunchCloud.Scale(exhaustKgS,
+                SimulationBridge.Instance?.LaunchSiteOrNull?.DelugeWaterKgS ?? 0.0);
         }
 
         var sun = universe.GetBody("sun");
@@ -235,7 +278,7 @@ public partial class LaunchEffectsController : Node3D
         // Condensed water scatters sunlight and localized exhaust radiance.
         float daylight = Mathf.SmoothStep(-0.08f, 0.15f, _sunDirection.Dot(_sampledUp))
             * SunController.SolarVisibility;
-        _steamCloud.UpdateCloud(intensity, _sampledTarget, age, _sunDirection, daylight);
+        _steamCloud.UpdateCloud(intensity, _sampledTarget, _cloudScale, age, _sunDirection, daylight);
     }
 
     private void FadeOut(double delta)

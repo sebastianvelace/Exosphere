@@ -5,5 +5,6 @@
   "latitude": 25.9976,
   "longitude": -97.1573,
   "altitude": 1.0,
-  "heading": 90.0
+  "heading": 90.0,
+  "deluge_water_kg_s": 22700.0
 }
