@@ -520,9 +520,7 @@ public partial class SkyController : Node
         _skyMat.SetShaderParameter("cloud_longitude_offset",
             (float)(SimulationBridge.Instance!.Universe.CurrentTime
                 * optics.CloudWindRadiansPerSecond / Mathf.Tau));
-        _skyMat.SetShaderParameter("cloud_world_to_texture",
-            body.Id == "earth" ? FloatingOrigin.EarthTextureBasis.Inverse()
-                : new Basis(FloatingOrigin.PlanetOrientation.Inverse()));
+        _skyMat.SetShaderParameter("cloud_world_to_texture", FloatingOrigin.TextureBasis(body).Inverse());
         if (_boundCloudBodyId != body.Id)
         {
             _skyMat.SetShaderParameter("cloud_coverage_tex", LoadCloudTexture(body.Id));

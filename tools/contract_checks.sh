@@ -44,6 +44,7 @@ bash tools/tests/solar_cycle_contract_test.sh
 bash tools/tests/mars_terrain_lighting_contract_test.sh
 bash tools/tests/edl_catch_guidance_contract_test.sh
 bash tools/tests/planet_body_lighting_contract_test.sh
+bash tools/tests/planet_globe_orientation_contract_test.sh
 bash tools/tests/visual_camera_planet_framing_contract_test.sh
 bash tools/tests/visual_camera_transition_contract_test.sh
 bash tools/tests/visual_daylight_capture_contract_test.sh

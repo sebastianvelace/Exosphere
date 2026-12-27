@@ -35,42 +35,19 @@ public partial class FloatingOrigin : Node
     public Vector3 LastPresentationDirection { get; private set; } = Vector3.Zero;
     public Vector3 LastPresentationBackdropPosition { get; private set; } = Vector3.Zero;
 
-    /// <summary>
-    /// Legacy proper rotation for backdrop node placement. Earth texture
-    /// sampling uses <see cref="EarthTextureBasis"/>: latitude/longitude axes
-    /// include a reflection that cannot be encoded in this quaternion.
-    /// </summary>
-    public static Godot.Quaternion PlanetTilt { get; private set; } = Godot.Quaternion.Identity;
-    /// <summary>Legacy backdrop rotation including the live sidereal spin phase.</summary>
-    public static Godot.Quaternion PlanetOrientation { get; private set; } = Godot.Quaternion.Identity;
-    // Texture coordinates (east, north, ninety-east) form a reflected basis.
-    // A quaternion cannot represent it: Godot flips its north axis when
-    // extracting a proper rotation. Retain the full basis for Earth sampling.
+    /// <summary>Texture axes of Earth in the world, <see cref="TextureBasis"/> of this frame.</summary>
     public static Basis EarthTextureBasis { get; private set; } = Basis.Identity;
-    private static Basis _earthTextureBaseBasis = Basis.Identity;
 
     /// <summary>
-    /// Builds <see cref="PlanetTilt"/> from the body's spin axis, using the SAME body-fixed
-    /// basis as <c>CelestialBody.GetSurfacePosition</c>. Texture convention (equirect, as
-    /// the Earth shader reads it): +Y is the north pole, lon = atan2(z, x).
+    /// World directions of a body's equirectangular texture axes at its state time, from the same
+    /// rotating frame that places landing sites: x → longitude 0, y → north pole, z → 90° E, so
+    /// lon = atan2(z, x). East-positive longitude makes these axes a reflection, which a
+    /// quaternion cannot hold: keep the basis.
     /// </summary>
-    private static void BuildPlanetTilt(Exosphere.Simulation.CelestialBody body)
+    public static Basis TextureBasis(Exosphere.Simulation.CelestialBody body)
     {
-        var north = body.RotationAxis;
-        var seed  = System.Math.Abs(north.Z) < 0.9 ? new Vector3d(0, 0, 1) : new Vector3d(1, 0, 0);
-        var primeMeridian = seed.Cross(north).Normalized;        // texture (lat 0, lon 0)
-        var ninetyEast    = north.Cross(primeMeridian).Normalized; // texture (lat 0, lon 90°E)
-
-        // Columns map texture axes → simulation axes: x → prime meridian, y → north, z → 90°E.
-        var basis = new Godot.Basis(
-            new Godot.Vector3((float)primeMeridian.X, (float)primeMeridian.Y, (float)primeMeridian.Z),
-            new Godot.Vector3((float)north.X,         (float)north.Y,         (float)north.Z),
-            new Godot.Vector3((float)ninetyEast.X,    (float)ninetyEast.Y,    (float)ninetyEast.Z));
-
-        _earthTextureBaseBasis = basis;
-        EarthTextureBasis = basis;
-        PlanetTilt = basis.GetRotationQuaternion();
-        PlanetOrientation = PlanetTilt;
+        body.GetRotatingBasis(out var primeMeridian, out var ninetyEast, out var north);
+        return new Basis(ToGodotV3(primeMeridian), ToGodotV3(north), ToGodotV3(ninetyEast));
     }
 
     // Último origen usado (en coordenadas de simulación)
@@ -138,50 +115,16 @@ public partial class FloatingOrigin : Node
         CameraCut?.Invoke();
     }
 
-    private bool _planetTiltBuilt;
-
     public override void _Process(double delta)
     {
         var bridge = SimulationBridge.Instance;
         if (bridge?.Universe == null) return;
 
-        // The spin axis comes from body JSON, so the texture frame can only be built once
-        // the universe is loaded.
-        if (!_planetTiltBuilt)
-        {
-            var earthBody = bridge.Universe.GetBody("earth");
-            if (earthBody != null)
-            {
-                BuildPlanetTilt(earthBody);
-                _planetTiltBuilt = true;
-            }
-        }
+        if (bridge.Universe.GetBody("earth") is { } liveEarth)
+            EarthTextureBasis = TextureBasis(liveEarth);
 
         var activeVessel = bridge.ActiveVessel;
         if (activeVessel == null) return;
-
-        var liveEarth = bridge.Universe.GetBody("earth");
-        if (liveEarth?.Orientation is Exosphere.Simulation.Environment.IDatedBodyOrientation)
-        {
-            // Dated Earth (environment plan E5): the texture frame is the ITRS of the instant,
-            // the same basis that places the pads, so Greenwich and the coastlines sit where
-            // the simulation's launch sites are. Columns: texture x → Greenwich, y → pole, z → 90°E.
-            liveEarth.GetRotatingBasis(out var greenwich, out var ninetyEast, out var pole);
-            var dated = new Basis(
-                new Godot.Vector3((float)greenwich.X, (float)greenwich.Y, (float)greenwich.Z),
-                new Godot.Vector3((float)pole.X, (float)pole.Y, (float)pole.Z),
-                new Godot.Vector3((float)ninetyEast.X, (float)ninetyEast.Y, (float)ninetyEast.Z));
-            EarthTextureBasis = dated;
-            PlanetOrientation = dated.GetRotationQuaternion();
-        }
-        else if (liveEarth != null)
-        {
-            var axis = ToGodotV3(liveEarth.RotationAxis).Normalized();
-            var spin = new Godot.Quaternion(axis,
-                (float)(liveEarth.AngularSpeed * bridge.Universe.CurrentTime));
-            PlanetOrientation = spin * PlanetTilt;
-            EarthTextureBasis = new Basis(spin) * _earthTextureBaseBasis;
-        }
 
         // El nuevo origen es la posición del vessel activo
         _currentOrigin = activeVessel.Position;
@@ -274,8 +217,10 @@ public partial class FloatingOrigin : Node
                 }
                 node.Position = camRender + new Godot.Vector3(
                     (float)dir.X, (float)dir.Y, (float)dir.Z) * BackdropDistance;
-                node.Quaternion = body.Id == "earth" ? PlanetOrientation : PlanetTilt;
-                node.Scale = Godot.Vector3.One * System.Math.Max(rBackdrop, 0.001f);
+                // The globe mesh needs a proper rotation: its z is 90° W, as planet_body.gdshader reads it.
+                var texture = TextureBasis(body);
+                node.Basis = new Basis(texture.X, texture.Y, -texture.Z)
+                    .Scaled(Godot.Vector3.One * System.Math.Max(rBackdrop, 0.001f));
                 if (node is MeshInstance3D planet
                     && planet.GetSurfaceOverrideMaterial(0) is ShaderMaterial material)
                 {

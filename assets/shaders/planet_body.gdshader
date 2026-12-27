@@ -142,7 +142,9 @@ void fragment() {
 	// Real surface map overrides the procedural base when bound, keeping a touch of
 	// procedural micro-detail so it doesn't look flat when magnified up close.
 	if (tex_amount > 0.001) {
-		float lon = atan(p.z, p.x);
+		// Mesh axes are a proper rotation of the body's frame: x lon 0, y north, z 90 W
+		// (FloatingOrigin), so east longitude grows towards -z.
+		float lon = atan(-p.z, p.x);
 		float lat = asin(clamp(p.y, -1.0, 1.0));
 		vec3 texCol = texture(surface_tex, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI)).rgb;
 		texCol *= 0.92 + 0.16 * fbm(p * detail_scale * 6.0, 3);
