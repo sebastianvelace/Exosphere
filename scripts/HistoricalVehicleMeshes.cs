@@ -209,7 +209,7 @@ public partial class VesselRenderer
             return BuildTitanTank(d, hasAbove, hasBelow);
         if (d.HasVehicleRole("titan_stage2_engine")) return BuildTitanStage2Engine(d);
         if (d.HasVehicleRole("titan_stage1_engine")) return BuildTitanStage1Aft(d);
-        if (d.HasVehicleRole("titan_interstage")) return BuildTitanInterstage(d, hasAbove, hasBelow);
+        if (d.HasVehicleRole("titan_interstage")) return BuildTitanInterstage(d, hasBelow);
         return null;
     }
 
@@ -645,58 +645,93 @@ public partial class VesselRenderer
     // ══ Titan II GLV ══════════════════════════════════════════════════════
 
     private static StandardMaterial3D TitanWhite => HPaint("titan_white",
-        new Color(0.84f, 0.85f, 0.83f), 0.5f, albedo: "panels_fine", uv: new Vector2(8f, 1f / 2.2f));
+        new Color(0.88f, 0.88f, 0.84f), 0.5f, albedo: "panels_fine", uv: new Vector2(8f, 1f / 2.2f));
+    private static StandardMaterial3D TitanAluminium => HMetal("titan_aluminium",
+        new Color(0.62f, 0.625f, 0.635f), 0.48f, 0.36f, albedo: "panels_fine",
+        uv: new Vector2(8f, 1f / 2.2f), emission: 0.07f);
+
+    // Part bottoms above the LR87 nozzle exit plane, for the layout in TitanExterior.
+    private const float TitanStage1Station = 2.302f;
+    private const float TitanInterstageStation = 19.002f;
+    private const float TitanStage2Station = 20.432f;
 
     private static Node3D BuildTitanTank(PartDefinition d, bool hasAbove, bool hasBelow)
+        => d.HasVehicleRole("titan_stage1_tank")
+            ? BuildTitanStage1Tank(d, hasAbove)
+            : BuildTitanStage2Tank(d, hasAbove, hasBelow);
+
+    private static Node3D BuildTitanStage1Tank(PartDefinition d, bool hasAbove)
     {
         float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
-        bool stage1 = d.HasVehicleRole("titan_stage1_tank");
-        var root = new Node3D { Name = stage1 ? "TitanStage1" : "TitanStage2" };
-        return HAttach(root, "titan_tank_" + d.Id + CapKey(hasAbove, hasBelow), kit =>
+        float Local(double stationM) => (float)stationM - TitanStage1Station - L * 0.5f;
+        var root = new Node3D { Name = "TitanStage1" };
+        AddStackedMarking(root, "UNITED STATES", MeshAngle(TitanExterior.NameAzimuthDeg), R,
+            Local(TitanExterior.NameTopM), (float)TitanExterior.NameLetterM, (float)TitanExterior.NamePitchM,
+            0.35f, HBlack);
+        AddWrappedMarking(root, "12563", MeshAngle(TitanExterior.SerialAzimuthDeg), R,
+            Local(TitanExterior.LowerSerialM), (float)TitanExterior.SerialLetterM, 0.19f, HBlack);
+        return HAttach(root, "titan_stage1_" + d.Id + CapKey(hasAbove, true), kit =>
+        {
+            float bottom = Local(TitanExterior.SkirtBottomM), top = L * 0.5f;
+            float barBottom = Local(TitanExterior.LowerBarBottomM);
+            float ringBottom = Local(TitanExterior.LowerRingBottomM), ringTop = Local(TitanExterior.LowerRingTopM);
+            float whiteTop = Local(TitanExterior.WhiteTopM);
+            var white = TitanWhite;
+            var metal = TitanAluminium;
+            HCylinder(kit[white], R, bottom, barBottom, 64);
+            HPaintedShell(kit, R, barBottom, R, ringBottom, white, HBlackPaint, TitanExterior.Bars);
+            HCylinder(kit[HBlackPaint], R, ringBottom, ringTop, 64);
+            HCylinder(kit[white], R, ringTop, whiteTop, 64);
+            HCylinder(kit[metal], R, whiteTop, top, 64);
+            HBand(kit[white], R, top - 0.05f, 0.08f, 0.012f, 64);
+            // Cable conduit along the edge of a bar, and the raceway on the side of the lettering.
+            void Conduit(Material paint, float from, float to) =>
+                kit[paint].SurfaceBox(MeshAngle(245.0), R, (from + to) * 0.5f, 0.09f, to - from, 0.05f);
+            Conduit(white, bottom, ringBottom);
+            Conduit(HBlackPaint, ringBottom, ringTop);
+            Conduit(white, ringTop, whiteTop);
+            Conduit(metal, whiteTop, top - 0.15f);
+            kit[white].SurfaceBox(MeshAngle(185.0), R, (ringTop + top) * 0.5f, 0.20f, top - ringTop - 0.4f, 0.10f);
+            // Aft dome of the fuel tank inside the skirt.
+            kit[HDarkInterior].Lathe(Prof(R - 0.02f, bottom + 0.9f, R - 0.02f, bottom), 64);
+            kit[metal].Lathe(Prof(0f, bottom - 0.05f, 0.75f, bottom + 0.10f, 1.25f, bottom + 0.45f,
+                R - 0.03f, bottom + 0.85f), 48);
+            HExposedCaps(kit[HDarkInterior], R, bottom, top, hasAbove, hasBelow: true);
+        });
+    }
+
+    private static Node3D BuildTitanStage2Tank(PartDefinition d, bool hasAbove, bool hasBelow)
+    {
+        float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
+        float Local(double stationM) => (float)stationM - TitanStage2Station - L * 0.5f;
+        var root = new Node3D { Name = "TitanStage2" };
+        AddWrappedMarking(root, "12563", MeshAngle(TitanExterior.SerialAzimuthDeg), R,
+            Local(TitanExterior.UpperSerialM), (float)TitanExterior.SerialLetterM, 0.19f, HBlack);
+        return HAttach(root, "titan_stage2_" + d.Id + CapKey(hasAbove, hasBelow), kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            var white = TitanWhite;
-            var bands = stage1
-                ? new[] { (y1 - 1.65f, y1 - 0.20f), (y0 + 0.56f * L, y0 + 0.56f * L + 1.35f) }
-                : new[] { (y1 - 1.30f, y1 - 0.15f) };
-            float cursor = y0;
-            foreach (var (b0, b1) in bands.OrderBy(b => b.Item1))
-            {
-                HCylinder(kit[white], R, cursor, b0, 64);
-                HRollPattern(kit, R, b0, b1, 8, 0, white, HBlackPaint);
-                cursor = b1;
-            }
-            HCylinder(kit[white], R, cursor, y1, 64);
-            var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
-            HBand(kit[seam], R, y1 - 0.08f, 0.04f, 0.006f, 64);
-            HBand(kit[seam], R, y0 + (stage1 ? 0.30f : 0.45f) * L, 0.04f, 0.006f, 64);
-            // External propellant/cable conduits, the Titan's signature tubes.
-            kit[white].SurfaceBox(0f, R, 0f, 0.17f, L - 0.5f, 0.11f);
-            if (stage1)
-                kit[white].SurfaceBox(Mathf.Pi, R, y0 + 0.30f * L, 0.14f, 0.56f * L, 0.09f);
+            float barBottom = Local(TitanExterior.UpperBarBottomM);
+            float ringBottom = Local(TitanExterior.UpperRingBottomM), ringTop = Local(TitanExterior.UpperRingTopM);
+            var metal = TitanAluminium;
+            HCylinder(kit[TitanWhite], R, y0, barBottom, 64);
+            HPaintedShell(kit, R, barBottom, R, ringBottom, TitanWhite, HBlackPaint, TitanExterior.Bars);
+            HCylinder(kit[HBlackPaint], R, ringBottom, ringTop, 64);
+            HCylinder(kit[metal], R, ringTop, y1, 64);
+            foreach (float below in new[] { 0.45f, 0.85f, 1.15f })
+                HBand(kit[TitanWhite], R, y1 - below, 0.05f, 0.010f, 64);
+            kit[metal].SurfaceBox(MeshAngle(185.0), R, (ringTop + y1) * 0.5f, 0.20f, y1 - ringTop - 0.3f, 0.10f);
             HExposedCaps(kit[HDarkInterior], R, y0, y1, hasAbove, hasBelow);
         });
     }
 
-    private Node3D BuildTitanStage2Engine(PartDefinition d)
+    private static Node3D BuildTitanStage2Engine(PartDefinition d)
     {
         float L = (float)d.LengthM;
         const float titanRadius = 1.524f;
-        bool interstage = VesselHasRole("titan_stage1_tank");
         var root = new Node3D { Name = "TitanStage2EngineBay" };
-        return HAttach(root, "titan_lr91_bay_" + d.Id + (interstage ? "I" : "i"), kit =>
+        return HAttach(root, "titan_lr91_bay_" + d.Id, kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            if (interstage)
-            {
-                // Interstage skirt with the "fire-in-the-hole" vents for stage-2 ignition.
-                HCylinder(kit[TitanWhite], titanRadius, y0, y1, 64);
-                for (int k = 0; k < 12; k++)
-                    kit[HDarkInterior].SurfaceBox(Mathf.Tau * (k + 0.5f) / 12f, titanRadius,
-                        0f, 0.34f, L * 0.55f, 0.012f);
-                HBand(kit[HDarkMetal], titanRadius, y1 - 0.03f, 0.04f, 0.008f, 64);
-                return;
-            }
             var geo = kit[HDarkMetal];
             for (int k = 0; k < 8; k++)
             {
@@ -710,39 +745,68 @@ public partial class VesselRenderer
         });
     }
 
-    private static Node3D BuildTitanInterstage(PartDefinition d, bool hasAbove, bool hasBelow)
+    /// <summary>
+    /// Bare interstage skin with the openings that let the LR91 exhaust out before the stages part. It
+    /// stays on stage I, so it is drawn up to the stage II tank, around the engine.
+    /// </summary>
+    private static Node3D BuildTitanInterstage(PartDefinition d, bool hasBelow)
     {
-        float L = Mathf.Max(0.08f, (float)d.LengthM), R = (float)d.DiameterM * 0.5f;
+        float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
+        float Local(double stationM) => (float)stationM - TitanInterstageStation - L * 0.5f;
         var root = new Node3D { Name = "TitanInterstage" };
-        return HAttach(root, "titan_interstage_" + d.Id + CapKey(hasAbove, hasBelow), kit =>
+        return HAttach(root, "titan_interstage_" + d.Id + CapKey(true, hasBelow), kit =>
         {
-            HCylinder(kit[TitanWhite], R, -L * 0.5f, L * 0.5f, 64);
-            HBand(kit[HDarkMetal], R, 0f, 0.03f, 0.008f, 64);
-            HExposedCaps(kit[HDarkInterior], R, -L * 0.5f, L * 0.5f, hasAbove, hasBelow);
+            float y0 = -L * 0.5f, top = Local(TitanStage2Station);
+            float ventBottom = Local(TitanExterior.VentBottomM), ventTop = top - 0.06f;
+            var metal = TitanAluminium;
+            HCylinder(kit[metal], R, y0, ventBottom, 64);
+            HPaintedShell(kit, R, ventBottom, R, ventTop, metal, HDarkInterior, TitanExterior.Vents);
+            HCylinder(kit[metal], R, ventTop, top, 64);
+            for (int k = 0; k < TitanExterior.HoleCount; k++)
+            {
+                Vector3 radial = Radial(Mathf.Tau * k / TitanExterior.HoleCount);
+                Vector3 centre = Vector3.Up * Local(TitanExterior.HoleCentreM);
+                kit[HDarkInterior].Frustum(centre + radial * (R - 0.05f), centre + radial * (R + 0.006f),
+                    (float)TitanExterior.HoleRadiusM, (float)TitanExterior.HoleRadiusM, 16, capB: true);
+            }
+            // Inside of the skin and the stage I tank dome, seen once stage II has left.
+            kit[HDarkInterior].Lathe(Prof(R - 0.02f, top, R - 0.02f, y0 + 0.05f, 0f, y0 + 0.05f), 64);
+            if (!hasBelow) HDisk(kit[HDarkInterior], R, y0 + 0.02f, facingUp: false);
         });
     }
 
+    /// <summary>Open truss, turbopumps and exhaust ducts of the LR87 between the aft skirt and the nozzles.</summary>
     private static Node3D BuildTitanStage1Aft(PartDefinition d)
     {
-        float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
-        var root = new Node3D { Name = "TitanStage1AftSkirt" };
-        return HAttach(root, "titan_lr87_aft_" + d.Id, kit =>
+        float L = (float)d.LengthM;
+        var root = new Node3D { Name = "TitanStage1EngineFrame" };
+        return HAttach(root, "titan_lr87_frame_" + d.Id, kit =>
         {
-            float y0 = -L * 0.5f, y1 = L * 0.5f;
-            float skirtBottom = y0 + 0.95f;
-            HRollPattern(kit, R, skirtBottom, skirtBottom + 0.95f, 8, 1, TitanWhite, HBlackPaint);
-            HCylinder(kit[TitanWhite], R, skirtBottom + 0.95f, y1, 64);
-            kit[HDarkInterior].Lathe(Prof(R, skirtBottom, R * 0.99f, skirtBottom + 0.02f), 64);
-            HDisk(kit[HDarkInterior], R * 0.99f, skirtBottom + 0.05f, facingUp: false);
-            HBand(kit[HDarkMetal], R, skirtBottom + 0.02f, 0.04f, 0.01f, 64);
-            foreach (float x in new[] { -0.7f, 0.7f })
+            float y0 = -L * 0.5f;
+            float skirt = y0 + (float)TitanExterior.SkirtBottomM, frame = y0 + 1.95f;
+            const float skirtRadius = 1.50f;
+            var steel = kit[HMetal("titan_truss", new Color(0.50f, 0.49f, 0.46f), 0.35f, 0.5f, emission: 0.05f)];
+            foreach (float side in new[] { -1f, 1f })
             {
-                // Turbine exhaust duct alongside each LR-87 thrust chamber.
-                var top = new Vector3(x * 1.05f, skirtBottom + 0.05f, 0.64f);
-                var bottom = new Vector3(x * 1.12f, y0 + 0.30f, 0.70f);
+                var head = new Vector3(side * 0.70f, frame, 0f);
+                foreach (float spread in new[] { -1.15f, -0.45f, 0.45f, 1.15f })
+                {
+                    float theta = (side > 0f ? 0f : Mathf.Pi) + spread;
+                    steel.Tube(Radial(theta) * skirtRadius + Vector3.Up * (skirt + 0.04f),
+                        head + new Vector3(0f, 0f, 0.22f * Mathf.Sign(Mathf.Sin(theta))), 0.045f, 8);
+                }
+                // Thrust chamber above the drawn nozzle, wrapped in its white blanket.
+                kit[TitanWhite].Lathe(Prof(0.24f, frame - 0.55f, 0.27f, frame - 0.10f, 0.18f, frame + 0.12f,
+                    0f, frame + 0.16f), 24, center: new Vector3(side * 0.70f, 0f, 0f));
+                kit[HDarkMetal].Box(new Vector3(side * 0.42f, frame + 0.10f, side * 0.52f), new Vector3(0.55f, 0.45f, 0.42f));
+                kit[HDarkMetal].Tube(new Vector3(side * 0.70f, frame + 0.10f, 0f),
+                    new Vector3(side * 0.50f, skirt + 0.15f, 0f), 0.13f, 12);
+                var top = new Vector3(side * 0.62f, frame, side * 0.66f);
+                var bottom = new Vector3(side * 0.78f, y0 + 0.55f, side * 0.78f);
                 kit[HDarkMetal].Tube(top, bottom, 0.075f, 10);
                 kit[HDarkInterior].Frustum(bottom, bottom + Vector3.Down * 0.10f, 0.075f, 0.095f, 10);
             }
+            steel.Tube(new Vector3(-0.70f, frame, 0f), new Vector3(0.70f, frame, 0f), 0.06f, 8);
         });
     }
 
@@ -1293,7 +1357,7 @@ public partial class VesselRenderer
             // S-II retrorocket fairings.
             float retro = y0 + 2.3f;
             foreach (double azimuth in SaturnVExterior.FinAzimuthsDeg)
-                kit[SaturnWhite].SurfaceBox((float)SaturnVExterior.MeshAngleRad(azimuth), RadiusAt(retro), retro,
+                kit[SaturnWhite].SurfaceBox(MeshAngle(azimuth), RadiusAt(retro), retro,
                     0.35f, 0.9f, 0.25f, slope);
         });
     }
@@ -1303,7 +1367,7 @@ public partial class VesselRenderer
         float L = (float)d.LengthM;
         var root = new Node3D { Name = "SiiStage" };
         foreach (double azimuth in SaturnVExterior.StageNameAzimuthsDeg)
-            AddStackedMarking(root, "UNITED STATES", (float)SaturnVExterior.MeshAngleRad(azimuth), SaturnRadius,
+            AddStackedMarking(root, "UNITED STATES", MeshAngle(azimuth), SaturnRadius,
                 (float)SaturnVExterior.StageNameTopM - SiiTankStation - L * 0.5f,
                 (float)SaturnVExterior.StageNameLetterM, (float)SaturnVExterior.StageNamePitchM,
                 (float)SaturnVExterior.StageNameWordGapM, MarkingRed);
@@ -1382,7 +1446,7 @@ public partial class VesselRenderer
         float skirtBottom = Local(SaturnVExterior.ForwardPanelBottomM);
         float fuelTop = Local(SaturnVExterior.FuelPanelTopM), loxBottom = Local(26.02);
         foreach (double azimuth in SaturnVExterior.UsaAzimuthsDeg)
-            AddStackedMarking(root, "USA", (float)SaturnVExterior.MeshAngleRad(azimuth), SaturnRadius,
+            AddStackedMarking(root, "USA", MeshAngle(azimuth), SaturnRadius,
                 Local(SaturnVExterior.UsaTopM), (float)SaturnVExterior.UsaLetterM,
                 (float)SaturnVExterior.UsaPitchM, 0f, MarkingRed);
         return HAttach(root, "saturn_sic_" + d.Id + (hasAbove ? "A" : "a"), kit =>
@@ -1428,7 +1492,7 @@ public partial class VesselRenderer
                 : HMetal("sic_fin", new Color(0.30f, 0.30f, 0.31f), 0.45f, 0.42f, emission: 0.05f);
             foreach (double azimuth in SaturnVExterior.FinAzimuthsDeg)
             {
-                float theta = (float)SaturnVExterior.MeshAngleRad(azimuth);
+                float theta = MeshAngle(azimuth);
                 Vector3 radial = Radial(theta);
                 Vector3 axis = radial * (float)SaturnVExterior.FairingAxisRadiusM;
                 // The black panel left of each fin and the white one right of it run on down the cone.
@@ -1458,7 +1522,7 @@ public partial class VesselRenderer
         for (int i = 0; i < profile.Length; i++) profile[i].Y += datum;
         foreach (double azimuth in SaturnVExterior.LineFairingAzimuthsDeg)
             kit[SaturnWhite].Lathe(profile, 16,
-                center: Radial((float)SaturnVExterior.MeshAngleRad(azimuth)) * (SaturnRadius + 0.10f), smoothDeg: 30f);
+                center: Radial(MeshAngle(azimuth)) * (SaturnRadius + 0.10f), smoothDeg: 30f);
     }
 
     // ── Lunar Module ──────────────────────────────────────────────────────

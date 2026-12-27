@@ -138,8 +138,48 @@ public sealed class HistoricalExteriorTests
         }
     }
 
+    [Fact]
+    public void TitanPaintStaysOnTheTanksThatCarryIt()
+    {
+        double engine = Part("titan2_lr87_engine_glv8").LengthM;
+        double stageOneTop = engine + Part("titan2_stage1_tank_glv8").LengthM;
+        double interstageTop = stageOneTop + Part("titan2_interstage_glv8").LengthM;
+        double stageTwoBottom = interstageTop + Part("titan2_lr91_engine_glv8").LengthM;
+        double stageTwoTop = stageTwoBottom + Part("titan2_stage2_tank_glv8").LengthM;
+        double[] heights =
+        [
+            engine, TitanExterior.SkirtBottomM, TitanExterior.LowerBarBottomM, TitanExterior.LowerRingBottomM,
+            TitanExterior.LowerRingTopM, TitanExterior.WhiteTopM, stageOneTop, interstageTop,
+            TitanExterior.HoleCentreM, TitanExterior.VentBottomM, stageTwoBottom, TitanExterior.UpperBarBottomM,
+            TitanExterior.UpperRingBottomM, TitanExterior.UpperRingTopM, TitanExterior.UpperSerialM, stageTwoTop,
+        ];
+        Assert.Equal(heights.Order(), heights);
+        // The published 63 ft of stage I plus the raise is where the parts put the stage joint.
+        Assert.InRange(63.0 * 0.3048 + TitanExterior.StageTwoRaiseM, stageTwoBottom - 0.1, stageTwoBottom + 0.1);
+    }
+
+    [Fact]
+    public void TitanExhaustOpeningsStandUnderTheWhitePanels()
+    {
+        Assert.Equal(180.0, TitanExterior.Bars.Sum(b => b.WidthDeg), 9);
+        Assert.Equal(16, TitanExterior.Vents.Count);
+        foreach (double middle in new[] { 45.0, 135.0, 225.0, 315.0 })
+        {
+            Assert.DoesNotContain(TitanExterior.Bars, b => b.Contains(middle));
+            Assert.Equal(4, TitanExterior.Vents.Count(v => Math.Abs(v.StartDeg + 6.0 - middle) < 27.0));
+        }
+        foreach (double middle in new[] { 0.0, 90.0, 180.0, 270.0 })
+            Assert.DoesNotContain(TitanExterior.Vents, v => v.Contains(middle));
+    }
+
     public static TheoryData<string, string, double> SourcedConstants() => new()
     {
+        { "titan2-glv8-exterior", "skirtBottomM", TitanExterior.SkirtBottomM },
+        { "titan2-glv8-exterior", "lowerBarBottomM", TitanExterior.LowerBarBottomM },
+        { "titan2-glv8-exterior", "lowerRingBottomM", TitanExterior.LowerRingBottomM },
+        { "titan2-glv8-exterior", "lowerRingTopM", TitanExterior.LowerRingTopM },
+        { "titan2-glv8-exterior", "whiteTopM", TitanExterior.WhiteTopM },
+        { "titan2-glv8-exterior", "stageTwoRaiseM", TitanExterior.StageTwoRaiseM },
         { "atlas-ma6-exterior", "tankRadiusM", AtlasExterior.TankRadiusM },
         { "atlas-ma6-exterior", "boosterWidthM", AtlasExterior.BoosterWidthM },
         { "atlas-ma6-exterior", "bulkheadM", AtlasExterior.BulkheadM },

@@ -15,6 +15,8 @@ public partial class VesselRenderer
     private static StandardMaterial3D FlagWhite => HPaint("flag_white", new Color(0.90f, 0.90f, 0.88f), 0.5f);
     private static StandardMaterial3D FlagBlue => HPaint("flag_blue", new Color(0.06f, 0.09f, 0.24f), 0.5f);
 
+    private static float MeshAngle(double azimuthDeg) => (float)SaturnVExterior.MeshAngleRad(azimuthDeg);
+
     /// <summary>Frustum shell with dark sectors on a light skin, sharing one edge at every boundary.</summary>
     private static void HPaintedShell(HistMeshKit kit, float bottomRadius, float yBottom,
         float topRadius, float yTop, Material light, Material dark, IReadOnlyList<PaintSector> sectors)
@@ -23,7 +25,7 @@ public partial class VesselRenderer
         var profile = Prof(bottomRadius, yBottom, topRadius, yTop);
         void Arc(Material material, double startDeg, double endDeg) =>
             kit[material].Lathe(profile, Mathf.Max(2, Mathf.CeilToInt((endDeg - startDeg) / 3.75)),
-                (float)SaturnVExterior.MeshAngleRad(endDeg), (float)SaturnVExterior.MeshAngleRad(startDeg));
+                MeshAngle(endDeg), MeshAngle(startDeg));
         for (int k = 0; k < sectors.Count; k++)
         {
             double next = sectors[(k + 1) % sectors.Count].StartDeg + (k + 1 == sectors.Count ? 360.0 : 0.0);
@@ -80,7 +82,7 @@ public partial class VesselRenderer
     {
         void Patch(Material material, float proud, double startDeg, double endDeg, float bottom, float top) =>
             kit[material].Lathe(Prof(radius + proud, bottom, radius + proud, top), 8,
-                (float)SaturnVExterior.MeshAngleRad(endDeg), (float)SaturnVExterior.MeshAngleRad(startDeg));
+                MeshAngle(endDeg), MeshAngle(startDeg));
         double left = centreDeg - widthDeg * 0.5, right = centreDeg + widthDeg * 0.5;
         float stripe = height / 13f;
         for (int k = 0; k < 13; k++)

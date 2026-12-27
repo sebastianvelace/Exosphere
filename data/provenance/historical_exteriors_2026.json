@@ -267,6 +267,112 @@
       "variant": "Atlas 109-D (Mercury-Atlas 6)",
       "conditions": "equipment pods 0.35 m proud on the booster engine axis, 5.3 to 12.1 m on the side away from the tower and 5.1 to 8.6 m on the tower side; vernier fairings and 109D in black 0.36 m letters on the face with the tower on its right",
       "uncertainty": "+-0.2 m; the opposite face is not visible, its vernier is drawn by symmetry and its serial is left out"
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "skirtBottomM",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "metres above the LR87 nozzle exit plane: lower edge of the white aft skirt; camera fitted to the nozzle exits, the 27.5 m joint with the spacecraft adapter, five widths of the 3.048 m tank and two ring ellipses; it returns the 63 ft of stage I to 0.1 m",
+      "uncertainty": "+-0.2 m",
+      "value": 3.07
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "lowerBarBottomM",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "metres above the LR87 nozzle exit plane: bottom of the four long black bars of stage I",
+      "uncertainty": "+-0.2 m",
+      "value": 4.05
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "lowerRingBottomM",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "metres above the LR87 nozzle exit plane: bottom of the continuous black ring of stage I",
+      "uncertainty": "+-0.2 m",
+      "value": 7.25
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "lowerRingTopM",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "metres above the LR87 nozzle exit plane: top of the continuous black ring of stage I",
+      "uncertainty": "+-0.2 m",
+      "value": 8.7
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "whiteTopM",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "metres above the LR87 nozzle exit plane: top of the white paint of stage I, bare aluminium above",
+      "uncertainty": "+-0.2 m",
+      "value": 11.73
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "stageTwoRaiseM",
+      "status": "derived",
+      "source": "lengths of the parts of the stack against NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "the parts put the joint of the stages at the top of the LR91 engine, 20.43 m, and the photograph at 19.2 m; everything above the stage I tank is drawn this much higher",
+      "uncertainty": "the bare metal of stage II is drawn 1.1 m shorter than in the photograph",
+      "value": 1.23
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "interstageAndStageTwo",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "metres above the LR87 nozzle exit plane, before the raise: round holes at 18.31, exhaust openings from 18.43 up to the stage joint, black bars 19.31 to 21.25, black ring 21.25 to 21.55, serial at 22.09",
+      "uncertainty": "+-0.2 m; 24 holes from a spacing of 15 to 18 deg, four slots in each opening counted on one side only"
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "barAzimuths",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg; same pattern on https://commons.wikimedia.org/wiki/File:Gemini_8_launch.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "four black bars 45 deg wide every 90 deg on both stages, one of them facing the camera with the umbilical tower on its right",
+      "uncertainty": "+-4 deg; the far side is not visible and follows the visible bars"
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "lettering",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "black upright letters stacked downwards, UNITED STATES at 200 deg from 17.4 to 9.9 m, 0.50 m letters; 12563 at 290 deg on both stages, 0.25 m digits",
+      "uncertainty": "+-0.3 m; lettering of the far side is not visible and is left out; font is the engine default"
+    },
+    {
+      "dataId": "titan2-glv8-exterior",
+      "field": "engineFrame",
+      "status": "estimated",
+      "source": "NASA S66-24465 (Gemini VIII launch), https://commons.wikimedia.org/wiki/File:LIFTOFF_-_GEMINI-TITAN_(GT)-8_-_ATLAS-AGENA_-_CAPE_(S66-24465).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Titan II GLV-8 (Gemini VIII)",
+      "conditions": "open truss between the aft skirt and the thrust chambers, turbopumps and exhaust ducts",
+      "uncertainty": "the shape is illustrative; the drawn nozzles are shorter than the 3.1 m engine"
     }
   ]
 }
