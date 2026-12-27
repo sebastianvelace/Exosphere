@@ -211,7 +211,9 @@ public sealed class LaunchAcousticsTests
             place, default, 0.0, 30_000.0, 0.8, 0.0, SeaLevelDensity, 5_000.0, lengths).Airflow);
         Assert.InRange(At(ListenerPlace.Hull, 0.0), 135.0, 145.0);
         Assert.Equal(6.0, At(ListenerPlace.Outside, 80.0) - At(ListenerPlace.Outside, 160.0), 0.2);
-        Assert.True(At(ListenerPlace.Outside, 80.0) < At(ListenerPlace.Hull, 0.0) - 35.0);
+        // Close by, only what the boundary layer radiates: 0.4 against 2.6 wall shear stresses at Mach 2.5.
+        Assert.Equal(20.0 * System.Math.Log10(2.6 / 0.4),
+            At(ListenerPlace.Hull, 0.0) - At(ListenerPlace.Outside, 0.0), 0.5);
     }
 
     [Fact]
@@ -244,6 +246,7 @@ public sealed class LaunchAcousticsTests
         { "crackleSaturation", LaunchAcoustics.CrackleSaturation },
         { "shocksPerPeakPeriod", RocketNoiseSynth.ShocksPerPeakPeriod },
         { "audibleFloorHz", LaunchAcoustics.AudibleFloorHz },
+        { "radiatedAirflowRatio", Soundscape.RadiatedAirflowRatio },
         { "structurePeakHz", Soundscape.StructurePeakHz },
         { "structureCornerHz", Soundscape.StructureCornerHz },
         { "hullLossDb", Soundscape.HullLossDb },

@@ -304,13 +304,24 @@
     },
     {
       "dataId": "launch-acoustics",
+      "field": "radiatedAirflowRatio",
+      "status": "derived",
+      "source": "Duan and Choudhari, 'Numerical Study of Pressure Fluctuations due to a Mach 6 Turbulent Boundary Layer', AIAA aerospace sciences meeting (2013), section III.B, https://ntrs.nasa.gov/citations/20130003196",
+      "accessedDate": "2026-12-27",
+      "variant": "Airflow noise from an outside view",
+      "conditions": "Direct simulation at Mach 2.5: rms pressure is 2.6 wall shear stresses at the wall and 0.4 outside the boundary layer.",
+      "uncertainty": "0.32 at Mach 6 (0.9 over 2.8). A subsonic boundary layer radiates less, so below Mach 1 this is an upper bound.",
+      "value": 0.15
+    },
+    {
+      "dataId": "launch-acoustics",
       "field": "airflowDistance",
       "status": "estimated",
       "source": "Spherical spreading beyond the size of the source; no measurement of a launch vehicle's aerodynamic noise from outside was found.",
       "accessedDate": "2026-12-27",
       "variant": "Airflow and entry noise from an outside view",
       "conditions": "Skin pressure divided by one plus the distance in vehicle lengths.",
-      "uncertainty": "An upper bound: most of the pressure on the skin is carried along by the flow and does not radiate."
+      "uncertainty": "The size of the source is an assumption; far away the level falls 6 dB per doubling as it must."
     }
   ]
 }

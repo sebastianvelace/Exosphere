@@ -32,6 +32,11 @@ public readonly record struct Soundscape(double Engine, double Structure, double
     /// spacecraft hardware is tested to, falling outside them. Nothing brighter comes through a cabin wall.
     /// </summary>
     public const double StructurePeakHz = 80.0, StructureCornerHz = 500.0;
+    /// <summary>
+    /// Pressure a supersonic boundary layer radiates over the pressure it leaves on the skin. The rest is
+    /// carried along by the eddies and stays with them.
+    /// </summary>
+    public const double RadiatedAirflowRatio = 0.15;
     /// <summary>Fans and pumps of a running cabin, dB.</summary>
     public const double MachineryDb = 65.0;
     /// <summary>Wind, sea and pad machinery beside a quiet pad, dB.</summary>
@@ -66,7 +71,8 @@ public readonly record struct Soundscape(double Engine, double Structure, double
             roar.AudiblePa2 * wall,
             aboard && soundPowerW > 0.0
                 ? LaunchAcoustics.MeanSquarePa2(10.0 * Math.Log10(soundPowerW / 1e-12) - StructurePathLossDb) : 0.0,
-            LaunchAcoustics.AirflowMeanSquarePa2(dynamicPressurePa, mach) * carried,
+            LaunchAcoustics.AirflowMeanSquarePa2(dynamicPressurePa, mach) * carried
+                * (place == ListenerPlace.Outside ? RadiatedAirflowRatio * RadiatedAirflowRatio : 1.0),
             plasmaFraction * LaunchAcoustics.MeanSquarePa2(PlasmaRoarDb) * carried,
             place == ListenerPlace.Cabin
                 ? LaunchAcoustics.MeanSquarePa2(MachineryDb)
