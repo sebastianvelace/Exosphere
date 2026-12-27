@@ -232,7 +232,6 @@ public partial class VesselRenderer : Node3D
         var interstageBlack = Mat(new Color(0.035f, 0.035f, 0.04f), 0.22f, 0.55f);
         var fairingWhite    = Mat(new Color(0.94f, 0.94f, 0.93f), 0.05f, 0.28f);
         var sootMat         = Mat(new Color(0.11f, 0.10f, 0.095f), 0.32f, 0.70f);
-        var octawebMat      = Mat(new Color(0.24f, 0.24f, 0.26f), 0.80f, 0.46f);
 
         MeshInstance3D? firstStageMesh = null;
 
@@ -304,42 +303,14 @@ public partial class VesselRenderer : Node3D
                         y - halfH + 0.6f, y + halfH - 0.6f, 3);
                     break;
                 }
-                case "merlin1d_cluster9_block5":
-                {
-                    // Octaweb thrust structure: a dark, wide disc the nine
-                    // Merlins mount to, scorched at its rim.
-                    AddMesh("F9Octaweb",
-                        new CylinderMesh
-                        {
-                            TopRadius = radius, BottomRadius = radius * 1.03f,
-                            Height = halfH * 2f, RadialSegments = 48,
-                            CapTop = false,
-                        },
-                        octawebMat, new Vector3(0, y, 0));
-                    AddHullRing("F9OctawebSoot", radius * 1.035f,
-                        y - halfH * 0.55f, halfH * 0.9f, sootMat);
-                    break;
-                }
+                case "merlin1d_cluster9_block5": break; // skirt and bells: AddCommercialEngines
                 case "falcon9_fairing_standard":
                 case "falcon9_fairing_extended":
                 {
                     BuildFalcon9Fairing(y, halfH * 2f, radius, fairingWhite, darkTrim);
                     break;
                 }
-                case "merlin1d_vac_block5":
-                {
-                    // Simple mount plate; the vacuum bell itself is added
-                    // below alongside the octaweb engines, from cluster data.
-                    AddMesh("F9SecondStageMount",
-                        new CylinderMesh
-                        {
-                            TopRadius = radius, BottomRadius = radius * 0.9f,
-                            Height = halfH * 2f, RadialSegments = 40,
-                            CapTop = false,
-                        },
-                        octawebMat, new Vector3(0, y, 0));
-                    break;
-                }
+                case "merlin1d_vac_block5": break; // bell: AddCommercialEngines
                 default:
                 {
                     // Payload simulator and anything unanticipated: keep a
@@ -361,65 +332,7 @@ public partial class VesselRenderer : Node3D
         foreach (var part in vessel.Parts.Parts)
             _partNodes[part.InstanceId] = fallbackNode;
 
-        // Merlin engine bells, positioned from the same engine-cluster JSON
-        // data the physics/torque model already uses (real octaweb layout —
-        // 1 centre + 8 outer — and the single second-stage MVac), not an
-        // invented layout.
-        var catalog = GetEngineCatalog();
-        if (catalog == null) return;
-        // Sea-level Merlin bells read as brushed steel/silver; the vacuum
-        // Merlin's larger niobium-alloy extension oxidizes to a duller,
-        // warmer bronze-brown.
-        var merlinSlMat  = Mat(new Color(0.55f, 0.55f, 0.57f), 0.85f, 0.32f);
-        var merlinVacMat = Mat(new Color(0.44f, 0.34f, 0.24f), 0.55f, 0.55f);
-        var merlinNubMat = Mat(new Color(0.30f, 0.31f, 0.29f), 0.82f, 0.42f);
-        var plumeMounts = new List<PlumeSystem.EnginePlumeMount>();
-        foreach (var enginePart in vessel.Parts.Parts.Where(p =>
-                     p.HasEngineRuntime
-                     && !string.IsNullOrWhiteSpace(p.Definition.EngineClusterId)))
-        {
-            if (!positions.TryGetValue(enginePart, out var partPosition)
-                || !catalog.Clusters.TryGetValue(
-                    enginePart.Definition.EngineClusterId, out var cluster))
-                continue;
-
-            bool vacuum = enginePart.Definition.Id == "merlin1d_vac_block5";
-            float exitRadius = enginePart.Definition.EngineCount > 1
-                ? (float)System.Math.Clamp(
-                    enginePart.Definition.DiameterM
-                    / (2.0 * System.Math.Sqrt(enginePart.Definition.EngineCount)),
-                    0.22, 0.62)
-                : (float)System.Math.Clamp(
-                    enginePart.Definition.DiameterM * 0.32, 0.35, 0.95);
-            float throatRadius = vacuum ? exitRadius * 0.12f : exitRadius * 0.30f;
-            float bellLen = vacuum ? exitRadius * 2.7f : exitRadius * 1.35f;
-            float exitY = YOf(partPosition) - ToU(enginePart.Definition.LengthM * 0.5);
-
-            int count = System.Math.Min(
-                enginePart.EngineStates.Count, cluster.Engines.Count);
-            for (int i = 0; i < count; i++)
-            {
-                var local = cluster.Engines[i].Position;
-                var position = new Vector3(
-                    ToU(partPosition.X + local.X),
-                    exitY + ToU(local.Y),
-                    ToU(partPosition.Z + local.Z));
-                string id = enginePart.EngineStates[i].InstanceId;
-                plumeMounts.Add(new PlumeSystem.EnginePlumeMount(
-                    id, position, exitRadius / MetresPerUnit, vacuum));
-                AddSimpleEngineBell(
-                    $"Merlin_{id.Replace(':', '_')}", position,
-                    exitRadius, throatRadius, bellLen,
-                    vacuum ? merlinVacMat : merlinSlMat, merlinNubMat);
-            }
-        }
-
-        if (plumeMounts.Count > 0)
-        {
-            _plumes = new PlumeSystem { Name = "EnginePlumes" };
-            AddChild(_plumes);
-            _plumes.SetupGenericCluster(plumeMounts);
-        }
+        AddCommercialEngines(vessel, positions);
     }
 
     // A proper tangent-ogive nose over a cylindrical barrel (not a rounded
@@ -504,49 +417,6 @@ public partial class VesselRenderer : Node3D
         }
     }
 
-    // Single-frustum engine bell: a clean bell-to-throat taper (no separate
-    // throat plug/lattice like Raptor) plus a small gimbal-actuator/turbopump
-    // nub. Modeled on AddRaptor's structure but simplified to one frustum
-    // instead of stacked rings, since neither a Merlin nor a BE-4/BE-3U bell
-    // has Raptor's pronounced contoured shape. Takes its bell/nub materials as
-    // parameters rather than hardcoding a Merlin-specific palette, so Falcon 9
-    // and New Glenn (different engines, different colors) can share the same
-    // geometry without one family's engines rendering in the other's finish.
-    private void AddSimpleEngineBell(
-        string name, Vector3 pos, float exitR, float throatR, float bellLen,
-        Material bellMat, Material nubMat)
-    {
-        float topR = throatR * 1.15f;
-        AddMesh($"{name}Bell",
-            new CylinderMesh
-            {
-                TopRadius = topR, BottomRadius = exitR, Height = bellLen,
-                RadialSegments = 32, CapTop = false, CapBottom = false,
-            },
-            bellMat, pos + Vector3.Up * (bellLen * 0.5f));
-
-        AddMesh($"{name}ExitLip",
-            new CylinderMesh
-            {
-                TopRadius = exitR * 1.02f, BottomRadius = exitR * 1.02f,
-                Height = 0.04f, RadialSegments = 32, CapTop = false, CapBottom = false,
-            },
-            bellMat, pos + Vector3.Up * 0.02f);
-
-        AddMesh($"{name}Throat",
-            new CylinderMesh
-            {
-                TopRadius = throatR * 0.8f, BottomRadius = throatR,
-                Height = bellLen * 0.35f, RadialSegments = 20,
-            },
-            nubMat, pos + Vector3.Up * (bellLen + bellLen * 0.16f));
-
-        // Compact gimbal actuator / turbopump nub above the throat.
-        AddMesh($"{name}Actuator",
-            new SphereMesh { Radius = topR * 0.65f, Height = topR * 1.3f, RadialSegments = 12, Rings = 8 },
-            nubMat, pos + Vector3.Up * (bellLen + bellLen * 0.42f));
-    }
-
     // ── New Glenn dedicated visual path ────────────────────────────────────
     //
     // Same toolkit and same seam-avoidance discipline as BuildFalcon9Section —
@@ -576,8 +446,6 @@ public partial class VesselRenderer : Node3D
         var darkTrim        = Mat(new Color(0.38f, 0.39f, 0.42f), 0.80f, 0.42f);
         var interstageBlack = Mat(new Color(0.04f, 0.04f, 0.045f), 0.24f, 0.52f);
         var fairingWhite    = Mat(new Color(0.95f, 0.95f, 0.95f), 0.05f, 0.26f);
-        var sootMat         = Mat(new Color(0.10f, 0.095f, 0.09f), 0.30f, 0.68f);
-        var boattailMat     = Mat(new Color(0.14f, 0.14f, 0.16f), 0.55f, 0.55f);
 
         MeshInstance3D? firstStageMesh = null;
 
@@ -638,40 +506,13 @@ public partial class VesselRenderer : Node3D
                         y - halfH + 0.8f, y + halfH - 0.8f, 3);
                     break;
                 }
-                case "be4_cluster7_newglenn_2026":
-                {
-                    // Flared boattail around the 7-engine BE-4 cluster — New
-                    // Glenn's aft section widens slightly toward the engines,
-                    // unlike Falcon 9's flat octaweb disc.
-                    AddMesh("NGBoattail",
-                        new CylinderMesh
-                        {
-                            TopRadius = radius, BottomRadius = radius * 1.08f,
-                            Height = halfH * 2f, RadialSegments = 48,
-                            CapTop = false,
-                        },
-                        boattailMat, new Vector3(0, y, 0));
-                    AddHullRing("NGBoattailSoot", radius * 1.085f,
-                        y - halfH * 0.5f, halfH * 0.85f, sootMat);
-                    break;
-                }
+                case "be4_cluster7_newglenn_2026": break; // skirt and bells: AddCommercialEngines
                 case "newglenn_fairing_7m":
                 {
                     BuildNewGlennFairing(y, halfH * 2f, radius, fairingWhite, darkTrim);
                     break;
                 }
-                case "be3u_cluster2_newglenn_2026":
-                {
-                    AddMesh("NGSecondStageMount",
-                        new CylinderMesh
-                        {
-                            TopRadius = radius, BottomRadius = radius * 0.92f,
-                            Height = halfH * 2f, RadialSegments = 40,
-                            CapTop = false,
-                        },
-                        boattailMat, new Vector3(0, y, 0));
-                    break;
-                }
+                case "be3u_cluster2_newglenn_2026": break; // bells: AddCommercialEngines
                 default:
                 {
                     // Payload simulator and anything unanticipated.
@@ -692,66 +533,7 @@ public partial class VesselRenderer : Node3D
         foreach (var part in vessel.Parts.Parts)
             _partNodes[part.InstanceId] = fallbackNode;
 
-        // BE-4/BE-3U bells, positioned from the real engine-cluster JSON
-        // mount data (1 centre + 6 ring BE-4s, 2 BE-3Us) — not an invented
-        // layout.
-        var catalog = GetEngineCatalog();
-        if (catalog == null) return;
-        // BE-4 (methalox, sea level) regen-cooled bells read as coppery
-        // bronze in flight footage; BE-3U's much larger hydrolox vacuum
-        // extension is a dull, unpolished silver-grey.
-        var be4Mat  = Mat(new Color(0.52f, 0.34f, 0.22f), 0.60f, 0.42f);
-        var be3uMat = Mat(new Color(0.72f, 0.73f, 0.75f), 0.50f, 0.55f);
-        var beNubMat = Mat(new Color(0.28f, 0.29f, 0.30f), 0.80f, 0.44f);
-        var plumeMounts = new List<PlumeSystem.EnginePlumeMount>();
-        foreach (var enginePart in vessel.Parts.Parts.Where(p =>
-                     p.HasEngineRuntime
-                     && !string.IsNullOrWhiteSpace(p.Definition.EngineClusterId)))
-        {
-            if (!positions.TryGetValue(enginePart, out var partPosition)
-                || !catalog.Clusters.TryGetValue(
-                    enginePart.Definition.EngineClusterId, out var cluster))
-                continue;
-
-            bool vacuum = enginePart.Definition.Id == "be3u_cluster2_newglenn_2026";
-            float exitRadius = enginePart.Definition.EngineCount > 1
-                ? (float)System.Math.Clamp(
-                    enginePart.Definition.DiameterM
-                    / (2.0 * System.Math.Sqrt(enginePart.Definition.EngineCount)),
-                    0.28, 0.85)
-                : (float)System.Math.Clamp(
-                    enginePart.Definition.DiameterM * 0.32, 0.35, 0.95);
-            // BE-3U is hydrolox with a large expansion-ratio vacuum bell —
-            // proportionally longer/wider than the BE-4's methalox sea-level bell.
-            float throatRadius = vacuum ? exitRadius * 0.14f : exitRadius * 0.32f;
-            float bellLen = vacuum ? exitRadius * 3.1f : exitRadius * 1.30f;
-            float exitY = YOf(partPosition) - ToU(enginePart.Definition.LengthM * 0.5);
-
-            int count = System.Math.Min(
-                enginePart.EngineStates.Count, cluster.Engines.Count);
-            for (int i = 0; i < count; i++)
-            {
-                var local = cluster.Engines[i].Position;
-                var position = new Vector3(
-                    ToU(partPosition.X + local.X),
-                    exitY + ToU(local.Y),
-                    ToU(partPosition.Z + local.Z));
-                string id = enginePart.EngineStates[i].InstanceId;
-                plumeMounts.Add(new PlumeSystem.EnginePlumeMount(
-                    id, position, exitRadius / MetresPerUnit, vacuum));
-                AddSimpleEngineBell(
-                    $"BE_{id.Replace(':', '_')}", position,
-                    exitRadius, throatRadius, bellLen,
-                    vacuum ? be3uMat : be4Mat, beNubMat);
-            }
-        }
-
-        if (plumeMounts.Count > 0)
-        {
-            _plumes = new PlumeSystem { Name = "EnginePlumes" };
-            AddChild(_plumes);
-            _plumes.SetupGenericCluster(plumeMounts);
-        }
+        AddCommercialEngines(vessel, positions);
     }
 
     // Same tangent-ogive nose construction as BuildFalcon9Fairing, but no
