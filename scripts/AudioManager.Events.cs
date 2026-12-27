@@ -8,6 +8,7 @@ public partial class AudioManager
     // ── Event one-shot state (drained by _Process buffer fill) ────────────────
     private struct EventTone
     {
+        public float Delay;       // seconds of travel to the listener before it starts
         public float Freq;        // Hz; 0 ⇒ noise burst (used for clunks)
         public float Remaining;   // seconds left to play
         public float Duration;    // total seconds (for the envelope)
@@ -32,7 +33,11 @@ public partial class AudioManager
         for (int i = 0; i < frames; i++)
         {
             float s = 0f;
-            if (_event.Active && _event.Remaining > 0f)
+            if (_event.Delay > 0f)
+            {
+                _event.Delay -= dt;
+            }
+            else if (_event.Active && _event.Remaining > 0f)
             {
                 // Attack/decay envelope (10 ms attack, linear decay) avoids clicks.
                 float t       = _event.Duration - _event.Remaining;
@@ -58,12 +63,17 @@ public partial class AudioManager
         }
     }
 
+    /// <summary>Queues a sound the vehicle makes, which reaches the listener with its own delay.</summary>
+    private void TriggerAtVehicle(float freq, float duration, float amp) =>
+        Trigger(freq, duration, amp, (float)_soundDelay);
+
     /// <summary>Queues a procedural event tone (replaces any in-flight event).</summary>
-    private void Trigger(float freq, float duration, float amp)
+    private void Trigger(float freq, float duration, float amp, float delay = 0f)
     {
         if (!_soundCarries) return;
         _event = new EventTone
         {
+            Delay     = delay,
             Freq      = freq,
             Duration  = duration,
             Remaining = duration,
@@ -88,20 +98,20 @@ public partial class AudioManager
     }
 
     /// <summary>Plays a swelling rumble cue at liftoff.</summary>
-    public void PlayLiftoff() => Trigger(70f, 1.4f, 0.7f);
+    public void PlayLiftoff() => TriggerAtVehicle(70f, 1.4f, 0.7f);
 
     /// <summary>Plays a stage-separation clunk + burst (short noise envelope).</summary>
-    public void PlayStaging() => Trigger(0f, 0.5f, 0.7f);
+    public void PlayStaging() => TriggerAtVehicle(0f, 0.5f, 0.7f);
 
     /// <summary>Short mid-tone callout when a deorbit / landing retro burn phase starts (C3).</summary>
-    public void PlayRetroBurn() => Trigger(220f, 0.35f, 0.50f);
+    public void PlayRetroBurn() => TriggerAtVehicle(220f, 0.35f, 0.50f);
 
     /// <summary>Lower sustained tone for atmospheric entry interface (C3).</summary>
-    public void PlayEntryInterface() => Trigger(165f, 0.70f, 0.55f);
+    public void PlayEntryInterface() => TriggerAtVehicle(165f, 0.70f, 0.55f);
 
     /// <summary>Plays the thud of the legs taking the vehicle's weight.</summary>
-    public void PlayTouchdown() => Trigger(55f, 0.9f, 0.65f);
+    public void PlayTouchdown() => TriggerAtVehicle(55f, 0.9f, 0.65f);
 
     /// <summary>Plays a broad noise burst for hard vehicle loss.</summary>
-    public void PlayCrash() => Trigger(0f, 1.6f, 1.0f);
+    public void PlayCrash() => TriggerAtVehicle(0f, 1.6f, 1.0f);
 }

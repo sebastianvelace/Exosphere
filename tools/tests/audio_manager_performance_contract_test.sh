@@ -50,6 +50,8 @@ rg -q --fixed-strings 'EngineExhaust.Sample(vessel.Parts' "$LEVELS" \
   || fail "engine level does not read the burning engines"
 rg -q --fixed-strings 'plume.MeanSquarePa2At(ear' "$LEVELS" \
   || fail "engine level ignores the path to the listener"
+rg -q --fixed-strings '_flown.TryHear(universe.CurrentTime, earFixed' "$LEVELS" \
+  || fail "the ground camera hears the vehicle without delay"
 
 # A generator player created quiet and never raised is a silent game: the synthesis carries the level.
 while read -r db; do

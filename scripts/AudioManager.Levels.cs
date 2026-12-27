@@ -32,6 +32,13 @@ public partial class AudioManager
 
     /// <summary>False when there is nothing between an event and the listener to carry its sound.</summary>
     private bool _soundCarries = true;
+    /// <summary>Seconds a sound made by the vehicle now takes to the listener.</summary>
+    private double _soundDelay;
+
+    // What the engines did, for a listener whom the sound reaches late. It records in every view.
+    private readonly RetardedSource _flown = new();
+    private CelestialBody? _flownBody;
+    private float _sampledDoppler = 1f;
 
     private static ListenerPlace PlaceOf(CameraView? view) => view switch
     {
@@ -46,6 +53,8 @@ public partial class AudioManager
         _sampled = default;
         _sampledBrightness = _sampledBuffetDepth = 0f;
         _soundCarries = true;
+        _soundDelay = 0.0;
+        _sampledDoppler = 1f;
         if (vessel == null || universe == null) return;
 
         // Whatever body we are actually flying at: a Mars entry has to sound like a Mars entry.
@@ -70,15 +79,38 @@ public partial class AudioManager
         double earAltitude = body.GetAltitude(ear);
         double earDensity = AirDensityAt(body, ear, earAltitude);
 
+        // Air and ground turn with the body, so sound is followed in its rotating frame.
+        body.GetRotatingBasis(out var x, out var y, out var z);
+        Vector3d Fixed(Vector3d v) => new(v.Dot(x), v.Dot(y), v.Dot(z));
+        var earFixed = Fixed(ear - body.Position);
+        double earSoundSpeed = SoundSpeedAt(body, ear, earAltitude);
+
+        // Recorded with the engines off too: a cutoff is heard as late as an ignition.
         var exhaust = EngineExhaust.Sample(vessel.Parts, body.GetAtmosphericPressure(vessel.Position));
+        var plume = PlumeState.At(universe.CurrentTime, Fixed(vessel.Position - body.Position), Fixed(surfVel),
+            Fixed(-axis), alt, rho, exhaust);
+        double secondsPerMetre = RetardedSource.SecondsPerMetre(body, vessel.Position, alt);
+        if (!ReferenceEquals(body, _flownBody)) _flown.Clear();
+        _flownBody = body;
+        _flown.Record(plume, soundSpeed, secondsPerMetre);
+
         double roar = 0.0;
-        if (exhaust.ThrustN > 0.0 && soundSpeed > 0.0)
+        if (place == ListenerPlace.Ground)
         {
-            var plume = PlumeState.At(universe.CurrentTime, vessel.Position, surfVel, -axis, alt, rho, exhaust);
-            roar = plume.MeanSquarePa2At(ear, earDensity, SoundSpeedAt(body, ear, earAltitude),
-                place == ListenerPlace.Ground);
-            if (place is ListenerPlace.Hull or ListenerPlace.Cabin)
-                roar *= Soundscape.CaughtUpShare(surfVel.Dot((ear - plume.Position).Normalized) / soundSpeed);
+            _soundDelay = (plume.Position - earFixed).Magnitude * secondsPerMetre;
+            if (_flown.TryHear(universe.CurrentTime, earFixed, out var heard, out double doppler))
+            {
+                roar = heard.MeanSquarePa2At(earFixed, earDensity, earSoundSpeed, microphoneOnGround: true);
+                _sampledDoppler = (float)doppler;
+            }
+        }
+        else if (exhaust.ThrustN > 0.0 && soundSpeed > 0.0)
+        {
+            // The chase camera has no microphone to copy: it hears the vehicle at its distance, without delay.
+            roar = plume.MeanSquarePa2At(earFixed, earDensity, earSoundSpeed);
+            if (place != ListenerPlace.Outside)
+                roar *= Soundscape.CaughtUpShare(
+                    plume.Velocity.Dot((earFixed - plume.Position).Normalized) / soundSpeed);
         }
 
         // Plasma roar rides the flux gate the visuals use, including its descending gate: flux alone

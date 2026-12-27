@@ -12,7 +12,8 @@ using Exosphere.Simulation.Acoustics;
 /// AudioManager.Levels.cs, and one curve turns the sum into a signal level
 /// (<see cref="LaunchAcoustics.PlaybackDbFs"/>), so loudness follows thrust, exhaust speed and distance:
 ///
-///   • Engine roar — what the air carries from the plume to the listener, who stands at the camera.
+///   • Engine roar — what the air carries from the plume to the listener, who stands at the camera. The
+///     ground camera hears it late and Doppler shifted (<see cref="RetardedSource"/>).
 ///   • Structure-borne rumble — what the airframe conducts to the hull and cabin views.
 ///   • Airflow — boundary-layer noise from dynamic pressure, brighter with Mach, loudest at Max-Q.
 ///   • Re-entry roar — gated on the same convective heat flux as the fireball.
@@ -183,6 +184,8 @@ public partial class AudioManager : Node
         _plasmaLevel    = Glide(_plasmaLevel,    _sampled.Gain(_sampled.Plasma),    k);
         _ambienceLevel  = Glide(_ambienceLevel,  _sampled.Gain(_sampled.Ambience),  k);
         _buffetDepth    = Mathf.Lerp(_buffetDepth, _sampledBuffetDepth, k);
+        if (_engineSlPlayer != null)
+            _engineSlPlayer.PitchScale = Mathf.Lerp(_engineSlPlayer.PitchScale, _sampledDoppler, k);
 
         // Timbre moves more slowly than level so the Mach sweep glides instead of stepping.
         _aeroBright = Mathf.Lerp(_aeroBright, _sampledBrightness, 1f - Mathf.Exp(-delta * 2f));
