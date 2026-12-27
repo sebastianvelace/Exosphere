@@ -19,7 +19,8 @@ public sealed class EnvironmentContextTests
         Assert.Equal("kepler", universe.Environment.Ephemeris.Id);
         foreach (var body in universe.Bodies)
         {
-            Assert.Same(FixedAxisRotation.Instance, body.Orientation);
+            if (body.Id == "moon") Assert.IsType<SynchronousRotation>(body.Orientation);
+            else Assert.Same(FixedAxisRotation.Instance, body.Orientation);
             Assert.Same(ZonalJ2Gravity.Instance, body.Gravity);
         }
         string description = universe.Environment.Describe(universe.Bodies);

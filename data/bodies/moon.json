@@ -6,6 +6,11 @@
   "soi": 66100000,
   "rotational_period": 2360591,
   "axial_tilt": 1.54,
+  "rotation": {
+    "pole_right_ascension": 266.857733,
+    "pole_declination": 65.641103,
+    "tidally_locked": true
+  },
   "has_atmosphere": false,
   "atmosphere": null,
   "surface_gravity": 1.62,

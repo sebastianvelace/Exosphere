@@ -22,19 +22,19 @@ public interface IBodyOrientation
 
     /// <summary>
     /// Rotation of the body-fixed frame about <see cref="SpinAxis"/> at
-    /// <paramref name="time"/> (rad, seconds since J2000), relative to its frame at epoch zero.
+    /// <paramref name="time"/> (rad, seconds since J2000), from the body's inertial epoch basis.
     /// </summary>
     double RotationAngleAt(CelestialBody body, double time);
 }
 
 /// <summary>
-/// Uniform rotation about a fixed axis: the J2000 ecliptic normal tilted by
-/// <see cref="CelestialBody.AxialTilt"/> toward +Y, at the sidereal rate
-/// 2π / <see cref="CelestialBody.RotationalPeriod"/>, with the prime meridian at the
-/// simulation's convention at t = 0 (not a dated Greenwich phase). For Earth this gives the
-/// J2000 celestial pole and the real seasonal solar declination; other bodies share the tilt
-/// azimuth, so their obliquity is exact and their pole longitude approximate. Bit for bit the
-/// model the simulation has always used.
+/// Uniform rotation about a fixed axis at the sidereal rate
+/// 2π / <see cref="CelestialBody.RotationalPeriod"/>. A body that declares its IAU pole and prime
+/// meridian (every planet but Earth) turns about that pole from that meridian, right at any
+/// dated time (seconds since J2000) to the pole's precession, 0.1° a century for Mars. Earth's
+/// axis is the J2000 ecliptic normal tilted by <see cref="CelestialBody.AxialTilt"/> toward +Y,
+/// with the prime meridian at the simulation's convention at t = 0 (not a dated Greenwich
+/// phase): bit for bit the model the simulation has always used.
 /// </summary>
 public sealed class FixedAxisRotation : IBodyOrientation
 {
@@ -44,6 +44,7 @@ public sealed class FixedAxisRotation : IBodyOrientation
 
     public Vector3d SpinAxis(CelestialBody body)
     {
+        if (body.NorthPole is { } pole) return pole;
         double tiltRad = body.AxialTilt * MathUtils.DEG_TO_RAD;
         return new Vector3d(0.0, System.Math.Sin(tiltRad), System.Math.Cos(tiltRad)).Normalized;
     }
@@ -51,7 +52,8 @@ public sealed class FixedAxisRotation : IBodyOrientation
     public double AngularSpeed(CelestialBody body) =>
         System.Math.Abs(body.RotationalPeriod) < 1.0 ? 0.0 : 2.0 * System.Math.PI / body.RotationalPeriod;
 
-    public double RotationAngleAt(CelestialBody body, double time) => AngularSpeed(body) * time;
+    public double RotationAngleAt(CelestialBody body, double time) =>
+        body.PrimeMeridianAtEpoch + AngularSpeed(body) * time;
 }
 
 /// <summary>

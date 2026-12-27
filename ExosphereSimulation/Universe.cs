@@ -112,14 +112,25 @@ public partial class Universe
     }
 
     /// <summary>
+    /// Gives the Moon its dated DE440 orientation (environment plan E3.1): the integrated
+    /// librations, so the face it turns to Earth and the Sun is that of the date. Simulation time
+    /// is then TDB seconds since J2000, and only the dated ephemeris puts the Moon where that
+    /// orientation belongs.
+    /// </summary>
+    public void UseLunarOrientation(string dataDirectory)
+    {
+        var moon = GetBody("moon") ?? throw new InvalidOperationException("No Moon in this universe.");
+        moon.Orientation = LunarPrincipalAxesOrientation.LoadFromDataDirectory(dataDirectory);
+    }
+
+    /// <summary>
     /// Gives the Moon its GRGM1200A gravity field at <paramref name="degree"/> in the dated DE440
     /// principal-axes frame (environment plan E3). Needs the dated ephemeris time (TDB).
     /// </summary>
     public void UseLunarGravityField(string dataDirectory, int degree)
     {
-        var moon = GetBody("moon") ?? throw new InvalidOperationException("No Moon in this universe.");
-        moon.Orientation = LunarPrincipalAxesOrientation.LoadFromDataDirectory(dataDirectory);
-        moon.Gravity = GravityFieldProduct.Load(
+        UseLunarOrientation(dataDirectory);
+        GetBody("moon")!.Gravity = GravityFieldProduct.Load(
             Path.Combine(dataDirectory, "environment", "gravity", "grgm1200a_d120.bin"), degree);
     }
 
@@ -3894,6 +3905,9 @@ public partial class Universe
         }
         foreach (var body in bodies.Values)
             universe.AddBody(body);
+        foreach (var body in universe._bodies)
+            if (body.IsTidallyLocked && universe.GetBody(body.OrbitalElements!.ReferenceBodyId) is { } reference)
+                body.Orientation = new SynchronousRotation(body, reference);
         universe.Environment.Ephemeris.PropagateAll(universe._bodies, 0.0);
 
         return universe;

@@ -4,8 +4,13 @@
   "mass": 5.683e26,
   "radius": 60268000,
   "soi": 54800000000,
-  "rotational_period": 38052,
+  "rotational_period": 38362.4,
   "axial_tilt": 26.73,
+  "rotation": {
+    "pole_right_ascension": 40.589,
+    "pole_declination": 83.537,
+    "prime_meridian": 38.9
+  },
   "has_atmosphere": true,
   "has_rings": true,
   "rings": {

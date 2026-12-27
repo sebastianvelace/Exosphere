@@ -61,12 +61,27 @@ rigid-body equation can use the body inertia tensor directly.
 ### Body spin axis
 
 Orbital elements use the J2000 ecliptic frame (+X vernal equinox, +Z ecliptic north).
-`CelestialBody.RotationAxis` is the ecliptic normal tilted by `axial_tilt` toward +Y,
-which for Earth is the north celestial pole. Seasonal solar declination, launch-site
-daylight and the Moon's 18–29° inclination to the equator follow from it
-(`PlanetaryAxisOrientationTests`). Other planets share Earth's tilt azimuth: their
-obliquity is exact, their pole longitude is an approximation. Before 2026-10-18 the axis
-was tilted from +Y and therefore lay in the orbital plane.
+Earth's `CelestialBody.RotationAxis` is the ecliptic normal tilted by `axial_tilt` toward
++Y, the north celestial pole. Seasonal solar declination, launch-site daylight and the
+Moon's 18–29° inclination to the equator follow from it (`PlanetaryAxisOrientationTests`).
+The other planets declare `rotation` in their JSON: the IAU pole (right ascension and
+declination, J2000) and prime meridian W₀, with `rotational_period` from the IAU rate
+(`IauRotation`, provenance `body_rotation_2026.json`). Pole and orbit are independent data
+and agree with the published obliquities to 0.02°; the sub-solar point of Mars agrees with
+JPL Horizons to 0.1° over 2000–2029 (`BodyOrientationTests`).
+
+The Moon turns synchronously with its own orbit (`SynchronousRotation`): longitude 0 faces
+Earth at the mean position and only the optical librations are left, up to 9.2° together.
+Dated missions replace it with the integrated DE440 librations
+(`Universe.UseLunarOrientation`, applied by `MissionEnvironment`), whose sub-Earth and
+sub-solar points agree with Horizons to 0.1°. That frame is the principal-axes one the
+gravity field needs; selenographic (mean-Earth) coordinates differ from it by 0.03° (about
+0.9 km), which a landing-site target must correct.
+
+`CelestialBody.GetRotatingBasis` is the single source of these axes: surface sites, lunar
+gravity and the drawn globes (`FloatingOrigin.TextureBasis`) all read it. East-positive
+longitude makes the texture axes a reflection, so the globe meshes are turned by the proper
+rotation (longitude 0, north, 90° W) and `planet_body.gdshader` reads longitude to match.
 
 ### Datum versus centre of mass
 

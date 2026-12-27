@@ -1,0 +1,65 @@
+{
+  "manifestId": "body-rotation-2026",
+  "records": [
+    {
+      "dataId": "mercury",
+      "field": "rotation",
+      "status": "published",
+      "source": "Archinal et al. 2018, Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015, Celest. Mech. Dyn. Astr. 130:22, doi:10.1007/s10569-017-9805-5, as distributed in NAIF pck00011.tpc",
+      "accessedDate": "2026-12-26",
+      "variant": "IAU_MERCURY",
+      "conditions": "pole RA 281.0103 deg, Dec 61.4155 deg, W0 329.5988 deg, W rate 6.1385108 deg/day (rotational_period 360/rate)",
+      "uncertainty": "Constant J2000 pole; precession 0.033 deg per century and the 0.011 deg longitude libration are left out"
+    },
+    {
+      "dataId": "venus",
+      "field": "rotation",
+      "status": "published",
+      "source": "Archinal et al. 2018, Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015, Celest. Mech. Dyn. Astr. 130:22, doi:10.1007/s10569-017-9805-5, as distributed in NAIF pck00011.tpc",
+      "accessedDate": "2026-12-26",
+      "variant": "IAU_VENUS (solid body)",
+      "conditions": "pole RA 272.76 deg, Dec 67.16 deg, W0 160.20 deg, W rate -1.4813688 deg/day",
+      "uncertainty": "The drawn cloud deck turns with the solid body, not in its own four days"
+    },
+    {
+      "dataId": "mars",
+      "field": "rotation",
+      "status": "derived",
+      "source": "Archinal et al. 2018, Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015, Celest. Mech. Dyn. Astr. 130:22, doi:10.1007/s10569-017-9805-5, as distributed in NAIF pck00011.tpc",
+      "accessedDate": "2026-12-26",
+      "variant": "IAU_MARS",
+      "conditions": "Published constants plus their long-period terms (2577-year argument) evaluated at J2000: RA 317.269202 + 0.419057 sin 79.398932 = 317.681107 deg, Dec 54.432516 + 1.591274 cos 166.325722 = 52.886346 deg, W0 176.049863 + 0.584542 sin 95.391654 = 176.631819 deg, W rate 350.891982443297 deg/day",
+      "uncertainty": "Within 0.1 deg of the JPL Horizons sub-solar point from 2000 to 2029 (BodyOrientationTests); pole precession 0.11 deg per century left out"
+    },
+    {
+      "dataId": "jupiter",
+      "field": "rotation",
+      "status": "published",
+      "source": "Archinal et al. 2018, Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015, Celest. Mech. Dyn. Astr. 130:22, doi:10.1007/s10569-017-9805-5, as distributed in NAIF pck00011.tpc",
+      "accessedDate": "2026-12-26",
+      "variant": "IAU_JUPITER, System III",
+      "conditions": "pole RA 268.056595 deg, Dec 64.495303 deg, W0 284.95 deg, W rate 870.5360000 deg/day",
+      "uncertainty": "Magnetic-field rotation; clouds drift against it, so the drawn longitude of the Great Red Spot is that of the map, not of the date"
+    },
+    {
+      "dataId": "saturn",
+      "field": "rotation",
+      "status": "published",
+      "source": "Archinal et al. 2018, Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015, Celest. Mech. Dyn. Astr. 130:22, doi:10.1007/s10569-017-9805-5, as distributed in NAIF pck00011.tpc",
+      "accessedDate": "2026-12-26",
+      "variant": "IAU_SATURN, System III (Voyager)",
+      "conditions": "pole RA 40.589 deg, Dec 83.537 deg, W0 38.90 deg, W rate 810.7939024 deg/day",
+      "uncertainty": "Radio rotation; Cassini measurements of the interior are about 0.9 % faster. The pole also sets the ring plane"
+    },
+    {
+      "dataId": "moon",
+      "field": "rotation",
+      "status": "derived",
+      "source": "IAU Working Group on Cartographic Coordinates and Rotational Elements: 2009 lunar series, as distributed in NAIF pck00011.tpc (BODY301)",
+      "accessedDate": "2026-12-26",
+      "variant": "Undated Moon; dated missions use the DE440 librations (environment_products.json)",
+      "conditions": "Series evaluated at J2000: pole RA 266.857733 deg, Dec 65.641103 deg. Rotation is synchronous with the body's own Kepler orbit, longitude 0 facing Earth at the mean position",
+      "uncertainty": "The game's undated lunar node does not regress, so the J2000 pole stays the right one for it; optical librations 6.3 deg in longitude and 6.7 deg in latitude remain, the physical ones (about 0.04 deg) do not"
+    }
+  ]
+}

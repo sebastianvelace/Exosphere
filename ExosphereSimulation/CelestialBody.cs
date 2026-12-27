@@ -54,8 +54,29 @@ public partial class CelestialBody
     /// <summary>Sidereal rotational period (s). Negative means retrograde rotation.</summary>
     public double RotationalPeriod  { get; init; }
 
-    /// <summary>Axial tilt relative to the ecliptic (degrees).</summary>
+    /// <summary>
+    /// Obliquity of the spin to the orbit (degrees); the Moon's is to the ecliptic. It places the
+    /// spin axis only when no <see cref="NorthPole"/> is declared (Earth, whose orbit is the ecliptic).
+    /// </summary>
     public double AxialTilt         { get; init; }
+
+    /// <summary>
+    /// Unit north pole in the simulation frame, from the IAU right ascension and declination in
+    /// JSON; null leaves the pole to <see cref="AxialTilt"/>.
+    /// </summary>
+    public Vector3d? NorthPole      { get; init; }
+
+    /// <summary>
+    /// Angle (rad) about the pole from the epoch basis (<see cref="EpochEquatorialBasis"/>) to the
+    /// IAU prime meridian at J2000. Zero (Earth) keeps the simulation's own meridian.
+    /// </summary>
+    public double PrimeMeridianAtEpoch { get; init; }
+
+    /// <summary>
+    /// True when the body keeps one face to its reference body; the universe then gives it an
+    /// <see cref="Environment.SynchronousRotation"/>.
+    /// </summary>
+    public bool IsTidallyLocked     { get; init; }
 
     /// <summary>Optional atmospheric model. Null for airless bodies.</summary>
     public AtmosphereModel? Atmosphere { get; init; }
@@ -194,6 +215,15 @@ public partial class CelestialBody
             return;
         }
         north = RotationAxis;
+        EpochEquatorialBasis(north, out primeMeridian, out ninetyEast);
+    }
+
+    /// <summary>
+    /// The inertial axes in the equator of <paramref name="north"/> that the rotation angle of a
+    /// fixed-axis body is measured from.
+    /// </summary>
+    internal static void EpochEquatorialBasis(Vector3d north, out Vector3d primeMeridian, out Vector3d ninetyEast)
+    {
         var seed = System.Math.Abs(north.Z) < 0.9 ? new Vector3d(0, 0, 1) : new Vector3d(1, 0, 0);
         primeMeridian = seed.Cross(north).Normalized;
         ninetyEast = north.Cross(primeMeridian).Normalized;
@@ -201,11 +231,10 @@ public partial class CelestialBody
 
     /// <summary>
     /// Unit rotation axis in the inertial frame. Orbital elements live in the J2000
-    /// ecliptic frame (+X vernal equinox, +Z ecliptic north), so the spin axis is the
-    /// ecliptic normal tilted by the axial tilt toward +Y. For Earth this is the north
-    /// celestial pole (ecliptic longitude 90°, latitude 90° − ε), which gives the real
-    /// seasonal solar declination. Other bodies share the same tilt azimuth: their
-    /// obliquity is exact, their pole longitude is an approximation.
+    /// ecliptic frame (+X vernal equinox, +Z ecliptic north). Earth's axis is the ecliptic
+    /// normal tilted by the axial tilt toward +Y: the north celestial pole (ecliptic
+    /// longitude 90°, latitude 90° − ε), which gives the real seasonal solar declination.
+    /// The other planets and the Moon declare their IAU pole (<see cref="NorthPole"/>).
     /// This is the single definition of the body's spin axis — surface velocity, latitude
     /// and the local east direction are all derived from it, so they cannot drift apart.
     /// </summary>
@@ -499,9 +528,9 @@ public partial class CelestialBody
 
     /// <summary>
     /// Geodetic coordinates in the rotating body frame, inverse to
-    /// <see cref="GetSurfacePositionAtTime"/>. Longitude is in [-180, 180] degrees
-    /// relative to the simulation prime meridian at epoch zero, not a dated
-    /// Greenwich phase. Longitude at either pole is conventional.
+    /// <see cref="GetSurfacePositionAtTime"/>. Longitude is in [-180, 180] degrees from the
+    /// body's prime meridian; for the undated Earth that is the simulation's own meridian at
+    /// epoch zero, not a dated Greenwich phase. Longitude at either pole is conventional.
     /// </summary>
     public void GetGeodeticCoordinatesAtTime(Vector3d worldPos, double simulationTime,
         out double latitudeDeg, out double longitudeDeg, out double heightM)
@@ -638,6 +667,20 @@ public partial class CelestialBody
             throw new InvalidDataException(
                 $"Body '{bodyId}' sets j2 but is missing a polar_radius smaller than equatorial_radius.");
 
+        Vector3d? northPole = null;
+        double primeMeridianAtEpoch = 0.0;
+        bool tidallyLocked = false;
+        if (root.TryGetProperty("rotation", out var rotation))
+        {
+            northPole = Environment.IauRotation.NorthPole(
+                rotation.GetProperty("pole_right_ascension").GetDouble() * MathUtils.DEG_TO_RAD,
+                rotation.GetProperty("pole_declination").GetDouble() * MathUtils.DEG_TO_RAD);
+            tidallyLocked = rotation.TryGetProperty("tidally_locked", out var locked) && locked.GetBoolean();
+            if (!tidallyLocked)
+                primeMeridianAtEpoch = Environment.IauRotation.PrimeMeridianAtEpoch(northPole.Value,
+                    rotation.GetProperty("prime_meridian").GetDouble() * MathUtils.DEG_TO_RAD);
+        }
+
         return new CelestialBody
         {
             Id                = bodyId,
@@ -648,6 +691,9 @@ public partial class CelestialBody
             SphereOfInfluence = root.GetProperty("soi").GetDouble(),
             RotationalPeriod  = root.GetProperty("rotational_period").GetDouble(),
             AxialTilt         = root.GetProperty("axial_tilt").GetDouble(),
+            NorthPole         = northPole,
+            PrimeMeridianAtEpoch = primeMeridianAtEpoch,
+            IsTidallyLocked   = tidallyLocked,
             J2                = j2,
             EquatorialRadius  = equatorialRadius,
             PolarRadius       = polarRadius,
@@ -670,6 +716,9 @@ public partial class CelestialBody
         SphereOfInfluence = SphereOfInfluence,
         RotationalPeriod = RotationalPeriod,
         AxialTilt = AxialTilt,
+        NorthPole = NorthPole,
+        PrimeMeridianAtEpoch = PrimeMeridianAtEpoch,
+        IsTidallyLocked = IsTidallyLocked,
         J2 = 0.0,
         EquatorialRadius = 0.0,
         PolarRadius = 0.0,

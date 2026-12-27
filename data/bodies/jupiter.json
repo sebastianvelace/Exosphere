@@ -4,8 +4,13 @@
   "mass": 1.898e27,
   "radius": 71492000,
   "soi": 48200000000,
-  "rotational_period": 35730,
+  "rotational_period": 35729.71135,
   "axial_tilt": 3.13,
+  "rotation": {
+    "pole_right_ascension": 268.056595,
+    "pole_declination": 64.495303,
+    "prime_meridian": 284.95
+  },
   "has_atmosphere": true,
   "atmosphere": {
     "scale_height": 24900,

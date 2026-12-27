@@ -14,20 +14,36 @@ public sealed class PlanetaryAxisOrientationTests
 {
     private const double SecondsPerDay = 86_400.0;
 
+    [Fact]
+    public void EarthsAxisMakesItsAxialTiltWithTheEclipticNormal()
+    {
+        var earth = Universe.LoadFromDataDirectory(DataDirectory()).GetBody("earth")!;
+        Assert.Equal(earth.AxialTilt, AngleDeg(earth.RotationAxis, new Vector3d(0.0, 0.0, 1.0)), 6);
+    }
+
+    /// <summary>
+    /// The IAU pole and the orbit are independent data; the published obliquity ties them. The
+    /// spin vector, not the north pole, carries the sense: Venus turns backwards under a pole
+    /// that is only 2.6° from its orbit normal.
+    /// </summary>
     [Theory]
-    [InlineData("earth")]
+    [InlineData("mercury")]
+    [InlineData("venus")]
     [InlineData("mars")]
     [InlineData("jupiter")]
-    [InlineData("venus")]
-    public void SpinAxisMakesItsAxialTiltWithTheEclipticNormal(string bodyId)
+    [InlineData("saturn")]
+    public void SpinVectorMakesTheObliquityWithTheOrbitNormal(string bodyId)
     {
         var universe = Universe.LoadFromDataDirectory(DataDirectory());
         var body = universe.GetBody(bodyId)!;
-        var eclipticNormal = new Vector3d(0.0, 0.0, 1.0);
-        double angle = System.Math.Acos(System.Math.Clamp(
-            body.RotationAxis.Dot(eclipticNormal), -1.0, 1.0)) * MathUtils.RAD_TO_DEG;
-        Assert.Equal(body.AxialTilt, angle, 6);
+        var sun = universe.GetBody("sun")!;
+        var orbitNormal = (body.Position - sun.Position).Cross(body.Velocity - sun.Velocity);
+        double obliquity = AngleDeg(body.RotationAxis * body.AngularSpeed, orbitNormal);
+        Assert.InRange(obliquity, body.AxialTilt - 0.02, body.AxialTilt + 0.02);
     }
+
+    private static double AngleDeg(Vector3d a, Vector3d b) =>
+        System.Math.Acos(System.Math.Clamp(a.Normalized.Dot(b.Normalized), -1.0, 1.0)) * MathUtils.RAD_TO_DEG;
 
     [Theory]
     [InlineData(0.0, -23.0)]     // 2000-01-01 12:00 TT
