@@ -135,7 +135,6 @@ public partial class SimulationBridge : Node, IPhysicsStepController
     private Camera3D?            _camera         = null;
     private LaunchPadController? _launchPad      = null;
     private bool?                _lastLaunchPadVisibility;
-    private bool                 _skipDefaultPadDaylight;
     private bool                 _defaultPadDaylightApplied;
 
     // ── Launch site ───────────────────────────────────────────────────────
@@ -205,6 +204,8 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         }
 
         var pendingIntent = CraftLaunchRequest.Pop();
+        if (!string.IsNullOrWhiteSpace(pendingIntent?.SaveSlot))
+            pendingIntent = SaveSystem.CompleteContinueIntent(pendingIntent, dataPath, Universe);
         InitialLaunchIntent = pendingIntent;
         if (pendingIntent != null)
         {
@@ -343,7 +344,6 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         AddChild(campaignRuntime);
         bool continuingSave =
             !string.IsNullOrWhiteSpace(pendingIntent?.SaveSlot);
-        _skipDefaultPadDaylight = continuingSave;
         campaignRuntime.Initialize(
             dataPath,
             pendingIntent?.MissionId
@@ -1284,7 +1284,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
     /// </summary>
     private void ApplyDefaultPadDaylightIfNeeded()
     {
-        if (_defaultPadDaylightApplied || _skipDefaultPadDaylight) return;
+        if (_defaultPadDaylightApplied) return;
         var sun = SunController.Instance;
         if (sun == null) return;
         _defaultPadDaylightApplied = true;

@@ -1,5 +1,7 @@
 namespace Exosphere.Game;
 
+using Exosphere.Simulation;
+using Exosphere.Simulation.Campaign;
 using Exosphere.Simulation.Construction;
 using Exosphere.Simulation.Flight;
 using Exosphere.Simulation.Persistence;
@@ -49,17 +51,17 @@ public static class SaveSystem
         System.IO.Directory.CreateDirectory(PrimarySaveDirectory);
         var save = SaveGameV2Codec.Capture(
             bridge.Universe, LastLoadedMetadata);
+        save.LaunchSiteId = bridge.LaunchSiteId;
+        save.FlightProfileId = bridge.ActiveFlightProfileId;
         save.VesselSystems.Clear();
-        save.Mission.NextCallbackSequence = 1;
-        save.Mission.CallbackEvents = new();
+        // The metadata comes from the last save of the session, which may be of another flight.
+        save.Mission = CampaignRuntime.Instance?.CaptureMissionState() ?? new MissionSaveV2();
         if (SystemsController.Instance is { } systemsController)
         {
             foreach (var (vesselId, state) in systemsController
                 .CaptureMaterializedSaveStates(bridge.Universe.CurrentTime))
                 save.VesselSystems[vesselId] = state;
         }
-        if (CampaignRuntime.Instance?.CaptureMissionState() is { } mission)
-            save.Mission = mission;
         if (CampaignRuntime.Instance?.Campaign?.State is { } campaign)
             save.Campaign = campaign;
         save.Mission.Phase =
@@ -90,6 +92,41 @@ public static class SaveSystem
     {
         string path = System.IO.Path.Combine(PrimarySaveDirectory, $"{NormalizeSlotName(slotName)}.json");
         if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+    }
+
+    /// <summary>
+    /// Completes a "continue" request with the pad and the profile of the saved flight, which the
+    /// scene needs before the save itself is restored.
+    /// </summary>
+    public static LaunchIntent CompleteContinueIntent(LaunchIntent intent, string dataPath, Universe universe)
+    {
+        if (ReadSlot(intent.SaveSlot!) is not { } save) return intent;
+        string? missionSite = null;
+        if (save.LaunchSiteId is null && save.Mission.MissionId is { } missionId)
+            missionSite = MissionDefinitionCatalog.LoadFromDirectory(System.IO.Path.Combine(dataPath, "missions"))
+                .Definitions.GetValueOrDefault(missionId)?.LaunchSiteId;
+        var sites = LaunchSite.LoadAllFromDirectory(System.IO.Path.Combine(dataPath, "launch_sites"));
+        return new LaunchIntent
+        {
+            Mode = intent.Mode,
+            SaveSlot = intent.SaveSlot,
+            LaunchSiteId = SavedLaunchSite.Resolve(save, universe, sites, missionSite) ?? intent.LaunchSiteId,
+            FlightProfileId = save.FlightProfileId ?? intent.FlightProfileId,
+        };
+    }
+
+    private static SaveGameV2? ReadSlot(string slotName)
+    {
+        if (ResolveExistingSaveFile(NormalizeSlotName(slotName)) is not { } path) return null;
+        try
+        {
+            return SaveGameV2Json.DeserializeOrMigrate(System.IO.File.ReadAllText(path));
+        }
+        catch (System.Exception ex)
+        {
+            GD.PushError($"[SaveSystem] Could not read '{path}': {ex.Message}");
+            return null;
+        }
     }
 
     public static bool LoadGame(string slotName = "quicksave")

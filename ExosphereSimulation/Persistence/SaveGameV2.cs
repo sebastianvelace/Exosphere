@@ -25,6 +25,10 @@ public sealed class SaveGameV2
     public double? ClockCompensationSeconds { get; set; }
     public double TimeScale { get; set; } = 1.0;
     public string? ActiveVesselId { get; set; }
+    /// <summary>Pad of the flight (<c>data/launch_sites</c>); null in older saves (<see cref="SavedLaunchSite"/>).</summary>
+    public string? LaunchSiteId { get; set; }
+    /// <summary>Flight profile in force; null in older saves, which fly their mission's or none.</summary>
+    public string? FlightProfileId { get; set; }
     public List<VesselSaveV2> Vessels { get; set; } = new();
     public List<DockingConnectionSaveV2> DockingConnections { get; set; } = new();
     public MissionSaveV2 Mission { get; set; } = new();
