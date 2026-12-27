@@ -124,6 +124,31 @@ public partial class VesselRenderer : Node3D
     }
 
     /// <summary>
+    /// Drawn face of the axial heat shields of a capsule: its foremost point, outward normal and radius
+    /// in render units. False for a hull without one, or with the shield on its side (Starship).
+    /// </summary>
+    public bool TryGetHeatShieldFace(out Vector3 apex, out Vector3 normal, out float radius)
+    {
+        apex = normal = Vector3.Zero;
+        radius = 0f;
+        if (TargetVessel == null) return false;
+        foreach (var part in TargetVessel.Parts.Parts)
+        {
+            if (!part.Definition.HasHeatShield || !_partNodes.TryGetValue(part.InstanceId, out var node)) continue;
+            double facing = part.Definition.HeatShieldNormal[1];
+            if (System.Math.Abs(facing) < 0.9
+                || (node as MeshInstance3D ?? node.GetNodeOrNull<MeshInstance3D>("Detail")) is not { } mesh) continue;
+            var bounds = mesh.Transform * mesh.GetAabb();
+            if (mesh != node) bounds = node.Transform * bounds;
+            normal = facing < 0.0 ? Vector3.Down : Vector3.Up;
+            float face = facing < 0.0 ? -bounds.Position.Y : bounds.End.Y;
+            if (radius == 0f || face > apex.Dot(normal)) apex = normal * face;
+            radius = Mathf.Max(radius, 0.5f * Mathf.Min(bounds.Size.X, bounds.Size.Z));
+        }
+        return radius > 0f;
+    }
+
+    /// <summary>
     /// Builds one non-overlapping angular sector of the Starship tangent ogive.
     /// Adjacent sectors can use different materials while retaining one continuous
     /// silhouette. Each sector owns its wedge of the aft cap, preventing the planet

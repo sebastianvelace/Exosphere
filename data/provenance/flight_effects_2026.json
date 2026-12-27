@@ -1,0 +1,16 @@
+{
+  "manifestId": "flight-effects-2026",
+  "records": [
+    {
+      "dataId": "capsule-shock-layer",
+      "field": "standOffPerDiameter",
+      "status": "derived",
+      "value": 0.05,
+      "source": "NASA TM X-58091 (Ried, Rochelle and Milhoan, 1972), figure 9, Apollo 4 stagnation-point shock stand-off during entry: 12 to 27 cm on the 3.91 m heat shield; https://ntrs.nasa.gov/citations/19720017314",
+      "accessedDate": "2026-12-26",
+      "variant": "drawn shock layer of Mercury, Gemini and Apollo capsules",
+      "conditions": "Middle of the flight range over the heat-shield diameter, held constant during entry and scaled with the size of the body. Presentation only.",
+      "uncertainty": "The stand-off changes by a factor of about two along the entry; no measurement was found for Mercury or Gemini."
+    }
+  ]
+}

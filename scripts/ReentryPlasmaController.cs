@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Physics;
+using Exosphere.Simulation.Visual;
 
 /// <summary>
 /// Re-entry plasma glow around the active vessel. Driven by the SAME convective heat
@@ -22,6 +23,7 @@ public partial class ReentryPlasmaController : Node3D
     private MeshInstance3D?     _wake;    // trailing ionised wake
     private ShaderMaterial?     _shockMat;
     private ShaderMaterial?     _wakeMat;
+    private ArrayMesh? _capMesh;
     private MeshInstance3D? _halo;
     private ShaderMaterial? _haloMat;
     private readonly List<EdgeGlow> _edgeGlows = new();
@@ -29,6 +31,8 @@ public partial class ReentryPlasmaController : Node3D
     private Node3D? _vesselFrame;
     private VesselRenderer? _sheathRenderer;
     private bool _sheathFullStack;
+
+    private const float MetresPerRenderUnit = 2.8f;
 
     // Plasma is a presentation effect. Its physical inputs can be sampled at 20 Hz while
     // the deterministic thermal solver continues at the simulation tick rate.
@@ -54,8 +58,6 @@ public partial class ReentryPlasmaController : Node3D
     public float LastShockHeatLevel { get; private set; }
     public bool CoreEffectsVisible { get; private set; }
 
-    private enum EdgeKind { Nose, Belly, Flap }
-
     private sealed class EdgeGlow
     {
         public MeshInstance3D Mesh = null!;
@@ -64,7 +66,6 @@ public partial class ReentryPlasmaController : Node3D
         public Vector3 BaseScale;
         public float Weight;
         public float Delay;
-        public EdgeKind Kind;
         public string? AnchorName;
         public Node3D? Anchor;
     }
@@ -87,11 +88,12 @@ public partial class ReentryPlasmaController : Node3D
         _shockMat = new ShaderMaterial { Shader = shockShader, RenderPriority = 6 };
         _shockMat.SetShaderParameter("noise_tex", noiseTex);
         _shockMat.SetShaderParameter("heat_level", 0f);
-        _shockMat.SetShaderParameter("halo_size", 0.12f);
+        _shockMat.SetShaderParameter("halo_size", 0f);
+        _capMesh = BuildCapMesh();
         _shock = new MeshInstance3D
         {
             Name    = "ReentryShock",
-            Mesh    = new SphereMesh { Radius = 0.95f, Height = 1.9f, RadialSegments = 24, Rings = 12 },
+            Mesh    = _capMesh,
             Visible = false,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
@@ -214,51 +216,78 @@ public partial class ReentryPlasmaController : Node3D
 
         // Vessel body centre in the local frame synchronized above.
         bool hasSH = HasSuperHeavy(vessel);
-        Vector3 bodyCentre = new(0f, hasSH ? 30f : 8f, 0f);
-        float halfLength = 1f;
-        float radius = 1.6f;
-        bool shipHull = false;
-        if (_vesselFrame is VesselRenderer renderer)
-            shipHull = renderer.TryGetReentryHull(out bodyCentre, out halfLength, out radius);
+        Vector3 bodyCentre = Vector3.Zero;
+        float halfLength = 0f, radius = 0f;
+        var renderer = _vesselFrame as VesselRenderer;
+        bool shipHull = renderer != null
+            && renderer.TryGetReentryHull(out bodyCentre, out halfLength, out radius);
+        if (!shipHull)
+        {
+            halfLength = (float)vessel.VehicleLength * 0.5f / MetresPerRenderUnit;
+            radius = (float)vessel.MaximumDiameter * 0.5f / MetresPerRenderUnit;
+            bodyCentre = Vector3.Up * halfLength;
+        }
 
         // Stretch across the actual windward hull, rather than leaving a one-metre
         // fireball at its centre. The projected longitudinal axis collapses smoothly
         // for an axial entry; no orientation or force is assigned to the simulation.
-        Vector3 projectedAxis = Vector3.Up - flowDir * Vector3.Up.Dot(flowDir);
-        float broadside = projectedAxis.Length();
-        Vector3 tangent = broadside > 1e-4f ? projectedAxis / broadside
-            : flowDir.Cross(Vector3.Forward).Normalized();
-        if (tangent.LengthSquared() < 1e-6f) tangent = Vector3.Right;
-        Vector3 crossFlow = tangent.Cross(flowDir).Normalized();
-        var bowBasis = new Basis(tangent, flowDir, crossFlow);
-        float span = shipHull ? Mathf.Lerp(radius, halfLength, broadside) : 1.5f;
-        if (shipHull && _vesselFrame is VesselRenderer hullRenderer)
+        var bowBasis = AcrossFlow(flowDir, out float broadside);
+        float span = Mathf.Lerp(radius, halfLength, broadside);
+        float wakeLength = Mathf.Lerp(3f, 12f, (float)intensity);
+        Vector3 wakeStart = bodyCentre - flowDir * radius;
+        var wakeWidth = new Vector2(span, radius * 1.25f);
+        if (shipHull)
         {
             // Reuse the actual barrel/ogive, so the shock wraps the windward face
             // rather than forming a detached longitudinal disc beside it.
-            if (_sheathRenderer != hullRenderer || _sheathFullStack != hasSH)
+            if (_sheathRenderer != renderer || _sheathFullStack != hasSH)
             {
-                _shock.Mesh = hullRenderer.BuildReentrySheathMesh(0.10f);
-                _sheathRenderer = hullRenderer;
+                _shock.Mesh = renderer!.BuildReentrySheathMesh(0.10f);
+                _sheathRenderer = renderer;
                 _sheathFullStack = hasSH;
                 _halo!.Mesh = _shock.Mesh;
+                _shockMat.SetShaderParameter("effect_kind", 3);
+                _shockMat.SetShaderParameter("halo_size", 0.12f);
             }
-            _shock.Position = bodyCentre;
-            _shock.Basis = Basis.Identity;
-            _shock.Scale = Vector3.One;
-            _shockMat.SetShaderParameter("effect_kind", 3);
+            _shock.Transform = new Transform3D(Basis.Identity, bodyCentre);
             _shockMat.SetShaderParameter("flow_dir", flowDir);
         }
         else
         {
             if (_sheathRenderer != null)
             {
-                _shock.Mesh = new SphereMesh { Radius = 0.95f, Height = 1.9f, RadialSegments = 24, Rings = 12 };
+                _shock.Mesh = _capMesh;
                 _sheathRenderer = null;
+                _shockMat.SetShaderParameter("effect_kind", 0);
+                _shockMat.SetShaderParameter("halo_size", 0f);
             }
-            _shock.Position = bodyCentre + flowDir * (radius + 0.16f);
-            _shock.Basis = bowBasis;
-            _shockMat.SetShaderParameter("effect_kind", 0);
+            Vector3 face, facing = flowDir;
+            float faceRadius = radius;
+            if (renderer != null && renderer.TryGetHeatShieldFace(out var shield, out var normal, out float shieldRadius)
+                && normal.Dot(flowDir) > 0.5f)
+            {
+                // A capsule carries its cap on the heat shield and drags its wake from the shoulder.
+                (face, facing, faceRadius, span) = (shield, normal, shieldRadius, shieldRadius);
+                bowBasis = AcrossFlow(facing, out _);
+                windward = facing.Dot(flowDir);
+                wakeStart = shield;
+                wakeWidth = Vector2.One * shieldRadius;
+            }
+            else
+            {
+                // Any other hull meets the air with the end or the side that leads: the foremost
+                // point and the width of the ellipsoid that fills it.
+                float ahead = new Vector2(halfLength * flowDir.Y, radius * broadside).Length();
+                Vector3 lead = new Vector3(radius * radius * flowDir.X, halfLength * halfLength * flowDir.Y,
+                    radius * radius * flowDir.Z) / ahead;
+                face = bodyCentre + lead;
+                wakeStart = bodyCentre - lead;
+                span = new Vector2(halfLength * broadside, radius * flowDir.Y).Length();
+                wakeWidth = new Vector2(span, radius);
+            }
+            float standOff = (float)CapsuleShock.StandOffM(2.0 * faceRadius);
+            _shock.Transform = new Transform3D(bowBasis * Basis.FromScale(new Vector3(span, faceRadius, faceRadius)),
+                face + facing * standOff);
         }
         if (_halo != null && _haloMat != null)
         {
@@ -266,10 +295,10 @@ public partial class ReentryPlasmaController : Node3D
             _halo.Position = bodyCentre;
             _haloMat.SetShaderParameter("flow_dir", flowDir);
         }
-        _wake.Basis = new Basis(tangent, -flowDir, -crossFlow);
-        float wakeLength = Mathf.Lerp(3f, 12f, (float)intensity);
-        _wake.Position = bodyCentre - flowDir * (radius + wakeLength * 0.5f);
-        _wake.Scale = new Vector3(span, wakeLength * 0.5f, radius * 1.25f);
+        var wakeBasis = AcrossFlow(-flowDir, out _);
+        _wake.Transform = new Transform3D(
+            wakeBasis * Basis.FromScale(new Vector3(wakeWidth.X, wakeLength * 0.5f, wakeWidth.Y)),
+            wakeStart - flowDir * (wakeLength * 0.5f));
 
         // Simulation time keeps turbulence stable across captures and frozen on pause.
         float plasmaTime = (float)(bridge.Universe.CurrentTime % 4096.0);
@@ -292,37 +321,68 @@ public partial class ReentryPlasmaController : Node3D
         _wakeMat.SetShaderParameter("heat_level", (float)intensity);
         _wakeMat.SetShaderParameter("opacity_gain", VisualWakeTailGain);
 
-        float thickness = Mathf.Lerp(0.20f, 0.48f, (float)intensity);
-        if (!shipHull) _shock.Scale = new Vector3(span, thickness, radius * 1.14f);
         foreach (var edge in _edgeGlows)
             edge.Mat.SetShaderParameter("simulation_time", plasmaTime);
 
-        UpdateLocalizedEdgeGlows((float)intensity, align, exposure, hasSH, flicker, flowDir, shipHull);
+        // The localized cues are authored for standalone Starship: the full stack and every
+        // other vehicle have no such flaps.
+        UpdateLocalizedEdgeGlows((float)intensity, align, exposure, flicker, flowDir, shipHull && !hasSH);
+    }
+
+    /// <summary>Axes with Y along <paramref name="direction"/> and X towards the hull axis seen across it.</summary>
+    private static Basis AcrossFlow(Vector3 direction, out float broadside)
+    {
+        Vector3 projectedAxis = Vector3.Up - direction * direction.Y;
+        broadside = projectedAxis.Length();
+        Vector3 tangent = broadside > 1e-4f ? projectedAxis / broadside
+            : direction.Cross(Vector3.Forward).Normalized();
+        return new Basis(tangent, direction, tangent.Cross(direction).Normalized());
+    }
+
+    /// <summary>The shock layer of <see cref="CapsuleShock"/> with its apex at the origin and +Y into the flow.</summary>
+    private static ArrayMesh BuildCapMesh()
+    {
+        const int Rings = 20, Segments = 40;
+        using var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        for (int ring = 0; ring <= Rings; ring++)
+        {
+            var (radius, behind) = CapsuleShock.Section(ring / (double)Rings);
+            for (int segment = 0; segment <= Segments; segment++)
+            {
+                float angle = Mathf.Tau * segment / Segments;
+                // The shader fades the layer out with V; the skirt ends where it is gone.
+                surface.SetUV(new Vector2(segment / (float)Segments, 0.66f * ring / Rings));
+                surface.AddVertex(new Vector3((float)radius * Mathf.Cos(angle), -(float)behind, (float)radius * Mathf.Sin(angle)));
+            }
+        }
+        for (int ring = 0; ring < Rings; ring++)
+        for (int segment = 0; segment < Segments; segment++)
+        {
+            int near = ring * (Segments + 1) + segment, far = near + Segments + 1;
+            foreach (int index in new[] { near, near + 1, far, far, near + 1, far + 1 }) surface.AddIndex(index);
+        }
+        surface.GenerateNormals();
+        return surface.Commit()!;
     }
 
     private void BuildLocalizedEdgeGlows()
     {
         const float shipSpanScale = (2f + 11.5f + 4.357f) / 21.25f;
-        AddEdgeGlow("NoseLeadingHeat", new Vector3(-1.18f, 19.6f * shipSpanScale, 0.0f),
-            new Vector3(0.52f, 1.70f, 0.52f), weight: 1.0f, delay: 0.0f, kind: EdgeKind.Nose);
-
-        AddEdgeGlow("BellyCenterHeat", new Vector3(-1.72f, 9.8f * shipSpanScale, 0.0f),
-            new Vector3(0.11f, 5.4f, 0.11f), weight: 0.52f, delay: 0.05f, kind: EdgeKind.Belly);
-
         // Fallback positions; when available, the live renderer flap transforms own the anchors.
         AddEdgeGlow("FwdFlapLeftHeat",  new Vector3(-1.62f, 15.35f * shipSpanScale,  1.12f),
-            new Vector3(0.14f, 1.95f, 0.14f), weight: 0.80f, delay: 0.10f, kind: EdgeKind.Flap);
+            new Vector3(0.14f, 1.95f, 0.14f), weight: 0.80f, delay: 0.10f);
         AddEdgeGlow("FwdFlapRightHeat", new Vector3(-1.62f, 15.35f * shipSpanScale, -1.12f),
-            new Vector3(0.14f, 1.95f, 0.14f), weight: 0.80f, delay: 0.13f, kind: EdgeKind.Flap);
+            new Vector3(0.14f, 1.95f, 0.14f), weight: 0.80f, delay: 0.13f);
 
         AddEdgeGlow("AftFlapLeftHeat",   new Vector3(-1.78f, 3.85f * shipSpanScale,  1.25f),
-            new Vector3(0.22f, 4.05f, 0.22f), weight: 0.78f, delay: 0.14f, kind: EdgeKind.Flap);
+            new Vector3(0.22f, 4.05f, 0.22f), weight: 0.78f, delay: 0.14f);
         AddEdgeGlow("AftFlapRightHeat",  new Vector3(-1.78f, 3.85f * shipSpanScale, -1.25f),
-            new Vector3(0.22f, 4.05f, 0.22f), weight: 0.78f, delay: 0.17f, kind: EdgeKind.Flap);
+            new Vector3(0.22f, 4.05f, 0.22f), weight: 0.78f, delay: 0.17f);
     }
 
     private void AddEdgeGlow(string name, Vector3 position, Vector3 baseScale,
-        float weight, float delay, EdgeKind kind)
+        float weight, float delay)
     {
         var mat = new ShaderMaterial
         {
@@ -332,16 +392,12 @@ public partial class ReentryPlasmaController : Node3D
         mat.SetShaderParameter("noise_tex", _shockMat!.GetShaderParameter("noise_tex"));
         mat.SetShaderParameter("effect_kind", 2);
         mat.SetShaderParameter("heat_level", 0f);
-        mat.SetShaderParameter("edge_magenta", kind == EdgeKind.Flap ? 1f : 0f);
-
-        Mesh mesh = kind == EdgeKind.Nose
-            ? new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 24, Rings = 12 }
-            : new CylinderMesh { TopRadius = 0.9f, BottomRadius = 0.9f, Height = 1f, RadialSegments = 16 };
+        mat.SetShaderParameter("edge_magenta", 1f);
 
         var glow = new MeshInstance3D
         {
             Name = name,
-            Mesh = mesh,
+            Mesh = new CylinderMesh { TopRadius = 0.9f, BottomRadius = 0.9f, Height = 1f, RadialSegments = 16 },
             Position = position,
             Scale = baseScale,
             Visible = false,
@@ -358,7 +414,6 @@ public partial class ReentryPlasmaController : Node3D
             BaseScale = baseScale,
             Weight = weight,
             Delay = delay,
-            Kind = kind,
             AnchorName = name switch
             {
                 "FwdFlapLeftHeat" => "FwdFlapL",
@@ -371,55 +426,22 @@ public partial class ReentryPlasmaController : Node3D
     }
 
     private void UpdateLocalizedEdgeGlows(float intensity,
-        float align, float exposure, bool hasSH, float flicker, Vector3 flowDir, bool shipHull)
+        float align, float exposure, float flicker, Vector3 flowDir, bool shown)
     {
-        // The localized cues are authored for standalone Starship. During full-stack
-        // ascent/reentry, hide them rather than drawing heat on the booster stack.
-        if (hasSH)
-        {
-            foreach (var edge in _edgeGlows) SetEdgeVisible(edge, false);
-            return;
-        }
-
         float edgeBase = Mathf.Clamp((intensity - VisualEdgeOnset) / VisualEdgeRange, 0f, 1f);
         float focus = Mathf.Lerp(0.58f, 1.0f, align);
-        float misalign = 1f - align;
-        float noseBoost  = Mathf.Lerp(0.55f, 1.20f, misalign);
-        float bellyScale = Mathf.Lerp(0.38f, 0.95f, align);
-        float flapBoost  = Mathf.Lerp(0.75f, 1.25f, misalign);
+        float flapBoost = Mathf.Lerp(0.75f, 1.25f, 1f - align);
 
         foreach (var edge in _edgeGlows)
         {
-            // Nose/barrel now belong to the continuous hull sheath. Extra tubes
-            // there would recreate the floating rods visible in the old effect.
-            if (shipHull && edge.Kind != EdgeKind.Flap)
-            {
-                SetEdgeVisible(edge, false);
-                continue;
-            }
             float k = Mathf.Clamp((edgeBase - edge.Delay) / (1f - edge.Delay), 0f, 1f);
-            if (k <= 0.01f)
+            if (!shown || k <= 0.01f)
             {
                 SetEdgeVisible(edge, false);
                 continue;
             }
 
-            float zoneMul = edge.Kind switch
-            {
-                EdgeKind.Nose  => noseBoost,
-                EdgeKind.Belly => bellyScale,
-                EdgeKind.Flap  => flapBoost,
-                _              => 1f,
-            };
-            float alphaCap = edge.Kind switch
-            {
-                EdgeKind.Nose  => 0.46f,
-                EdgeKind.Belly => 0.22f,
-                EdgeKind.Flap  => 0.40f,
-                _              => 0.45f,
-            };
-
-            k *= edge.Weight * focus * flicker * zoneMul;
+            k *= edge.Weight * focus * flicker * flapBoost;
             SetEdgeVisible(edge, true);
             edge.Mesh.Position = ToGodot(edge.LocalPosition);
             OrientYAxis(edge.Mesh, Vector3.Up);
@@ -445,11 +467,9 @@ public partial class ReentryPlasmaController : Node3D
                 edge.Mesh.Scale = edge.BaseScale * (0.75f + 0.35f * k);
             // Stagnation heating scales ~1/sqrt(nose radius): a flap leading edge runs much
             // hotter than the barrel, so it keeps glowing after the broad sheath fades.
-            float concentration = edge.Kind == EdgeKind.Flap ? FlapEdgeHeatConcentration : 1f;
             edge.Mat.SetShaderParameter("heat_level",
-                Mathf.Clamp(k * exposure * concentration, 0f, 1f));
-            edge.Mat.SetShaderParameter("opacity_gain", alphaCap);
-
+                Mathf.Clamp(k * exposure * FlapEdgeHeatConcentration, 0f, 1f));
+            edge.Mat.SetShaderParameter("opacity_gain", 0.40f);
         }
     }
 

@@ -39,7 +39,8 @@ void fragment() {
     // calibrated orange/rose sheath is not a blackbody temperature measurement.
     vec3 warm = mix(vec3(0.85, 0.16, 0.025), vec3(1.0, 0.48, 0.13),
         smoothstep(0.15, 0.75, t));
-    float rim = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6);
+    // Rounding can take the product past one where the surface faces the camera: NaN, and a flash of bloom.
+    float rim = pow(max(0.0, 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)))), 1.6);
     // Flight 14 onboard frames show violet/rose line emission around a white
     // luminous core. Camera exposure and gas spectrum cannot be recovered from
     // these colours; this palette is an optical reference calibration only.
