@@ -160,6 +160,113 @@
       "variant": "Saturn V AS-503 and AS-506",
       "conditions": "flag on the oxygen tank in the middle of the four white panels, top 33.6 m, height 2.1 m, width 41 deg",
       "uncertainty": "+-0.3 m, +-2 deg; stars not drawn"
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "tankRadiusM",
+      "status": "published",
+      "source": "Atlas LV-3B, https://en.wikipedia.org/wiki/Atlas_LV-3B",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "half of the 10.0 ft tank diameter",
+      "uncertainty": "rounded to 0.1 ft; the simulated tank keeps its 3.0 m",
+      "value": 1.524
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "boosterWidthM",
+      "status": "published",
+      "source": "Atlas LV-3B, https://en.wikipedia.org/wiki/Atlas_LV-3B",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "width over the boost fairing, 16 ft",
+      "uncertainty": "rounded to 1 ft; the photograph gives 342.7 px, 4.88 m at 70.25 px/m",
+      "value": 4.8768
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "adapterRadiusM",
+      "status": "derived",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "adapter as wide as the 74.5 in base of the spacecraft",
+      "uncertainty": "read 1.88 m across on the photograph",
+      "value": 0.945
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "tankOutline",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "narrowing of the oxygen tank to the adapter, seven radii read on the left edge and the axis of the photograph",
+      "uncertainty": "+-0.06 m in radius; 0.035 m taken off the photographed edge for the frost"
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "tankTopM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "metres above the booster nozzle exit plane: joint of the tank and the adapter, fitted to the parts of the stack so that the adapter ends at the spacecraft",
+      "uncertainty": "the photograph gives an adapter 1.3 m tall and the tank top 1.0 m higher than the parts allow",
+      "value": 20.35
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "coneBottomM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "metres above the booster nozzle exit plane: where the tank reaches its full diameter",
+      "uncertainty": "+-0.3 m; the photograph gives 3.8 to 4.3 m below the adapter",
+      "value": 16.2
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "bulkheadM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "metres above the booster nozzle exit plane: joint of the oxygen tank and the RP-1 tank, read as the sharp lower edge of the frost",
+      "uncertainty": "+-0.2 m; the RP-1 load needs 5.9 m of cylinder, the drawn tank has 4.2 m plus the conical aft bulkhead",
+      "value": 9.23
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "tankBottomM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "metres above the booster nozzle exit plane: bottom of the bare steel, top of the corrugated booster skirt",
+      "uncertainty": "+-0.2 m",
+      "value": 5.06
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "boosterSection",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "metres above the booster nozzle exit plane: corrugated skirt 3.03 to 5.06, smooth skirt down to 1.49, nacelles from 3.74 m across at 4.87 to 4.88 m across at 1.00",
+      "uncertainty": "+-0.2 m; depth of the nacelles along the other axis is not visible"
+    },
+    {
+      "dataId": "atlas-ma6-exterior",
+      "field": "podsAndSerial",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D (Mercury-Atlas 6)",
+      "conditions": "equipment pods 0.35 m proud on the booster engine axis, 5.3 to 12.1 m on the side away from the tower and 5.1 to 8.6 m on the tower side; vernier fairings and 109D in black 0.36 m letters on the face with the tower on its right",
+      "uncertainty": "+-0.2 m; the opposite face is not visible, its vernier is drawn by symmetry and its serial is left out"
     }
   ]
 }

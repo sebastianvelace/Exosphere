@@ -113,8 +113,39 @@ public sealed class HistoricalExteriorTests
         Assert.Equal(upper, SaturnVExterior.ConePanels(upperHalf: true).Any(p => p.Contains(azimuth)));
     }
 
+    private static readonly string[] AtlasParts =
+        ["atlas_lr89_booster_package_ma6", "atlas_lr105_sustainer_ma6", "atlas_109d_propellant_stage_ma6", "mercury_atlas_adapter_ma6"];
+
+    [Fact]
+    public void AtlasSkinFollowsThePublishedWidthsAndMeetsTheAdapter()
+    {
+        var tank = Part("atlas_109d_propellant_stage_ma6");
+        double bottom = AtlasParts.Take(2).Sum(id => Part(id).LengthM);
+        // The tank is drawn at its published 10 ft; the simulated cylinder rounds it to 3.0 m.
+        Assert.InRange(AtlasExterior.TankRadiusM * 2.0 - tank.DiameterM, 0.0, 0.1);
+        Assert.InRange(AtlasExterior.TankTopM, bottom, bottom + tank.LengthM);
+        Assert.InRange(AtlasExterior.TankBottomM, bottom, bottom + tank.LengthM);
+        // The tank narrows over the last 4.3 m (+-0.2) to the 1.8 m opening under the adapter.
+        Assert.InRange(AtlasExterior.TankTopM - AtlasExterior.ConeBottomM, 4.1, 4.5);
+        var outline = AtlasExterior.TankOutline;
+        Assert.InRange(outline[^1].RadiusM * 2.0, 1.7, 1.9);
+        Assert.True(outline[^1].RadiusM < AtlasExterior.AdapterRadiusM);
+        Assert.Equal(AtlasExterior.TankTopM, outline[^1].HeightM, 9);
+        for (int i = 1; i < outline.Count; i++)
+        {
+            Assert.True(outline[i].HeightM > outline[i - 1].HeightM);
+            Assert.True(outline[i].RadiusM <= outline[i - 1].RadiusM);
+        }
+    }
+
     public static TheoryData<string, string, double> SourcedConstants() => new()
     {
+        { "atlas-ma6-exterior", "tankRadiusM", AtlasExterior.TankRadiusM },
+        { "atlas-ma6-exterior", "boosterWidthM", AtlasExterior.BoosterWidthM },
+        { "atlas-ma6-exterior", "bulkheadM", AtlasExterior.BulkheadM },
+        { "atlas-ma6-exterior", "coneBottomM", AtlasExterior.ConeBottomM },
+        { "atlas-ma6-exterior", "tankTopM", AtlasExterior.TankTopM },
+        { "atlas-ma6-exterior", "tankBottomM", AtlasExterior.TankBottomM },
         { "saturn5-exterior", "finSpanM", SaturnVExterior.FinSpanM },
         { "saturn5-exterior", "fuelPanelTopM", SaturnVExterior.FuelPanelTopM },
         { "saturn5-exterior", "forwardPanelBottomM", SaturnVExterior.ForwardPanelBottomM },

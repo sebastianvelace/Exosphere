@@ -36,32 +36,42 @@ public partial class VesselRenderer
     private static void AddStackedMarking(Node3D root, string text, float theta, float radiusM,
         float yTopM, float letterHeightM, float pitchM, float wordGapM, Color color)
     {
-        const int fontSize = 96;
-        Vector3 normal = Radial(theta);
         float y = yTopM - letterHeightM * 0.5f;
         foreach (char letter in text)
         {
-            if (letter == ' ')
-            {
-                y -= wordGapM;
-                continue;
-            }
-            root.AddChild(new Label3D
-            {
-                Name = $"Letter_{letter}",
-                Text = letter.ToString(),
-                FontSize = fontSize,
-                PixelSize = letterHeightM / CapHeightEm / MetresPerUnit / fontSize,
-                Modulate = color,
-                OutlineModulate = color,
-                OutlineSize = 5,
-                DoubleSided = false,
-                Shaded = true,
-                Position = (normal * (radiusM + 0.02f) + Vector3.Up * y) / MetresPerUnit,
-                Basis = new Basis(Vector3.Up.Cross(normal), Vector3.Up, normal),
-            });
-            y -= pitchM;
+            if (letter != ' ') AddLetter(root, letter, theta, radiusM, y, letterHeightM, color);
+            y -= letter == ' ' ? wordGapM : pitchM;
         }
+    }
+
+    /// <summary>Upright word wrapped round the hull, centred on <paramref name="theta"/>.</summary>
+    private static void AddWrappedMarking(Node3D root, string text, float theta, float radiusM,
+        float yM, float letterHeightM, float pitchM, Color color)
+    {
+        for (int i = 0; i < text.Length; i++)
+            AddLetter(root, text[i], theta - (i - (text.Length - 1) * 0.5f) * pitchM / radiusM, radiusM, yM,
+                letterHeightM, color);
+    }
+
+    private static void AddLetter(Node3D root, char letter, float theta, float radiusM, float yM,
+        float heightM, Color color)
+    {
+        const int fontSize = 96;
+        Vector3 normal = Radial(theta);
+        root.AddChild(new Label3D
+        {
+            Name = $"Letter_{letter}",
+            Text = letter.ToString(),
+            FontSize = fontSize,
+            PixelSize = heightM / CapHeightEm / MetresPerUnit / fontSize,
+            Modulate = color,
+            OutlineModulate = color,
+            OutlineSize = 5,
+            DoubleSided = false,
+            Shaded = true,
+            Position = (normal * (radiusM + 0.02f) + Vector3.Up * yM) / MetresPerUnit,
+            Basis = new Basis(Vector3.Up.Cross(normal), Vector3.Up, normal),
+        });
     }
 
     /// <summary>United States flag wrapped on the hull: thirteen stripes and the canton, without stars.</summary>

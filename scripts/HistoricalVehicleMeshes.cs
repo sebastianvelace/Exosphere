@@ -531,109 +531,114 @@ public partial class VesselRenderer
         new Color(0.60f, 0.605f, 0.60f), 0.48f, 0.33f, albedo: "panels_fine",
         uv: new Vector2(6f, 1f / 1.95f), emission: 0.07f);
 
+    // Part bottoms above the booster nozzle exit plane, for the layout in AtlasExterior.
+    private const float AtlasSustainerStation = 1.50f;
+    private const float AtlasTankStation = 3.10f;
+    private const float AtlasAdapterStation = 20.90f;
+
     private static Node3D BuildAtlasAdapter(PartDefinition d)
     {
-        float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
+        float L = (float)d.LengthM, R = (float)AtlasExterior.AdapterRadiusM;
         var root = new Node3D { Name = "MercuryAtlasAdapter" };
         return HAttach(root, "atlas_adapter_" + d.Id, kit =>
         {
-            var skin = HMetal("atlas_adapter", new Color(0.58f, 0.585f, 0.58f), 0.45f, 0.36f,
-                "ribs_sharp", new Vector2(48f, 1f), 0.5f, emission: 0.07f);
-            float rTop = Mathf.Min(R, 0.945f);
-            kit[skin].Lathe(Prof(R, -L * 0.5f, R, -L * 0.5f + 0.06f, rTop, L * 0.5f), 64);
-            HBand(kit[HDarkMetal], rTop, L * 0.5f - 0.02f, 0.04f, 0.01f, 56);
+            float bottom = -L * 0.5f + (float)AtlasExterior.TankTopM - AtlasAdapterStation, top = L * 0.5f;
+            var skin = HPaint("atlas_adapter", HBlack, 0.6f, "ribs_sharp", new Vector2(48f, 1f), 0.4f);
+            HCylinder(kit[skin], R, bottom, top, 56);
+            HBand(kit[HWhitePaint], R - 0.03f, bottom, 0.05f, 0.035f, 56);
+            HBand(kit[HDarkMetal], R, top - 0.02f, 0.04f, 0.01f, 56);
         });
     }
 
     private static Node3D BuildAtlasTank(PartDefinition d, bool hasAbove)
     {
-        float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
+        float datum = -(float)d.LengthM * 0.5f - AtlasTankStation;
+        float R = (float)AtlasExterior.TankRadiusM;
+        float Local(double station) => datum + (float)station;
+        const float front = -Mathf.Pi * 0.5f; // the face of GPN-2000-000686: tower on the right
         var root = new Node3D { Name = "AtlasBalloonTank" };
-        HAttach(root, "atlas_tank_" + d.Id + (hasAbove ? "A" : "a"), kit =>
+        AddWrappedMarking(root, "109D", front, R, Local(AtlasExterior.SerialM), 0.36f, 0.39f,
+            new Color(0.03f, 0.03f, 0.03f));
+        return HAttach(root, "atlas_tank_" + d.Id + (hasAbove ? "A" : "a"), kit =>
         {
-            float y0 = -L * 0.5f, y1 = L * 0.5f;
-            var steel = AtlasSteel;
-            HCylinder(kit[steel], R, y0, y1, 72);
+            var outline = new List<Vector2>();
+            foreach (var (radius, height) in AtlasExterior.TankOutline)
+                outline.Add(new Vector2((float)radius, Local(height)));
+            kit[AtlasSteel].Lathe(outline, 72);
+            // Conical aft bulkhead of the RP-1 tank, inside the booster section until it is jettisoned.
+            float bottom = Local(AtlasExterior.TankBottomM), top = Local(AtlasExterior.TankTopM);
+            kit[HDarkMetal].Lathe(Prof(0.55f, Local(3.20), 1.05f, Local(3.75), 1.40f, Local(4.45), R, bottom), 56);
+            if (!hasAbove) kit[AtlasSteel].Lathe(Prof(0.885f, top, 0.60f, top + 0.16f, 0f, top + 0.24f), 48);
             var weld = HMetal("atlas_weld", new Color(0.50f, 0.50f, 0.49f), 0.55f, 0.36f, emission: 0.10f);
-            for (int i = 1; i < 9; i++)
-                HBand(kit[weld], R, y0 + L * i / 9f, 0.03f, 0.004f, 72);
-            // Cable raceway and the LOX feed fairing down the sides.
-            kit[weld].SurfaceBox(0f, R, 0f, 0.16f, L - 1.2f, 0.08f);
-            kit[steel].SurfaceBox(Mathf.Pi * 0.85f, R, y0 + 0.30f * L, 0.30f, 0.55f * L, 0.10f);
-            // Vernier engines with their housings, low on the tank sides.
-            foreach (float theta in new[] { Mathf.Pi * 0.5f, Mathf.Pi * 1.5f })
+            HBand(kit[weld], R, Local(AtlasExterior.BulkheadM), 0.05f, 0.008f, 72);
+            HBand(kit[weld], R, Local(AtlasExterior.ConeBottomM), 0.03f, 0.004f, 72);
+            HBand(kit[weld], R, bottom + 0.04f, 0.08f, 0.012f, 72);
+            // Equipment pods over the two nacelles, the long one away from the umbilical tower.
+            AtlasPod(kit, 0f, Local(5.34), Local(11.00), Local(12.06));
+            AtlasPod(kit, Mathf.Pi, bottom + 0.05f, Local(7.79), Local(8.60));
+            // Vernier engines under their conical fairings.
+            foreach (float theta in new[] { front, -front })
             {
-                kit[steel].SurfaceBox(theta, R, y0 + 0.45f, 0.38f, 0.55f, 0.26f);
-                Vector3 radial = Radial(theta);
-                Vector3 a = radial * (R + 0.22f) + Vector3.Up * (y0 + 0.20f);
-                Vector3 b = a + (radial * 0.25f - Vector3.Up * 0.95f).Normalized() * 0.36f;
-                kit[HDarkMetal].Frustum(a, b, 0.05f, 0.11f, 14);
+                Vector3 radial = Radial(theta), foot = radial * R + Vector3.Up * (bottom + 0.05f);
+                kit[weld].Lathe(Prof(0.21f, bottom + 0.05f, 0.19f, bottom + 0.20f, 0.02f, Local(5.84)), 16, center: radial * R);
+                kit[HDarkMetal].Frustum(foot + radial * 0.10f, foot + radial * 0.36f + Vector3.Down * 0.16f, 0.05f, 0.11f, 14);
             }
-            if (!hasAbove)
-                kit[steel].Lathe(Prof(R, y1, R * 0.6f, y1 + 0.18f, 0f, y1 + 0.24f), 48);
+            kit[weld].Tube(Radial(front) * (R + 0.02f) + Vector3.Up * Local(5.84),
+                Radial(front) * (R + 0.02f) + Vector3.Up * Local(8.35), 0.025f, 6);
         });
-        // Historical national marking on the pad-camera face.
-        var marking = new Label3D
-        {
-            Name = "UnitedStatesMarkingAft",
-            Text = "UNITED STATES",
-            FontSize = 42,
-            PixelSize = 0.0065f,
-            Modulate = new Color(0.045f, 0.045f, 0.04f),
-            OutlineSize = 0,
-            Position = new Vector3(0f, L * 0.12f / MetresPerUnit, -R * 1.012f / MetresPerUnit),
-            RotationDegrees = new Vector3(0f, 180f, -90f),
-        };
-        root.AddChild(marking);
-        return root;
     }
 
-    private Node3D BuildAtlasThrustSection(PartDefinition d)
+    /// <summary>Half-round pod on the tank side with a pointed nose, 0.45 m wide and 0.35 m proud.</summary>
+    private static void AtlasPod(HistMeshKit kit, float theta, float bottom, float shoulder, float nose)
     {
-        float L = (float)d.LengthM;
-        const float atlasRadius = 1.5f;
-        bool boosterAttached = VesselHasRole("booster_engine_package");
+        Vector3 axis = Radial(theta) * ((float)AtlasExterior.TankRadiusM + 0.12f);
+        kit[AtlasSteel].Lathe(Prof(0f, bottom, 0.23f, bottom, 0.23f, shoulder, 0.14f, Mathf.Lerp(shoulder, nose, 0.6f),
+            0f, nose), 24, center: axis, smoothDeg: 30f);
+    }
+
+    private static Node3D BuildAtlasThrustSection(PartDefinition d)
+    {
         var root = new Node3D { Name = "AtlasSustainerSection" };
-        return HAttach(root, "atlas_thrust_" + d.Id + (boosterAttached ? "B" : "b"), kit =>
+        return HAttach(root, "atlas_thrust_" + d.Id, kit =>
         {
-            float y0 = -L * 0.5f, y1 = L * 0.5f;
-            if (boosterAttached)
-            {
-                // Upper booster-section skirt enclosing the sustainer until staging.
-                var skirt = HMetal("atlas_skirt", new Color(0.56f, 0.565f, 0.56f), 0.48f, 0.34f,
-                    "ribs_sharp", new Vector2(72f, 1f), 0.35f, emission: 0.07f);
-                HCylinder(kit[skirt], atlasRadius, y0, y1, 72);
-                HBand(kit[HDarkMetal], atlasRadius, y1 - 0.03f, 0.05f, 0.01f, 72);
-                return;
-            }
-            // Exposed after booster staging: aft bulkhead, thrust cone and turbopumps.
-            kit[HDarkMetal].Lathe(Prof(0.30f, y0 + 0.75f, 0.62f, y1 - 0.45f,
-                atlasRadius * 0.98f, y1 - 0.05f), 48);
-            HDisk(kit[HDarkInterior], atlasRadius, y1 - 0.04f, facingUp: false);
-            kit[HDarkMetal].Box(new Vector3(0.48f, y0 + 0.95f, 0.18f), new Vector3(0.30f, 0.42f, 0.30f));
-            kit[HDarkMetal].Box(new Vector3(-0.46f, y0 + 1.0f, -0.12f), new Vector3(0.26f, 0.36f, 0.26f));
+            // Thrust cone and turbopumps, in the open once the booster section has gone.
+            float datum = -(float)d.LengthM * 0.5f - AtlasSustainerStation;
+            kit[HDarkMetal].Lathe(Prof(0.30f, datum + 2.25f, 0.62f, datum + 2.75f, 0.60f, datum + 3.25f), 40);
+            kit[HDarkMetal].Box(new Vector3(0.48f, datum + 2.70f, 0.18f), new Vector3(0.30f, 0.42f, 0.30f));
+            kit[HDarkMetal].Box(new Vector3(-0.46f, datum + 2.75f, -0.12f), new Vector3(0.26f, 0.36f, 0.26f));
         });
     }
 
     private static Node3D BuildAtlasBoosterSection(PartDefinition d)
     {
-        float L = (float)d.LengthM, R = (float)d.DiameterM * 0.5f;
+        float datum = -(float)d.LengthM * 0.5f;
+        float Local(double station) => datum + (float)station;
         var root = new Node3D { Name = "AtlasBoosterPackage" };
         return HAttach(root, "atlas_booster_" + d.Id, kit =>
         {
-            float y0 = -L * 0.5f, y1 = L * 0.5f;
-            var skirt = HMetal("atlas_skirt", new Color(0.56f, 0.565f, 0.56f), 0.48f, 0.34f,
-                "ribs_sharp", new Vector2(72f, 1f), 0.35f, emission: 0.07f);
-            kit[skirt].Lathe(Prof(R * 1.07f, y0, R * 1.04f, y0 + 0.45f, R, y1), 72);
-            foreach (float x in new[] { -1.15f, 1.15f })
+            float R = (float)AtlasExterior.TankRadiusM + 0.025f;
+            float lip = Local(AtlasExterior.SkirtLipM), top = Local(AtlasExterior.TankBottomM);
+            float corrugation = Local(AtlasExterior.CorrugationBottomM);
+            var ribbed = HMetal("atlas_skirt", new Color(0.56f, 0.565f, 0.56f), 0.48f, 0.34f,
+                "ribs_sharp", new Vector2(72f, 1f), 0.9f, emission: 0.07f);
+            var smooth = HMetal("atlas_fairing", new Color(0.60f, 0.60f, 0.60f), 0.45f, 0.36f, emission: 0.07f);
+            HCylinder(kit[ribbed], R, corrugation, top, 72);
+            HCylinder(kit[smooth], R, lip, corrugation, 72);
+            HBand(kit[HDarkMetal], R, corrugation, 0.04f, 0.008f, 72);
+            HBand(kit[HPaint("atlas_ring", new Color(0.62f, 0.56f, 0.40f), 0.5f)], R, top - 0.05f, 0.09f, 0.012f, 72);
+            kit[HDarkInterior].Lathe(Prof(R - 0.02f, corrugation, R - 0.02f, lip + 0.01f), 72);
+            HDisk(kit[HDarkInterior], R - 0.02f, corrugation, facingUp: false, 64);
+            // Boost fairing: one flared nacelle around each LR-89.
+            const float topRadius = 0.51f, lipRadius = 0.89f;
+            float topAxis = (float)AtlasExterior.NacelleTopWidthM * 0.5f - topRadius;
+            float lipAxis = (float)AtlasExterior.BoosterWidthM * 0.5f - lipRadius;
+            foreach (float side in new[] { -1f, 1f })
             {
-                var c = new Vector3(x, 0f, 0f);
-                kit[skirt].Lathe(Prof(0.64f, y0, 0.64f, y0 + 0.75f, 0.50f, y0 + 1.20f,
-                    0.18f, y1 - 0.02f), 32, center: c);
-                kit[HDarkInterior].Lathe(Prof(0.63f, y0 + 0.75f, 0.63f, y0 + 0.01f), 32, center: c);
+                var a = new Vector3(side * lipAxis, Local(AtlasExterior.NacelleLipM), 0f);
+                var b = new Vector3(side * topAxis, Local(AtlasExterior.NacelleTopM), 0f);
+                kit[smooth].Frustum(a, b, lipRadius, topRadius, 40, capB: true);
+                kit[HDarkInterior].Frustum(a + Vector3.Up * 0.01f, a.Lerp(b, 0.45f), lipRadius - 0.03f, 0.69f, 40, capB: true);
             }
-            HDisk(kit[HDarkInterior], R * 1.04f, y0 + 0.30f, facingUp: false, 64);
-            HBand(kit[HDarkMetal], R * 1.07f, y0 + 0.02f, 0.04f, 0.01f, 72);
         });
     }
 

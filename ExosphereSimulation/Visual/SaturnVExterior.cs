@@ -94,8 +94,8 @@ public static class SaturnVExterior
         interstageAttached ? 0.0 : SivbSkirtAboveJointM;
 
     /// <summary>
-    /// Mesh azimuth (radians, x = cos, z = sin) of a paint azimuth. Pads put the umbilical tower on
-    /// the west side, -X.
+    /// Mesh azimuth (radians, x = cos, z = sin) of a paint azimuth: the umbilical side is -X of the
+    /// vehicle. The simulator does not set the roll on the pad, so the drawn tower can stand elsewhere.
     /// </summary>
     public static double MeshAngleRad(double azimuthDeg) => (180.0 - azimuthDeg) * System.Math.PI / 180.0;
 }
