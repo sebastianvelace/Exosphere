@@ -115,6 +115,29 @@ public static class SaveSystem
         };
     }
 
+    /// <summary>Reopens the flight scene on a saved flight.</summary>
+    public static bool ContinueInNewScene(SceneTree tree, string slotName)
+    {
+        CraftLaunchRequest.Set(new LaunchIntent { Mode = "continue", SaveSlot = slotName });
+        return tree.ChangeSceneToFile("res://scenes/flight/Flight.tscn") == Error.Ok;
+    }
+
+    /// <summary>
+    /// [F9]: loads in place a save of this same free flight. A save from another pad or profile, or
+    /// a mission on either side, reopens the scene: the pad, the environment, the director and the
+    /// mission evidence are built with it.
+    /// </summary>
+    public static bool QuickLoad(SceneTree tree, string slotName = "quicksave")
+    {
+        var bridge = SimulationBridge.Instance;
+        if (bridge == null || ReadSlot(slotName) is not { } save) return false;
+        bool sameFlight = save.Mission.MissionId == null
+            && CampaignRuntime.Instance?.Director == null
+            && save.LaunchSiteId == bridge.LaunchSiteId
+            && save.FlightProfileId == bridge.ActiveFlightProfileId;
+        return sameFlight ? LoadGame(slotName) : ContinueInNewScene(tree, slotName);
+    }
+
     private static SaveGameV2? ReadSlot(string slotName)
     {
         if (ResolveExistingSaveFile(NormalizeSlotName(slotName)) is not { } path) return null;

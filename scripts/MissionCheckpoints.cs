@@ -35,11 +35,5 @@ public static class MissionCheckpoints
     }
 
     /// <summary>Reloads the last checkpoint; false when there is none.</summary>
-    public static bool Revert(SceneTree tree)
-    {
-        if (!Exists) return false;
-        CraftLaunchRequest.Set(new LaunchIntent { Mode = "continue", SaveSlot = Slot });
-        tree.ChangeSceneToFile("res://scenes/flight/Flight.tscn");
-        return true;
-    }
+    public static bool Revert(SceneTree tree) => Exists && SaveSystem.ContinueInNewScene(tree, Slot);
 }

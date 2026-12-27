@@ -1430,7 +1430,7 @@ public partial class HUDController : Control
                     viewport.SetInputAsHandled();
                     break;
                 case Key.F9:
-                    if (SaveSystem.LoadGame("quicksave"))
+                    if (SaveSystem.QuickLoad(GetTree()))
                         PushToast("QUICKLOAD");
                     else
                         PushToast("NO QUICKSAVE");
