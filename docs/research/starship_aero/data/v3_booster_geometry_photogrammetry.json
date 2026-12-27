@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "subject": "Super Heavy V3 geometry relevant to its picture and to the catch, from a community photogrammetry compendium",
+  "source": "spacecraft-models/starship, dimensions.md (GitHub). Measurements scaled from photographs of Boosters 19 and 20 and of the Flight 14 ascent, each labelled Published, Reported or Estimated with its error. Licensed CC BY-SA 4.0 (model, scripts and analysis; reference images excluded). Facts are recorded here with attribution.",
+  "source_url": "https://github.com/spacecraft-models/starship/blob/main/dimensions.md",
+  "accessed_date": "2026-12-26",
+  "confidence": "estimate (photogrammetry) unless an entry says reported or published",
+  "reference_frame": "z in metres up from the exit plane of the 20 outer engines (z = 0); azimuth 0 deg = side of the ship's tiles (rudder fin), 90 and 270 deg = catch fins, 180 deg = raceway",
+  "height_m": { "value": 72.3, "status": "published", "check": "72.7 +/- 1.5 m fitted in one photo" },
+  "diameter_m": { "value": 9.0, "status": "published" },
+  "skirt_edge_z_m": { "value": 2.75, "error_m": 0.1 },
+  "aft_conduit_band": { "z_m": [3.5, 4.95], "pipe_z_m": [3.53, 3.88, 4.43, 4.68, 4.91], "error_m": 0.1, "diameter_m": 9.3, "junction_boxes": 40 },
+  "outer_engine_housings": { "count": 20, "width_m": 0.56, "height_m": 0.55, "top_z_m": 3.3, "proud_of_hull_m": 0.2 },
+  "engines": {
+    "exit_diameter_m": { "value": 1.3, "status": "reported", "check": "1.33 +/- 0.1 m measured on B20" },
+    "length_m": { "value": 2.9, "error_m": 0.15 },
+    "outer": { "count": 20, "ring_radius_m": 4.4, "exit_z_m": 0.0, "clocking_deg": "9 + 18 k" },
+    "inner": { "count": 10, "ring_radius_m": 2.5, "exit_z_m": -0.2, "clocking_deg": "18 + 36 k" },
+    "centre": { "count": 3, "ring_radius_m": 1.1, "exit_z_m": -0.5, "clocking_deg": [0, 108, 252] },
+    "error_m": 0.1,
+    "error_deg": 3
+  },
+  "hot_staging_truss": {
+    "z_m": { "value": [68.3, 72.3], "status": "reported" },
+    "tank_wall_top_below_truss_top_m": { "value": 3.0, "error_m": 0.15 },
+    "struts": 40,
+    "strut_diameter_m": [0.2, 0.25],
+    "strut_lean_deg": [8, 10],
+    "brackets": { "count": 20, "azimuth_deg": "18 k", "width_m": 0.25, "height_m": 0.6 },
+    "ring_attachments": { "count": 20, "azimuth_deg": "9 + 18 k", "struts_per_attachment": 2, "strut_spacing_m": 0.4 },
+    "forward_dome_top_z_m": { "value": 71.2, "error_m": 0.3 },
+    "dome_cover": "non-structural riveted steel layer, not tiles"
+  },
+  "grid_fins": {
+    "azimuth_deg": { "value": [0, 90, 270], "status": "reported" },
+    "z_m": { "centred_depth": [65.1, 65.6], "apparent": [64.6, 66.1], "error_m": 0.5 },
+    "reach_from_hull_m": { "value": 4.2, "error_m": 0.3 },
+    "root_to_tip_m": 3.9,
+    "width_m": { "value": 3.5, "photo": 3.2, "error_m": 0.4 },
+    "depth_m": 0.5,
+    "cells_across": 8,
+    "plate_spacing_m": 0.3,
+    "outline": "seen from above roughly an octagon: nearly square, root corners tapering at 45 deg to a narrow root, outer corners cut at 45 deg; a cross plate parallel to the hull and two plates from the ends of the root to its middle",
+    "root_bearing_diameter_m": 1.2,
+    "size_relative_to_v1_v2": { "value": "50% larger", "status": "published" }
+  },
+  "catch_pins": {
+    "azimuth_deg": [90, 270],
+    "hang_below_fin_m": 0.27,
+    "out_from_hull_m": 0.3,
+    "block_m": { "width": 0.4, "height": 0.28 }
+  },
+  "chines": {
+    "bottom_z_m": 4.95,
+    "outer_face_radius_m": 5.85,
+    "raceway_side": { "azimuth_deg": [160, 200], "top_z_m": 36.8, "error_m": 0.6 },
+    "rudder_side": { "azimuth_deg": [59, 301], "top_z_m": 28.8, "error_m": 0.8 },
+    "width": "not measured"
+  },
+  "raceway": { "azimuth_deg": 178, "z_m": [34, 68], "width_m": [0.5, 1.0] },
+  "earlier_versions": {
+    "hot_staging_ring_height_m": { "value": 1.8, "status": "reported" },
+    "v2_height_with_ring_m": { "value": 71.0, "status": "reported" },
+    "grid_fins": "four, in pairs 60 deg apart (https://en.wikipedia.org/wiki/SpaceX_Super_Heavy); sizes in metres not published"
+  },
+  "licence": "CC BY-SA 4.0, https://github.com/spacecraft-models/starship/blob/main/LICENSE.txt"
+}

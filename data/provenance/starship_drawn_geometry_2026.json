@@ -1,0 +1,78 @@
+{
+  "manifestId": "starship-drawn-geometry-2026",
+  "records": [
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "forwardHingeAzimuthDeg",
+      "status": "estimated",
+      "value": 94.5,
+      "source": "spacecraft-models/starship dimensions.md photogrammetry (98 +/- 5 deg), docs/research/starship_aero/data/v3_ship_geometry_photogrammetry.json",
+      "accessedDate": "2026-12-26",
+      "variant": "Starship V3 and Block 2, picture only",
+      "conditions": "Chosen inside the measured band so the drawn hinge stays within 0.3 m of the simulated flap, which hinges at 90 deg.",
+      "uncertainty": "+/-5 deg; the photographs' best value is 98 deg, 0.21 m further to leeward"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "aftFlapLowerEdgeM",
+      "status": "estimated",
+      "value": 0.3,
+      "source": "Flight 14 ascent photograph, scaled on the 52.1 m ship: both aft flaps end level with the skirt edge",
+      "accessedDate": "2026-12-26",
+      "variant": "Starship V3 and Block 2, picture only",
+      "conditions": "Height of the lower edge above the aft skirt edge. The photogrammetry compendium does not measure it. The simulated V3 plate ends at 4.35 m and is not changed.",
+      "uncertainty": "+/-0.6 m"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "flight7FinStationM",
+      "status": "estimated",
+      "value": 66.5,
+      "source": "spacecraft-models/starship dimensions.md: the V3 fins (65.35 m) sit lower on the booster than the earlier ones",
+      "accessedDate": "2026-12-26",
+      "variant": "Super Heavy Block 2 (Flight 7), picture only",
+      "conditions": "Grid-fin plane above the outer engines' exit plane. Fin reach and width are the V3 values divided by sqrt(1.5), reading 'fins 50% larger' as area; the pairs are 60 deg apart, centred on the tower-arm sides.",
+      "uncertainty": "+/-2 m in station, +/-20% in size; no dimensions are published"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "block2ShipPlanform",
+      "status": "estimated",
+      "source": "spacecraft-models/starship dimensions.md: V2 already carried the leeward, thinner forward flaps, V3 did not change them much externally, and the aft flaps keep their size; ship height 52.1 m on both",
+      "accessedDate": "2026-12-26",
+      "variant": "Starship Block 2 (Flight 7), picture only",
+      "conditions": "Flight 7 is drawn with the V3 flap stations and planforms. The simulated Block 2 forward plate hinges 8 m lower (body_flaps of starship_command) and is not changed.",
+      "uncertainty": "No Block 2 photogrammetry"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "superHeavyV3Details",
+      "status": "estimated",
+      "source": "docs/research/starship_aero/data/v3_booster_geometry_photogrammetry.json",
+      "accessedDate": "2026-12-26",
+      "variant": "Super Heavy V3, picture only",
+      "conditions": "Chine widths (2.0 m at the hull, 1.1 m at the outer face), the truss ring section (0.3 x 0.2 m), the lattice plate thickness (0.05 m) and the engine shape above the nozzle are not measured in the source.",
+      "uncertainty": "+/-50% on each of these dimensions"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "superHeavyCatchPins",
+      "status": "estimated",
+      "source": "docs/research/starship_aero/data/v3_booster_geometry_photogrammetry.json (pins hang 0.27 m below the fins, underside near 64.8 m); simulated contact height from data/parts/super_heavy_v3_*.json and super_heavy.json",
+      "accessedDate": "2026-12-27",
+      "variant": "Super Heavy V3 and Block 2, picture only",
+      "conditions": "The pins are drawn on brackets with their underside at the simulated contact height (64.10 m on V3, 63.35 m on Block 2), so a caught booster rests on the arms in the picture. No Block 2 height is published.",
+      "uncertainty": "V3 pins are 0.7 m lower than photographed"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "flight7BoosterDetails",
+      "status": "estimated",
+      "source": "Wikipedia 'SpaceX Super Heavy': 1.8 m vented interstage on boosters since the second flight, 71 m booster; docs/research/starship_aero/data/v3_booster_geometry_photogrammetry.json for the parts shared with V3",
+      "accessedDate": "2026-12-27",
+      "variant": "Super Heavy Block 2 (Flight 7), picture only",
+      "conditions": "Skirt edge and engine circles are the V3 measurements. Chines (4.95-23.8 m, at 45 deg to the tower-arm sides), raceway (14.3-60.5 m) and the 24 vent slots keep the stations drawn before.",
+      "uncertainty": "+/-3 m in station; no Block 2 photogrammetry"
+    }
+  ]
+}
