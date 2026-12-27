@@ -28,6 +28,6 @@
   "engine_shutdown_seconds": 1.0,
   "attachment_nodes": [
     {"id": "top", "position": [0, 2.5, 0], "size": 3, "type": "stack"},
-    {"id": "bottom", "position": [0, -2.5, 0], "size": 3, "type": "stack"}
+    {"id": "bottom", "position": [0, 2.5, 0], "size": 3, "type": "stack"}
   ]
 }

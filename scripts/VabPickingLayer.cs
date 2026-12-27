@@ -1,6 +1,7 @@
 namespace Exosphere.Game;
 
 using Godot;
+using System.Linq;
 using Exosphere.Simulation.Parts;
 using Exosphere.Simulation.Construction;
 
@@ -129,28 +130,30 @@ public partial class VabPickingLayer : Node3D
         var map = BuildPositionMap();
         if (!map.TryGetValue(selectedInstanceId, out var parentPos)) return;
 
-        foreach (var node in _assembly.AvailableNodes(selectedInstanceId))
-        {
-            // Marca TODO nodo disponible: verde si la pieza de catálogo encaja, rojo si
-            // no. Antes solo se dibujaban los verdes, así que un nodo incompatible no
-            // mostraba nada — el jugador no tenía forma de saber "por qué no puedo pegar
-            // acá" sin ya haber intentado el click.
-            // Marks EVERY available node: green if the catalog part fits, red if not.
-            // Previously only the fitting ones were drawn, so an incompatible node showed
-            // nothing at all — the player had no way to see "why can't I attach here"
-            // without already having tried the click.
-            bool fits = false;
-            foreach (var childNode in childDef.AttachmentNodes)
-            {
-                if (VesselAssembly.NodesAreCompatible(node, childNode))
-                {
-                    fits = true;
-                    break;
-                }
-            }
+        var parentDef = _catalog[FindPart(selectedInstanceId)!.DefinitionId];
+        var nodes = _assembly.AvailableNodes(selectedInstanceId).ToList();
+        // Marca TODO nodo disponible: verde si la pieza de catálogo encaja, rojo si
+        // no. Antes solo se dibujaban los verdes, así que un nodo incompatible no
+        // mostraba nada — el jugador no tenía forma de saber "por qué no puedo pegar
+        // acá" sin ya haber intentado el click.
+        // Marks EVERY available node: green if the catalog part fits, red if not.
+        // Previously only the fitting ones were drawn, so an incompatible node showed
+        // nothing at all — the player had no way to see "why can't I attach here"
+        // without already having tried the click.
+        bool Fits(AttachmentNodeDef node) =>
+            childDef.AttachmentNodes.Any(child => VesselAssembly.NodesAreCompatible(node, child));
 
-            var local = ToRenderUnits(node.Position);
-            AddNodeMarker(selectedInstanceId, node.Id, parentPos + local, fits);
+        foreach (var node in nodes)
+        {
+            bool fits = Fits(node);
+            // A stage seats its payload and its fairing on the same plane: one marker there.
+            if (!fits && nodes.Any(other => other.Position.SequenceEqual(node.Position) && Fits(other)))
+                continue;
+            // A node that shares its plane with another is covered by whatever stands there
+            // (the fairing seat under the payload), so its marker moves out to the rim.
+            var rim = parentDef.AttachmentNodes.Any(other => other.Id != node.Id && other.Position.SequenceEqual(node.Position))
+                ? Vector3.Right * PartRadius(parentDef) : Vector3.Zero;
+            AddNodeMarker(selectedInstanceId, node.Id, parentPos + ToRenderUnits(node.Position) + rim, fits);
         }
     }
 

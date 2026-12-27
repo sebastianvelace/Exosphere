@@ -11,8 +11,8 @@
   ],
   "stackTopToBottom": [
     "falcon9_payload_simulator",
-    "falcon9_fairing_extended",
     "falcon9_second_stage_tank",
+    "falcon9_fairing_extended",
     "merlin1d_vac_block5",
     "falcon9_interstage",
     "falcon9_first_stage_tank",

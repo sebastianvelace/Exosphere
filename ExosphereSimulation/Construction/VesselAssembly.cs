@@ -280,6 +280,7 @@ public sealed class VesselAssembly
 
     public static VesselAssembly FromCraft(PartCatalog catalog, VesselCraftDefinition craft)
     {
+        craft = MovePayloadsUnderTheirFairing(catalog, craft);
         var assembly = new VesselAssembly(catalog);
         if (craft.Parts.Count == 0) return assembly;
 
@@ -313,6 +314,44 @@ public sealed class VesselAssembly
         return assembly;
     }
 
+    /// <summary>
+    /// Crafts saved while payloads still stood on the nose of their fairing chain payload,
+    /// fairing and stage. The stage now carries both, so the fairing can leave on its own.
+    /// </summary>
+    private static VesselCraftDefinition MovePayloadsUnderTheirFairing(
+        PartCatalog catalog, VesselCraftDefinition craft)
+    {
+        var moved = new Dictionary<string, AssemblyConnection>();
+        foreach (var onNose in craft.Connections)
+        {
+            var fairing = craft.Parts.FirstOrDefault(p => p.InstanceId == onNose.ChildInstanceId);
+            var below = craft.Connections.FirstOrDefault(c => c.ParentInstanceId == onNose.ChildInstanceId);
+            var stage = craft.Parts.FirstOrDefault(p => p.InstanceId == below?.ChildInstanceId);
+            if (fairing == null || below == null || stage == null
+                || !catalog.TryGet(fairing.DefinitionId, out var cover) || cover.Category != PartCategory.Fairing
+                || cover.AttachmentNodes.Any(n => n.Id == onNose.ChildNodeId)
+                || !catalog.TryGet(stage.DefinitionId, out var carrier))
+                continue;
+            var seat = carrier.AttachmentNodes.FirstOrDefault(node =>
+                cover.AttachmentNodes.Any(n => n.Id == below.ParentNodeId && NodesAreCompatible(node, n)));
+            if (seat == null) continue;
+            moved[stage.InstanceId] = below with
+            {
+                ParentInstanceId = onNose.ParentInstanceId, ParentNodeId = onNose.ParentNodeId,
+            };
+            moved[fairing.InstanceId] = new(stage.InstanceId, fairing.InstanceId, seat.Id, below.ParentNodeId);
+        }
+        if (moved.Count == 0) return craft;
+        return new VesselCraftDefinition
+        {
+            Name = craft.Name,
+            Parts = craft.Parts.Select(p => moved.TryGetValue(p.InstanceId, out var c)
+                ? p with { ParentInstanceId = c.ParentInstanceId, ParentNodeId = c.ParentNodeId, ChildNodeId = c.ChildNodeId }
+                : p).ToList(),
+            Connections = craft.Connections.Select(c => moved.GetValueOrDefault(c.ChildInstanceId, c)).ToList(),
+        };
+    }
+
     public IEnumerable<AttachmentNodeDef> AvailableNodes(string instanceId)
     {
         var part = RequireInstance(instanceId);
@@ -324,7 +363,8 @@ public sealed class VesselAssembly
     {
         if (!IsAttachable(parentNode) || !IsAttachable(childNode)) return false;
         if (!string.Equals(parentNode.Type, childNode.Type, StringComparison.OrdinalIgnoreCase)) return false;
-        if (parentNode.Type.Equals("stack", StringComparison.OrdinalIgnoreCase))
+        if (parentNode.Type.Equals("stack", StringComparison.OrdinalIgnoreCase)
+            || parentNode.Type.Equals("fairing", StringComparison.OrdinalIgnoreCase))
             return parentNode.Size == childNode.Size;
         return parentNode.Type.Equals("radial", StringComparison.OrdinalIgnoreCase);
     }

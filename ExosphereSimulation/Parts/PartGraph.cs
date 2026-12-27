@@ -239,8 +239,31 @@ public partial class PartGraph
     private static bool FeedsSharedMonopropellant(Part part) =>
         part.Definition.RcsThrusters.Count == 0 || part.RcsAttitudeEnabled;
 
-    /// <summary>Enclosed payloads contribute mass/inertia, but not the carrier's outer hull.</summary>
-    public bool IsEnclosedPayload(Part part) => part.Definition.InternalPayload && part != _root;
+    /// <summary>
+    /// Enclosed payloads contribute mass/inertia, but not the carrier's outer hull: cargo inside
+    /// a bay, and whatever a fairing closes over until it is released.
+    /// </summary>
+    public bool IsEnclosedPayload(Part part) =>
+        part.Definition.InternalPayload && part != _root || IsUnderFairing(part);
+
+    private bool IsUnderFairing(Part part)
+    {
+        for (int i = 0; i < _parts.Count; i++)
+        {
+            var fairing = _parts[i];
+            if (fairing.Definition.Category != PartCategory.Fairing || ReferenceEquals(fairing, part)
+                || part.Definition.DiameterM > fairing.Definition.DiameterM)
+                continue;
+            var positions = GetTopologyPartLocalPositions();
+            if (!positions.TryGetValue(fairing, out var cover) || !positions.TryGetValue(part, out var inside))
+                continue;
+            double reach = (fairing.Definition.LengthM - part.Definition.LengthM) * 0.5;
+            if (cover.X == inside.X && cover.Z == inside.Z
+                && System.Math.Abs(inside.Y - cover.Y) <= reach + 1e-6)
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>
     /// Concrete topology buffer for internal simulation loops. The public <see cref="Parts"/>

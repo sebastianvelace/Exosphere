@@ -1,17 +1,18 @@
 {
   "id": "falcon9_interstage",
   "name": "Falcon 9 Pneumatic Stage Interface",
-  "description": "Block 5 interstage and separation plane.",
+  "description": "Block 5 interstage: closes over the MVac nozzle and leaves with the first stage.",
   "category": "decoupler",
   "vehicle_family": "falcon9",
   "mass_dry": 1000,
-  "length_m": 4.5,
+  "length_m": 6.5,
   "diameter_m": 3.7,
   "cost": 750000,
   "drag_coefficient": 0.2,
   "heat_tolerance": 600,
+  "detach_with_lower_stage": true,
   "attachment_nodes": [
-    {"id": "top", "position": [0, 2.25, 0], "size": 2, "type": "stack"},
-    {"id": "bottom", "position": [0, -2.25, 0], "size": 2, "type": "stack"}
+    {"id": "top", "position": [0, 3.25, 0], "size": 2, "type": "stack"},
+    {"id": "bottom", "position": [0, -3.25, 0], "size": 2, "type": "stack"}
   ]
 }

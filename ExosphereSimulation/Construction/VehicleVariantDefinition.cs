@@ -1,6 +1,7 @@
 namespace Exosphere.Simulation.Construction;
 
 using System.Text.Json;
+using Exosphere.Simulation.Parts;
 
 public sealed class VehicleVariantDefinition
 {
@@ -10,6 +11,10 @@ public sealed class VehicleVariantDefinition
     public DateOnly AsOfDate { get; set; }
     public string FairingVariant { get; set; } = "standard";
     public string PrimarySource { get; set; } = "";
+    /// <summary>
+    /// Part ids from the nose down. A fairing follows the stage that carries it: it closes over
+    /// what stands on that stage, and the stack goes on below the stage, not below the fairing.
+    /// </summary>
     public List<string> StackTopToBottom { get; set; } = new();
     public List<string> EngineClusterIds { get; set; } = new();
 
@@ -46,7 +51,10 @@ public sealed class VehicleVariantDefinition
         var assembly = new VesselAssembly(catalog);
         var current = assembly.AddRoot(StackTopToBottom[0]);
         foreach (string partId in StackTopToBottom.Skip(1))
-            current = assembly.AttachPartAutomatically(current.InstanceId, partId);
+        {
+            var attached = assembly.AttachPartAutomatically(current.InstanceId, partId);
+            if (catalog[partId].Category != PartCategory.Fairing) current = attached;
+        }
         return assembly;
     }
 }

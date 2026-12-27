@@ -139,7 +139,7 @@ public class AttachmentNodeDef
     [JsonPropertyName("size")]
     public int Size { get; set; } = 1;
     [JsonPropertyName("type")]
-    public string Type { get; set; } = "stack";  // stack | radial | engine_bell
+    public string Type { get; set; } = "stack";  // stack | radial | fairing | engine_bell
 }
 
 public class PartDefinition

@@ -71,7 +71,7 @@
       "dataId": "newglenn_fairing_7m", "field": "envelope",
       "status": "published", "source": "Blue Origin New Glenn page",
       "accessedDate": "2026-07-28", "variant": "New Glenn seven-meter fairing",
-      "conditions": "7 m class external diameter; logical length estimated", "uncertainty": "diameter published, length ±2 m"
+      "conditions": "7 m class external diameter; the length has its own record in commercial_launcher_geometry_2026.json", "uncertainty": "diameter published"
     },
     {
       "dataId": "newglenn_fairing_7m", "field": "mass_dry",

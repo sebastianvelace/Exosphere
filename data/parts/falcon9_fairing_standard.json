@@ -13,7 +13,6 @@
   "heat_tolerance": 390,
   "deployable": true,
   "attachment_nodes": [
-    {"id": "top", "position": [0, 6.55, 0], "size": 2, "type": "stack"},
-    {"id": "bottom", "position": [0, -6.55, 0], "size": 2, "type": "stack"}
+    {"id": "bottom", "position": [0, -6.55, 0], "size": 2, "type": "fairing"}
   ]
 }

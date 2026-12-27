@@ -430,7 +430,10 @@ public partial class AscentController : Control
         }
 
         if (warp != universe.TimeScale) universe.TimeScale = warp;
-        CommandAttitude(vessel, dir);
+        if (CommercialAscentProfile.Flies(vessel))
+            vessel.PitchYawRoll = CommercialAscentProfile.ComputePointingCommand(vessel, body, dir);
+        else
+            CommandAttitude(vessel, dir);
         vessel.Throttle        = throttle;
 
         AutoStage(vessel, bridge!, body);

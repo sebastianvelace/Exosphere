@@ -1,11 +1,11 @@
 {
   "id": "newglenn_fairing_7m",
   "name": "New Glenn Seven-Meter Fairing",
-  "description": "Seven-meter-class payload fairing; external length and mass are engineering estimates.",
+  "description": "Seven-meter-class payload fairing; its mass is an engineering estimate.",
   "category": "fairing",
   "vehicle_family": "newglenn",
   "mass_dry": 5000,
-  "length_m": 17.0,
+  "length_m": 21.9,
   "diameter_m": 7.0,
   "nose_length_m": 10.0,
   "cost": 9000000,
@@ -13,7 +13,6 @@
   "heat_tolerance": 400,
   "deployable": true,
   "attachment_nodes": [
-    {"id": "top", "position": [0, 8.5, 0], "size": 3, "type": "stack"},
-    {"id": "bottom", "position": [0, -8.5, 0], "size": 3, "type": "stack"}
+    {"id": "bottom", "position": [0, -10.95, 0], "size": 3, "type": "fairing"}
   ]
 }

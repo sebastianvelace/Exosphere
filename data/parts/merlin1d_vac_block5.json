@@ -5,7 +5,7 @@
   "category": "engine",
   "vehicle_family": "falcon9",
   "mass_dry": 470,
-  "length_m": 3.0,
+  "length_m": 4.6,
   "diameter_m": 2.8,
   "cost": 1200000,
   "drag_coefficient": 0.2,
@@ -27,7 +27,7 @@
   "engine_startup_seconds": 0.75,
   "engine_shutdown_seconds": 0.50,
   "attachment_nodes": [
-    {"id": "top", "position": [0, 1.5, 0], "size": 2, "type": "stack"},
-    {"id": "bottom", "position": [0, -1.5, 0], "size": 2, "type": "stack"}
+    {"id": "top", "position": [0, 2.3, 0], "size": 2, "type": "stack"},
+    {"id": "bottom", "position": [0, 2.3, 0], "size": 2, "type": "stack"}
   ]
 }

@@ -1,17 +1,18 @@
 {
   "id": "newglenn_interstage",
   "name": "New Glenn Stage Interface",
-  "description": "Seven-meter stage separation structure; dimensions and mass allocation are estimated.",
+  "description": "Seven-meter interstage that closes over the BE-3U nozzles and leaves with the first stage; length and mass allocation are estimated.",
   "category": "decoupler",
   "vehicle_family": "newglenn",
   "mass_dry": 8000,
-  "length_m": 5.0,
+  "length_m": 8.2,
   "diameter_m": 7.0,
   "cost": 1500000,
   "drag_coefficient": 0.2,
   "heat_tolerance": 650,
+  "detach_with_lower_stage": true,
   "attachment_nodes": [
-    {"id": "top", "position": [0, 2.5, 0], "size": 3, "type": "stack"},
-    {"id": "bottom", "position": [0, -2.5, 0], "size": 3, "type": "stack"}
+    {"id": "top", "position": [0, 4.1, 0], "size": 3, "type": "stack"},
+    {"id": "bottom", "position": [0, -4.1, 0], "size": 3, "type": "stack"}
   ]
 }

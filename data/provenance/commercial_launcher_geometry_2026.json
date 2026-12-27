@@ -1,0 +1,104 @@
+{
+  "manifestId": "commercial-launcher-geometry-2026",
+  "records": [
+    {
+      "dataId": "falcon9_first_stage_tank",
+      "field": "lengthM",
+      "status": "derived",
+      "source": "First stage 41.2 m without the interstage: https://www.wevolver.com/specs/falcon-9-v12-or-full-thrust-block-5",
+      "accessedDate": "2026-12-26",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "41.2 m less the 3.2 m of the engine section part.",
+      "uncertainty": "0.5 m: SpaceX prints no stage length in its user's guide; the split between tank and engine section is this simulator's.",
+      "value": 38.0
+    },
+    {
+      "dataId": "falcon9_interstage",
+      "field": "lengthM",
+      "status": "derived",
+      "source": "First stage 41.2 m, 47.7 m with the interstage: https://www.wevolver.com/specs/falcon-9-v12-or-full-thrust-block-5; Photograph of the Bangabandhu Satellite-1 launch, 11 May 2018: https://commons.wikimedia.org/wiki/File:Bangabandhu_Satellite-1_Mission_(42025498972).jpg",
+      "accessedDate": "2026-12-26",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "47.7 m less 41.2 m. The dark band of the photograph measures 7.0 m on the scale of the 13.1 m fairing.",
+      "uncertainty": "0.5 m.",
+      "value": 6.5
+    },
+    {
+      "dataId": "falcon9_second_stage_tank",
+      "field": "lengthM",
+      "status": "derived",
+      "source": "Vehicle 70 m, first stage with interstage 47.7 m, fairing 13.1 m: https://www.wevolver.com/specs/falcon-9-v12-or-full-thrust-block-5; Photograph of the Bangabandhu Satellite-1 launch, 11 May 2018: https://commons.wikimedia.org/wiki/File:Bangabandhu_Satellite-1_Mission_(42025498972).jpg",
+      "accessedDate": "2026-12-26",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "70.0 - 47.7 - 13.1 m, the part of the second stage in sight. The photograph gives 9.3 m.",
+      "uncertainty": "0.5 m.",
+      "value": 9.2
+    },
+    {
+      "dataId": "merlin1d_vac_block5",
+      "field": "lengthM",
+      "status": "derived",
+      "source": "Second stage 13.8 m: https://www.wevolver.com/specs/falcon-9-v12-or-full-thrust-block-5",
+      "accessedDate": "2026-12-26",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "13.8 m less the 9.2 m in sight above the interstage: the engine section that hangs inside the interstage.",
+      "uncertainty": "0.7 m.",
+      "value": 4.6
+    },
+    {
+      "dataId": "falcon9_fairing_standard",
+      "field": "lengthM",
+      "status": "published",
+      "source": "https://www.wevolver.com/specs/falcon-9-v12-or-full-thrust-block-5",
+      "accessedDate": "2026-12-26",
+      "variant": "Falcon 9 Block 5, standard fairing",
+      "conditions": "External height, 5.2 m in diameter.",
+      "uncertainty": "0.1 m.",
+      "value": 13.1
+    },
+    {
+      "dataId": "newglenn_first_stage_tank",
+      "field": "lengthM",
+      "status": "derived",
+      "source": "First stage 57.5 m: https://en.wikipedia.org/wiki/New_Glenn; Photograph of the BlueBird 7 launch: https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(9628277)_(cropped).jpg",
+      "accessedDate": "2026-12-26",
+      "variant": "New Glenn 7x2",
+      "conditions": "57.5 m less the 8.2 m interstage and the 4.0 m engine section part.",
+      "uncertainty": "1.5 m.",
+      "value": 45.3
+    },
+    {
+      "dataId": "newglenn_interstage",
+      "field": "lengthM",
+      "status": "estimated",
+      "source": "Photograph of the BlueBird 7 launch: https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(9628277)_(cropped).jpg",
+      "accessedDate": "2026-12-26",
+      "variant": "New Glenn 7x2",
+      "conditions": "Dark band between the white stages, on the scale of the 98 m vehicle.",
+      "uncertainty": "0.7 m: one photograph, seen from below at a small angle. No published length was found.",
+      "value": 8.2
+    },
+    {
+      "dataId": "newglenn_second_stage_tank",
+      "field": "lengthM",
+      "status": "derived",
+      "source": "Vehicle 98 m, first stage 57.5 m: https://en.wikipedia.org/wiki/New_Glenn; fairing 21.9 m: https://ui.adsabs.harvard.edu/abs/2019AGUFM.P34C..18E",
+      "accessedDate": "2026-12-26",
+      "variant": "New Glenn 7x2",
+      "conditions": "98.0 - 57.5 - 21.9 m, the part of the second stage in sight. The photograph gives 18.6 m. With its 5 m engine section the stage measures 23.6 m: Wikipedia prints 23.4 m with the nozzles, Blue Origin roughly 26.8 m for the hotfire article.",
+      "uncertainty": "1 m.",
+      "value": 18.6
+    },
+    {
+      "dataId": "newglenn_fairing_7m",
+      "field": "lengthM",
+      "status": "published",
+      "source": "Abstract 'New Glenn: Enabling Novel Science with Heavy Lift and a 7-Meter Fairing', AGU 2019, read in a search excerpt: https://ui.adsabs.harvard.edu/abs/2019AGUFM.P34C..18E",
+      "accessedDate": "2026-12-26",
+      "variant": "New Glenn 7x2",
+      "conditions": "External height, 7 m in diameter. The BlueBird 7 photograph gives 21.0 m.",
+      "uncertainty": "1 m.",
+      "value": 21.9
+    }
+  ]
+}
