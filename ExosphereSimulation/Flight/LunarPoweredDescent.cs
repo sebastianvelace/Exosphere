@@ -67,6 +67,11 @@ public sealed class LunarPoweredDescent
     /// <summary>Time-to-go at which the approach target is as good as reached.</summary>
     private const double MinimumApproachTimeToGoSeconds = 10.0;
     private const double MaximumTerminalTilt = 0.3;
+    /// <summary>
+    /// The landing phase eases out the approach's remaining sink and forward speed over this time, so
+    /// taking over never asks for more than the engine's throttleable range.
+    /// </summary>
+    private const double LandingRateTimeConstantSeconds = 3.0;
 
     private readonly double _maximumBurnSeconds;
     private double _burnSeconds;
@@ -311,8 +316,8 @@ public sealed class LunarPoweredDescent
     {
         TimeToGoSeconds = 0.0;
         double verticalSpeed = surfaceVelocity.Dot(up);
-        double vertical = System.Math.Max(0.1 * gravity, gravity + (-LandingDescentRateMps - verticalSpeed) / 2.0);
-        var horizontal = -(surfaceVelocity - up * verticalSpeed) / 3.0;
+        double vertical = System.Math.Max(0.1 * gravity, gravity + (-LandingDescentRateMps - verticalSpeed) / LandingRateTimeConstantSeconds);
+        var horizontal = -(surfaceVelocity - up * verticalSpeed) / LandingRateTimeConstantSeconds;
         double limit = MaximumTerminalTilt * vertical;
         if (horizontal.Magnitude > limit) horizontal = horizontal.Normalized * limit;
         return up * vertical + horizontal;

@@ -253,7 +253,7 @@ observations of the current model, not revised acceptance bands:
 | S-IC first-mode frequencies | All eight LOX/RP-1 samples pass | AS-501 cross-variant comparison: original 10 percent band; native curvature retained |
 | Flight 14 descent altitude | +333 / +935 / -1,655 m | Original broadcast anchors at T+10369 / 10541 / 10961; unchanged 3 km datum band |
 | Flight 14 scaled belly-flop speed | 101.8 m/s at 1.2 km | Broadcast 100.8 m/s: about +1.0 m/s |
-| Apollo 11 LM touchdown | 0.91 m/s; 746 s from PDI (flown 756 s); 449 kg DPS remaining (flown 349 kg) | Finite original landing scenario passes; not an exact lunar-site trajectory reconstruction |
+| Apollo 11 LM touchdown | 0.92 m/s; 741 s from PDI (flown 756 s); 468 kg DPS remaining (flown 349 kg) | Finite original landing scenario passes; not an exact lunar-site trajectory reconstruction |
 
 The actual Godot Flight 7 configured ascent passed all seven capture milestones and the
 stable-orbit gate, at approximately 150 x 161 km above mean Earth radius. This is the

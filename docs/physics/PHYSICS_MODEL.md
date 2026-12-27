@@ -412,9 +412,9 @@ steering until the demand falls below 57% (throttle recovery). From 410 ft the l
 own erasable load. Specific impulse falls from 302 s at full thrust to 295 s at 25% and below
 (acceptance tests of 15 engines, less the mean loss to throat erosion).
 `Apollo11PoweredDescentScenarioTests`, from the flown 63.7 × 56.0 n mi orbit (flight or plan in
-brackets): DOI 29.5 s and 23.1 m/s (30.0 s, 23.3 m/s); recovery at 380 s (384 s); high gate 7,470 ft
-at 510 s (7,515 ft at 506 s); low gate at 608 s and 79 ft/s (606 s, 57 ft/s); contact at 746 s
-(756 s) and 0.91 m/s; 449 kg of DPS propellant left (349 kg flown). There is no landing-site
+brackets): DOI 29.5 s and 23.1 m/s (30.0 s, 23.3 m/s); recovery at 380 s (384 s); high gate 7,460 ft
+at 509 s (7,515 ft at 506 s); low gate at 607 s and 79 ft/s (606 s, 57 ft/s); contact at 741 s
+(756 s) and 0.92 m/s; 468 kg of DPS propellant left (349 kg flown). There is no landing-site
 targeting or terrain yet. The Moon is a sphere, and contact uses the vessel datum like every other
 surface contact.
 
