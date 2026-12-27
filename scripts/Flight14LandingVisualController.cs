@@ -87,7 +87,6 @@ public partial class Flight14LandingVisualController : Node3D
         _material.SetShaderParameter("physical_camera_up", FloatingOrigin.CameraEarthRadialUp);
         _material.SetShaderParameter("physical_camera_altitude_m", (float)FloatingOrigin.CameraEarthRadialAltitudeM);
         _material.SetShaderParameter("physical_planet_radius_m", (float)FloatingOrigin.CameraEarthRadiusM);
-        _material.SetShaderParameter("backdrop_far_units", GetViewport().GetCamera3D()?.Far ?? 420_000f);
         double thrust = ship.Parts.GetCurrentThrust(ship.GetAmbientPressure(earth));
         double alignment = ship.Orientation.Rotate(Vector3d.Up).Dot(up);
         double clearance = ship.GetAltitude(earth)+water.LowestPointYM*alignment;

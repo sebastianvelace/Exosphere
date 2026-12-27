@@ -69,6 +69,29 @@ public sealed class EarthSurfaceShaderContractTests
     }
 
     [Fact]
+    public void FarSurfacesStayInFrontOfTheSkyAndInOrderOfDistance()
+    {
+        Assert.Contains("max(ndc - CLIP_SPACE_FAR, 0.1 * projection[3][2] / clip.w) / range",
+            Source("assets/shaders/backdrop_depth.gdshaderinc"));
+        // The engine's single-precision projection: near / far survives in m22 to a few roundings only.
+        foreach (var (near, far) in new[] { (0.5f, 120_000f), (0.5f, 420_000f), (0.1f, 420_000f), (3f, 420_000f) })
+        {
+            float m22 = -0.5f * (-(far + near) / (far - near)) - 0.5f;
+            float m32 = 0.5f * (2f * near * far / (far - near));
+            float previous = float.MaxValue;
+            // From just past the near plane to Earth seen from the Moon, in render units of 2.8 m.
+            for (float z = near * 1.1f; z < 4.1e8f / 2.8f; z *= 1.01f)
+            {
+                float raster = (m22 * -z + m32) / z;
+                float depth = System.Math.Clamp(System.Math.Max(raster, 0.1f * m32 / z), 0f, 1f);
+                Assert.True(depth > 0f && depth < previous, $"near {near}, far {far}, z {z}: {depth} after {previous}");
+                if (z < 0.8f * far) Assert.Equal(raster, depth);
+                previous = depth;
+            }
+        }
+    }
+
+    [Fact]
     public void SurfaceKeepsSpectralSunAttenuationEclipseAndNightLights()
     {
         string shader = Source("assets/shaders/earth_surface.gdshader");

@@ -225,7 +225,6 @@ public partial class FloatingOrigin : Node
                     && planet.GetSurfaceOverrideMaterial(0) is ShaderMaterial material)
                 {
                     material.SetShaderParameter("physical_depth_scale", (float)(d / (BackdropDistance * MetresPerUnit)));
-                    material.SetShaderParameter("backdrop_far_units", _camera?.Far ?? 420_000f);
                     BindEarthGeometry(material);
 
                     if (body.Id == "saturn")

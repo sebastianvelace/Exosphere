@@ -298,7 +298,6 @@ public partial class EarthGroundController : Node3D
                     (float)siteOffset.Dot(new Vector3d(east.X, east.Y, east.Z)),
                     (float)siteOffset.Dot(new Vector3d(north.X, north.Y, north.Z))));
             }
-            _mat.SetShaderParameter("backdrop_far_units", GetViewport().GetCamera3D()?.Far ?? 420_000f);
             _mat.SetShaderParameter("physical_camera_up", FloatingOrigin.CameraEarthRadialUp);
             _mat.SetShaderParameter("physical_camera_altitude_m", (float)FloatingOrigin.CameraEarthRadialAltitudeM);
             _mat.SetShaderParameter("physical_planet_radius_m", (float)FloatingOrigin.CameraEarthRadiusM);
