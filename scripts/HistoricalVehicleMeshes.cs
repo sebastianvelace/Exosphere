@@ -3,6 +3,7 @@ namespace Exosphere.Game;
 using Godot;
 using System.Linq;
 using Exosphere.Simulation.Parts;
+using Exosphere.Simulation.Visual;
 
 // Procedural exterior detail for the historical launchers and spacecraft (Mercury-Redstone,
 // Mercury-Atlas, Titan II GLV + Gemini, Agena, Saturn V + Apollo CSM/LM). Presentation only:
@@ -927,6 +928,14 @@ public partial class VesselRenderer
     private const float SivbRadius = 3.30f;         // S-IVB / IU / SLA base, 6.6 m
     private const float CsmRadius = 1.955f;         // CM / SM, 3.91 m
 
+    // Part bottoms above the F-1 exit plane, for the layout in SaturnVExterior.
+    private const float SicTankStation = 5.80f;
+    private const float SicSiiInterstageStation = 42.10f;
+    private const float SiiAftStation = 47.60f;
+    private const float SiiTankStation = 51.00f;
+
+    private static bool IsAs503(PartDefinition d) => d.Id.Contains("as503", StringComparison.Ordinal);
+
     private static StandardMaterial3D SaturnWhite => HPaint("saturn_white",
         new Color(0.87f, 0.87f, 0.84f), 0.55f, albedo: "panels_fine", uv: new Vector2(16f, 1f / 3.0f));
     private static StandardMaterial3D SaturnStringers => HPaint("saturn_stringers",
@@ -1205,9 +1214,9 @@ public partial class VesselRenderer
         var root = new Node3D { Name = "InstrumentUnit" };
         return HAttach(root, "saturn_iu_" + d.Id + (hasAbove ? "A" : "a"), kit =>
         {
-            var skin = HPaint("iu_skin", new Color(0.80f, 0.80f, 0.77f), 0.5f, "ribs", new Vector2(220f, 1f), 0.45f);
-            HCylinder(kit[skin], R, -L * 0.5f, L * 0.5f, 72);
-            var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
+            // The unit and the skirt below it make one black ring (GPN-2000-000630, S68-49405).
+            HCylinder(kit[HBlackPaint], R, -L * 0.5f, L * 0.5f, 72);
+            var seam = HPaint("iu_seam", new Color(0.09f, 0.09f, 0.095f), 0.5f);
             HBand(kit[seam], R, L * 0.5f - 0.03f, 0.05f, 0.01f, 72);
             HBand(kit[seam], R, -L * 0.5f + 0.03f, 0.05f, 0.01f, 72);
             for (int k = 0; k < 6; k++)
@@ -1223,25 +1232,29 @@ public partial class VesselRenderer
         return HAttach(root, "saturn_sivb_" + d.Id + CapKey(hasAbove, hasBelow), kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            HCylinder(kit[SaturnWhite], R, y0, y1, 72);
+            float ring = y1 - (float)SaturnVExterior.BlackRingBelowInstrumentUnitM;
+            HCylinder(kit[SaturnWhite], R, y0, ring, 72);
+            HCylinder(kit[HBlackPaint], R, ring, y1, 72);
             var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
-            HBand(kit[seam], R, y1 - 1.0f, 0.05f, 0.008f, 72);
             HBand(kit[seam], R, y0 + 0.6f, 0.05f, 0.008f, 72);
             foreach (float theta in new[] { 0f, Mathf.Pi })
-                kit[SaturnWhite].SurfaceBox(theta, R, 0f, 0.36f, L - 0.8f, 0.16f);
+                kit[SaturnWhite].SurfaceBox(theta, R, (y0 + ring) * 0.5f, 0.36f, ring - y0 - 0.8f, 0.16f);
             HExposedCaps(kit[HDarkInterior], R, y0, y1, hasAbove, hasBelow);
         });
     }
 
-    private static Node3D BuildSaturnSivbAft(PartDefinition d)
+    private Node3D BuildSaturnSivbAft(PartDefinition d)
     {
         float L = (float)d.LengthM;
+        bool interstage = VesselHasRole("sii_sivb_interstage");
         var root = new Node3D { Name = "SivbAftSkirt" };
-        return HAttach(root, "saturn_sivb_aft_" + d.Id, kit =>
+        return HAttach(root, "saturn_sivb_aft_" + d.Id + (interstage ? "I" : "i"), kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            float skirtBottom = y0 + 0.9f;
-            HRollPattern(kit, SivbRadius, skirtBottom, y1, 8, 0, SaturnWhite, HBlackPaint, Mathf.Pi / 8f);
+            float skirtBottom = y0 + (float)SaturnVExterior.SivbSkirtAboveJointM;
+            HCylinder(kit[SaturnWhite], SivbRadius, skirtBottom, y1, 72);
+            HPaintedShell(kit, SivbRadius, y0 + (float)SaturnVExterior.SivbSkirtOffsetM(interstage), SivbRadius,
+                skirtBottom, SaturnWhite, HBlackPaint, SaturnVExterior.ConePanels(upperHalf: true));
             kit[HDarkInterior].Lathe(Prof(0.75f, skirtBottom + 0.65f, 1.6f, skirtBottom + 0.30f,
                 SivbRadius * 0.99f, skirtBottom + 0.02f), 56);
             HBand(kit[HDarkMetal], SivbRadius, skirtBottom + 0.02f, 0.05f, 0.012f, 72);
@@ -1262,19 +1275,21 @@ public partial class VesselRenderer
         return HAttach(root, "saturn_sii_sivb_is_" + d.Id, kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            kit[SaturnStringers].Lathe(Prof(SaturnRadius, y0, SivbRadius, y1), 96);
             float slope = (SivbRadius - SaturnRadius) / L;
             float RadiusAt(float y) => SaturnRadius + slope * (y - y0);
+            float half = y0 + (float)SaturnVExterior.ConePanelHeightM;
+            HPaintedShell(kit, SaturnRadius, y0, RadiusAt(half), half, SaturnStringers, HBlackPaint,
+                SaturnVExterior.ConePanels(upperHalf: false));
+            HPaintedShell(kit, RadiusAt(half), half, SivbRadius, y1, SaturnStringers, HBlackPaint,
+                SaturnVExterior.ConePanels(upperHalf: true));
             var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
             HBand(kit[seam], SivbRadius, y1 - 0.04f, 0.06f, 0.012f, 72);
             HBand(kit[seam], SaturnRadius, y0 + 0.04f, 0.06f, 0.012f, 96);
             // S-II retrorocket fairings.
-            for (int k = 0; k < 4; k++)
-            {
-                float theta = Mathf.Pi * 0.25f + k * Mathf.Pi * 0.5f;
-                float y = y0 + 1.25f;
-                kit[SaturnWhite].SurfaceBox(theta, RadiusAt(y), y, 0.42f, 1.8f, 0.32f, slope);
-            }
+            float retro = y0 + 2.3f;
+            foreach (double azimuth in SaturnVExterior.FinAzimuthsDeg)
+                kit[SaturnWhite].SurfaceBox((float)SaturnVExterior.MeshAngleRad(azimuth), RadiusAt(retro), retro,
+                    0.35f, 0.9f, 0.25f, slope);
         });
     }
 
@@ -1282,6 +1297,11 @@ public partial class VesselRenderer
     {
         float L = (float)d.LengthM;
         var root = new Node3D { Name = "SiiStage" };
+        foreach (double azimuth in SaturnVExterior.StageNameAzimuthsDeg)
+            AddStackedMarking(root, "UNITED STATES", (float)SaturnVExterior.MeshAngleRad(azimuth), SaturnRadius,
+                (float)SaturnVExterior.StageNameTopM - SiiTankStation - L * 0.5f,
+                (float)SaturnVExterior.StageNameLetterM, (float)SaturnVExterior.StageNamePitchM,
+                (float)SaturnVExterior.StageNameWordGapM, MarkingRed);
         return HAttach(root, "saturn_sii_" + d.Id + (hasAbove ? "A" : "a"), kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
@@ -1289,7 +1309,6 @@ public partial class VesselRenderer
             var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
             foreach (float y in new[] { y1 - 3.4f, y0 + 4.2f, 0.5f })
                 HBand(kit[seam], SaturnRadius, y, 0.06f, 0.01f, 96);
-            kit[SaturnWhite].SurfaceBox(0f, SaturnRadius, 0f, 0.55f, L - 1.2f, 0.26f);
             if (!hasAbove) HDisk(kit[HDarkInterior], SaturnRadius, y1 - 0.02f, facingUp: true, 96);
         });
     }
@@ -1303,7 +1322,14 @@ public partial class VesselRenderer
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
             float skirtBottom = interstage ? y0 : y0 + 1.9f;
-            HCylinder(kit[SaturnStringers], SaturnRadius, skirtBottom, y1, 96);
+            float Local(double station) => Mathf.Max(skirtBottom, y0 + (float)station - SiiAftStation);
+            float ringBottom = Local(SaturnVExterior.AftRingBottomM), ringTop = Local(SaturnVExterior.AftRingTopM);
+            HPaintedShell(kit, SaturnRadius, skirtBottom, SaturnRadius, ringBottom, SaturnStringers, HBlackPaint,
+                SaturnVExterior.PositionPanels);
+            HCylinder(kit[HBlackPaint], SaturnRadius, ringBottom, ringTop, 96);
+            HCylinder(kit[SaturnStringers], SaturnRadius, ringTop, y1, 96);
+            SaturnLineFairings(kit, y0 - SiiAftStation, interstage ? 0.18f : 0.31f, skirtBottom - y0 + SiiAftStation,
+                0.31f, interstage ? 48.50f : 50.00f, 0.31f, 52.00f, 0.02f, (float)SaturnVExterior.LineFairingTopM);
             if (interstage) return;
             HBand(kit[HDarkMetal], SaturnRadius, skirtBottom + 0.03f, 0.06f, 0.012f, 96);
             HDisk(kit[HDarkInterior], SaturnRadius * 0.99f, skirtBottom + 0.05f, facingUp: false, 96);
@@ -1313,24 +1339,28 @@ public partial class VesselRenderer
     private static Node3D BuildSaturnSicSiiInterstage(PartDefinition d, bool hasAbove)
     {
         float L = (float)d.LengthM;
-        int ullage = d.Id.Contains("as503", StringComparison.Ordinal) ? 8 : 4;
+        int ullage = IsAs503(d) ? 8 : 4;
         var root = new Node3D { Name = "SicSiiInterstage" };
         return HAttach(root, "saturn_sic_sii_is_" + d.Id + (hasAbove ? "A" : "a"), kit =>
         {
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            HCylinder(kit[SaturnStringers], SaturnRadius, y0, y1, 96);
-            var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
-            HBand(kit[seam], SaturnRadius, y1 - 0.05f, 0.08f, 0.012f, 96);
-            HBand(kit[seam], SaturnRadius, y0 + 0.05f, 0.08f, 0.012f, 96);
+            HPaintedShell(kit, SaturnRadius, y0, SaturnRadius, y1, SaturnStringers, HBlackPaint,
+                SaturnVExterior.PositionPanels);
+            // The two separation planes stay unpainted across the black panels.
+            HBand(kit[SaturnWhite], SaturnRadius, y0 + (float)SaturnVExterior.FirstSeparationPlaneM
+                - SicSiiInterstageStation, 0.20f, 0.012f, 96);
+            HBand(kit[SaturnWhite], SaturnRadius, y1 - 0.10f, 0.20f, 0.012f, 96);
+            SaturnLineFairings(kit, y0 - SicSiiInterstageStation,
+                0.04f, (float)SaturnVExterior.LineFairingBottomM, 0.18f, SiiAftStation);
             // S-II ullage motors in their fairings (eight on AS-503, four from AS-504 on).
             var pod = HPaint("ullage_pod", new Color(0.80f, 0.80f, 0.77f), 0.5f);
             for (int k = 0; k < ullage; k++)
             {
                 float theta = Mathf.Tau * (k + 0.5f) / ullage;
                 Vector3 c = Radial(theta) * (SaturnRadius + 0.20f);
-                kit[pod].Lathe(Prof(0.12f, y0 + 0.35f, 0.24f, y0 + 0.55f, 0.24f, y0 + 2.2f,
-                    0.12f, y0 + 2.7f, 0f, y0 + 2.85f), 16, center: c, smoothDeg: 30f);
-                kit[HDarkMetal].Frustum(c + Vector3.Up * (y0 + 0.40f), c + Vector3.Up * (y0 + 0.20f), 0.08f, 0.12f, 10);
+                kit[pod].Lathe(Prof(0.12f, y0 + 0.75f, 0.24f, y0 + 0.95f, 0.24f, y0 + 2.9f,
+                    0.12f, y0 + 3.6f, 0f, y0 + 3.9f), 16, center: c, smoothDeg: 30f);
+                kit[HDarkMetal].Frustum(c + Vector3.Up * (y0 + 0.80f), c + Vector3.Up * (y0 + 0.60f), 0.08f, 0.12f, 10);
             }
             if (!hasAbove) HDisk(kit[HDarkInterior], SaturnRadius, y1 - 0.02f, facingUp: true, 96);
         });
@@ -1341,24 +1371,35 @@ public partial class VesselRenderer
         float L = (float)d.LengthM;
         var root = new Node3D { Name = "SicStage" };
         float y0 = -L * 0.5f, y1 = L * 0.5f;
-        float skirtBottom = y1 - 3.0f, loxBottom = y1 - 16.5f, intertankBottom = y1 - 23.2f;
-        HAttach(root, "saturn_sic_" + d.Id + (hasAbove ? "A" : "a"), kit =>
+        float Local(double station) => y0 + (float)station - SicTankStation;
+        // Top of the fuel tank and bottom of the oxygen tank: stations 605 and 909 in of the drawing
+        // cited in saturn5_as506_mass_geometry_1969.json.
+        float skirtBottom = Local(SaturnVExterior.ForwardPanelBottomM);
+        float fuelTop = Local(SaturnVExterior.FuelPanelTopM), loxBottom = Local(26.02);
+        foreach (double azimuth in SaturnVExterior.UsaAzimuthsDeg)
+            AddStackedMarking(root, "USA", (float)SaturnVExterior.MeshAngleRad(azimuth), SaturnRadius,
+                Local(SaturnVExterior.UsaTopM), (float)SaturnVExterior.UsaLetterM,
+                (float)SaturnVExterior.UsaPitchM, 0f, MarkingRed);
+        return HAttach(root, "saturn_sic_" + d.Id + (hasAbove ? "A" : "a"), kit =>
         {
             var white = SaturnWhite;
-            HCylinder(kit[SaturnStringers], SaturnRadius, skirtBottom, y1, 96);
+            float thrustTop = Local(SaturnVExterior.FairingApexM);
+            HPaintedShell(kit, SaturnRadius, y0, SaturnRadius, thrustTop, SaturnStringers, HBlackPaint,
+                SaturnVExterior.PositionPanels);
+            HPaintedShell(kit, SaturnRadius, thrustTop, SaturnRadius, fuelTop, white, HBlackPaint,
+                SaturnVExterior.PositionPanels);
+            HCylinder(kit[SaturnStringers], SaturnRadius, fuelTop, loxBottom, 96);
             HCylinder(kit[white], SaturnRadius, loxBottom, skirtBottom, 96);
-            HRollPattern(kit, SaturnRadius, intertankBottom, loxBottom, 8, 1, SaturnStringers, HBlackPaint);
-            HRollPattern(kit, SaturnRadius, y0, intertankBottom, 8, 0, white, HBlackPaint);
+            HPaintedShell(kit, SaturnRadius, skirtBottom, SaturnRadius, y1, SaturnStringers, HBlackPaint,
+                SaturnVExterior.PositionPanels);
+            foreach (double azimuth in SaturnVExterior.UsaAzimuthsDeg)
+                HFlag(kit, SaturnRadius, Local(SaturnVExterior.FlagTopM), (float)SaturnVExterior.FlagHeightM,
+                    azimuth, SaturnVExterior.FlagWidthDeg);
             var seam = HPaint("seam_grey", new Color(0.58f, 0.58f, 0.56f), 0.5f);
-            HBand(kit[seam], SaturnRadius, skirtBottom, 0.06f, 0.01f, 96);
-            HBand(kit[HBlackPaint], SaturnRadius, y1 - 0.20f, 0.25f, 0.004f, 96);
             HBand(kit[seam], SaturnRadius, loxBottom, 0.06f, 0.01f, 96);
-            HBand(kit[seam], SaturnRadius, intertankBottom, 0.06f, 0.01f, 96);
+            HBand(kit[seam], SaturnRadius, fuelTop, 0.06f, 0.01f, 96);
             if (!hasAbove) HDisk(kit[HDarkInterior], SaturnRadius, y1 - 0.02f, facingUp: true, 96);
         });
-        AddVerticalMarking(root, "UNITED STATES", Mathf.Pi * 0.5f, SaturnRadius + 0.01f,
-            (skirtBottom + loxBottom) * 0.5f, 1.55f, new Color(0.04f, 0.04f, 0.045f));
-        return root;
     }
 
     private static Node3D BuildSaturnSicThrustSection(PartDefinition d)
@@ -1367,36 +1408,52 @@ public partial class VesselRenderer
         var root = new Node3D { Name = "SicThrustSection" };
         return HAttach(root, "saturn_sic_aft_" + d.Id, kit =>
         {
+            // The skin ends with the tank part above: this part is the heat shield, the outboard
+            // engine fairings and the fins, and leaves the F-1 nozzles in the open.
             float y0 = -L * 0.5f, y1 = L * 0.5f;
-            float heatShield = y0 + 3.3f;
-            HCylinder(kit[SaturnStringers], SaturnRadius, heatShield, y1, 96);
-            HBand(kit[HDarkMetal], SaturnRadius, heatShield + 0.03f, 0.06f, 0.012f, 96);
-            HDisk(kit[HDarkInterior], SaturnRadius * 0.99f, heatShield + 0.05f, facingUp: false, 96);
-            var white = SaturnWhite;
-            for (int k = 0; k < 4; k++)
+            HDisk(kit[HDarkInterior], SaturnRadius * 0.99f, y1 - 0.02f, facingUp: false, 96);
+            HBand(kit[HDarkMetal], SaturnRadius, y1 + 0.03f, 0.06f, 0.012f, 96);
+            float skirt = y0 + (float)SaturnVExterior.FairingSkirtBottomM;
+            float paint = y0 + (float)SaturnVExterior.FairingPaintBottomM;
+            float apex = y0 + (float)SaturnVExterior.FairingApexM;
+            float trailing = y0 + (float)SaturnVExterior.FinTrailingEdgeM;
+            var bare = HMetal("sic_fairing_skirt", new Color(0.46f, 0.45f, 0.42f), 0.55f, 0.40f, emission: 0.06f);
+            // AS-503 rolled out with white fins (S68-49405); on AS-506 they are dark (GPN-2000-000630).
+            var fin = IsAs503(d) ? SaturnWhite
+                : HMetal("sic_fin", new Color(0.30f, 0.30f, 0.31f), 0.45f, 0.42f, emission: 0.05f);
+            foreach (double azimuth in SaturnVExterior.FinAzimuthsDeg)
             {
-                float theta = Mathf.Pi * 0.25f + k * Mathf.Pi * 0.5f;
-                Vector3 c = Radial(theta) * 4.62f;
-                // Conical engine fairing around each outboard F-1.
-                kit[white].Lathe(Prof(1.95f, y0 + 1.6f, 1.80f, y0 + 2.5f, 1.35f, y0 + 3.7f,
-                    0.80f, y0 + 4.9f, 0.20f, y1 - 0.15f), 32, center: c, smoothDeg: 30f);
-                kit[HDarkInterior].Lathe(Prof(1.92f, y0 + 2.6f, 1.92f, y0 + 1.61f), 32, center: c);
-                // Stabilising fin on the outboard face of the fairing.
+                float theta = (float)SaturnVExterior.MeshAngleRad(azimuth);
                 Vector3 radial = Radial(theta);
-                Vector3 P(float s, float y) => radial * s + Vector3.Up * y;
-                kit[white].Slab(new[]
+                Vector3 axis = radial * (float)SaturnVExterior.FairingAxisRadiusM;
+                // The black panel left of each fin and the white one right of it run on down the cone.
+                var cone = Prof(2.10f, paint, 0.41f, apex);
+                kit[HBlackPaint].Lathe(cone, 16, theta, theta + Mathf.Pi, axis);
+                kit[SaturnStringers].Lathe(cone, 16, theta - Mathf.Pi, theta, axis);
+                kit[bare].Lathe(Prof(2.40f, skirt, 2.10f, paint), 32, center: axis);
+                kit[HDarkInterior].Lathe(Prof(2.05f, paint, 2.35f, skirt + 0.01f), 32, center: axis);
+                Vector3 P(double s, float y) => radial * (float)s + Vector3.Up * y;
+                kit[fin].Slab(new[]
                 {
-                    P(6.50f, y0 + 1.6f), P(5.40f, y0 + 4.9f), P(8.25f, y0 + 2.45f), P(8.25f, y0 + 1.45f),
+                    P(6.50, trailing), P(5.95, y0 + (float)SaturnVExterior.FinRootTopM),
+                    P(SaturnVExterior.FinSpanM * 0.5, y0 + (float)SaturnVExterior.FinTipTopM),
+                    P(SaturnVExterior.FinSpanM * 0.5, trailing),
                 }, Tangent(theta), 0.30f);
-                // Retrorocket pair on the fairing nose.
-                foreach (float side in new[] { -0.45f, 0.45f })
-                {
-                    Vector3 rc = c + radial * 0.55f + Tangent(theta) * side;
-                    kit[white].Lathe(Prof(0.16f, y0 + 4.4f, 0.16f, y0 + 5.2f, 0f, y0 + 5.55f), 12,
-                        center: new Vector3(rc.X, 0f, rc.Z), smoothDeg: 30f);
-                }
             }
         });
+    }
+
+    /// <summary>
+    /// Propellant line fairings of the S-II as (radius, metres above the F-1 exit plane) pairs;
+    /// <paramref name="datum"/> is the height of that plane in the part. The lower tips leave with the interstage.
+    /// </summary>
+    private static void SaturnLineFairings(HistMeshKit kit, float datum, params float[] radiusStationPairs)
+    {
+        var profile = Prof(radiusStationPairs);
+        for (int i = 0; i < profile.Length; i++) profile[i].Y += datum;
+        foreach (double azimuth in SaturnVExterior.LineFairingAzimuthsDeg)
+            kit[SaturnWhite].Lathe(profile, 16,
+                center: Radial((float)SaturnVExterior.MeshAngleRad(azimuth)) * (SaturnRadius + 0.10f), smoothDeg: 30f);
     }
 
     // ── Lunar Module ──────────────────────────────────────────────────────

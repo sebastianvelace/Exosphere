@@ -1,0 +1,165 @@
+{
+  "manifestId": "historical-exteriors-2026",
+  "records": [
+    {
+      "dataId": "saturn5-exterior",
+      "field": "finSpanM",
+      "status": "published",
+      "source": "Saturn V Flight Manual SA-507 (MSFC-MAN-507), figure 1-3, https://commons.wikimedia.org/wiki/File:Saturn_V_Flight_Manual_SA-507.pdf",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "S-IC base diameter including fins, 63.0 ft",
+      "uncertainty": "rounded to 0.1 ft by the source; S68-49405 gives a fin tip radius of 9.55 m against 9.60 m",
+      "value": 19.2024
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "finAndFairingOutline",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: fin trailing edge 5.4, tip top 6.6, root top 8.4; engine fairing cone 0.41 m radius at 11.9 to 2.1 m at 5.9, bare skirt to 2.4 m at 4.4, axis 4.62 m from the centre line",
+      "uncertainty": "+-0.3 m; no dimensioned drawing of the fin or the fairing was found; fin colour read as white on AS-503 and dark bare metal on AS-506"
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "fairingApexM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: apex of the engine fairings and top of the corrugated thrust structure",
+      "uncertainty": "+-0.3 m",
+      "value": 11.9
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "fuelPanelTopM",
+      "status": "derived",
+      "source": "MSFC/Boeing drawing 'Saturn V Apollo Flight Configuration', http://heroicrelics.org/info/saturn-v/sat-v-apollo-flight-config/Saturn%20V%20Apollo%20Flight%20Configuration%20(medium).pdf; checked on NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: top of the lower black panels, at the joint of the fuel tank and the corrugated intertank, station 605 in",
+      "uncertainty": "the photographs read 18.8 to 19.1 m",
+      "value": 18.3
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "forwardPanelBottomM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: bottom of the upper black panels, station 1421 in; it is also the top edge of the oxygen tank frost at launch",
+      "uncertainty": "+-0.2 m; the drawing puts the joint of the forward skirt at station 1404 in, 38.6 m",
+      "value": 39.0
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "firstSeparationPlaneM",
+      "status": "derived",
+      "source": "MSFC/Boeing drawing 'Saturn V Apollo Flight Configuration', http://heroicrelics.org/info/saturn-v/sat-v-apollo-flight-config/Saturn%20V%20Apollo%20Flight%20Configuration%20(medium).pdf; checked on NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: white ring across the black panels at station 1564 in",
+      "uncertainty": "+-0.1 m; ring height 0.2 m read on the photograph",
+      "value": 42.66
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "secondSeparationPlaneM",
+      "status": "derived",
+      "source": "MSFC/Boeing drawing 'Saturn V Apollo Flight Configuration', http://heroicrelics.org/info/saturn-v/sat-v-apollo-flight-config/Saturn%20V%20Apollo%20Flight%20Configuration%20(medium).pdf; checked on NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: white ring across the black panels at station 1760 in",
+      "uncertainty": "+-0.1 m",
+      "value": 47.63
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "aftRingBottomM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 with the Mobile Service Structure withdrawn, MSFC 48230193216, https://commons.wikimedia.org/wiki/File:Mobile_Service_Structure_retracts_from_Apollo_11_Saturn_V_(48230193216).jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: bottom of the black ring around the S-II",
+      "uncertainty": "+-0.15 m",
+      "value": 48.55
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "aftRingTopM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 with the Mobile Service Structure withdrawn, MSFC 48230193216, https://commons.wikimedia.org/wiki/File:Mobile_Service_Structure_retracts_from_Apollo_11_Saturn_V_(48230193216).jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "metres above the F-1 exit plane: top of the black ring around the S-II",
+      "uncertainty": "+-0.15 m; the drawing puts the equator of the oxygen tank at station 1848 in, 49.9 m",
+      "value": 49.75
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "paintAzimuths",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 with the Mobile Service Structure withdrawn, MSFC 48230193216, https://commons.wikimedia.org/wiki/File:Mobile_Service_Structure_retracts_from_Apollo_11_Saturn_V_(48230193216).jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "degrees from the umbilical tower side, positive to the right seen from outside. Black panels 0 to 45 + 90k; cone black over its upper half from 0 to 90, its lower half from 90 to 180, its full height from 270 to 360, white from 180 to 270. The two vehicles show the same pattern where the photographs overlap",
+      "uncertainty": "edges +-5 deg; camera azimuths 210, 79, 276 and 210 solved from the panel edges and the tower"
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "conePanelHeightM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "height of the lower-half cone panel above the S-II",
+      "uncertainty": "+-0.1 m",
+      "value": 2.84
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "lineFairings",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 with the Mobile Service Structure withdrawn, MSFC 48230193216, https://commons.wikimedia.org/wiki/File:Mobile_Service_Structure_retracts_from_Apollo_11_Saturn_V_(48230193216).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "white fairings of the S-II propellant lines at 5, 45, 135, 155, 225 and 315 deg, 46.6 to 53.7 m above the F-1 exit plane, 0.62 m wide, 0.43 m proud",
+      "uncertainty": "+-5 deg and +-0.3 m; 315 deg is not seen from any of the photographs and follows the other fins"
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "blackRingBelowInstrumentUnitM",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "black part of the S-IVB forward skirt below the black instrument unit",
+      "uncertainty": "1.5 m on AS-506, 1.6 m on AS-503",
+      "value": 1.5
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "lettering",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 with the Mobile Service Structure withdrawn, MSFC 48230193216, https://commons.wikimedia.org/wiki/File:Mobile_Service_Structure_retracts_from_Apollo_11_Saturn_V_(48230193216).jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "red upright letters stacked downwards: UNITED STATES over the middle of the four black panels of the S-II, USA in the middle of the four white panels of the S-IC",
+      "uncertainty": "sizes +-0.1 m; font is the engine default, not the stencil of the stage"
+    },
+    {
+      "dataId": "saturn5-exterior",
+      "field": "flag",
+      "status": "estimated",
+      "source": "Apollo 11 with the Mobile Service Structure withdrawn, MSFC 48230193216, https://commons.wikimedia.org/wiki/File:Mobile_Service_Structure_retracts_from_Apollo_11_Saturn_V_(48230193216).jpg; NASA S68-49405 (Apollo 8 rollout), https://commons.wikimedia.org/wiki/File:Prelaunch_-_Apollo_8_(Rollout)_-_KSC_(S68-49405).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "flag on the oxygen tank in the middle of the four white panels, top 33.6 m, height 2.1 m, width 41 deg",
+      "uncertainty": "+-0.3 m, +-2 deg; stars not drawn"
+    }
+  ]
+}
