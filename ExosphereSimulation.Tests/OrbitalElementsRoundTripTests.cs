@@ -182,6 +182,25 @@ public sealed class OrbitalElementsRoundTripTests
             "equatorial_prograde.velocity");
     }
 
+    /// <summary>
+    /// A state that is equatorial but for rounding leaves an eccentricity vector with a tiny
+    /// out-of-plane component of either sign; it must not mirror the periapsis.
+    /// </summary>
+    [Theory]
+    [InlineData(1e-20)]
+    [InlineData(-1e-20)]
+    public void RoundingOutOfTheEquatorDoesNotMirrorThePeriapsis(double outOfPlane)
+    {
+        var position = new Vector3d(5_000_000.0, 5_000_000.0, outOfPlane);
+        var velocity = new Vector3d(-6_000.0, 5_500.0, 0.0);
+        var actual = OrbitalElements.FromStateVector(position, velocity, EarthGm, ReferenceBody, Epoch);
+        var reconstructed = actual.GetStateAtTime(Epoch, EarthGm);
+        AssertClose(position, reconstructed.position, PositionAbsoluteTolerance, PositionRelativeTolerance,
+            "equatorial_rounding.position");
+        AssertClose(velocity, reconstructed.velocity, VelocityAbsoluteTolerance, VelocityRelativeTolerance,
+            "equatorial_rounding.velocity");
+    }
+
     [Fact]
     public void SlightlyInclinedRetrogradeDoesNotUseSingularConvention()
     {

@@ -340,9 +340,8 @@ public class OrbitalElements
         }
         else if (nMag < 1e-10)
         {
-            // Equatorial non-circular — use angle of e-vector in reference plane
+            // Equatorial non-circular — signed angle of the e-vector in the reference plane
             aop = System.Math.Atan2(eVec.Y, eVec.X);
-            if (eVec.Z < 0.0) aop = 2.0 * System.Math.PI - aop;
         }
         else
         {
