@@ -65,6 +65,11 @@ public sealed class EngineModelDefinition
     public string PublishedThrustEnvelopeCondition { get; set; } = "";
     public double SpecificImpulseSeaLevelS { get; set; }
     public double SpecificImpulseVacuumS { get; set; }
+    /// <summary>
+    /// Stagnation pressure ahead of the nozzle at full power (Pa), for the shape of the exhaust jet.
+    /// Null when unknown. The thrust model does not read it. Requires provenance.
+    /// </summary>
+    public double? ChamberPressurePa { get; set; }
     public double MinimumThrottle { get; set; }
     public double MaximumThrottle { get; set; } = 1.0;
     /// <summary>
@@ -193,6 +198,10 @@ public sealed class EngineModelDefinition
             || CooldownTimeConstantSeconds <= 0.0)
             throw new InvalidDataException(
                 $"Engine model '{Id}' has an invalid thermal envelope.");
+        if (ChamberPressurePa is { } chamber && (!double.IsFinite(chamber) || chamber <= 0.0))
+            throw new InvalidDataException($"Engine model '{Id}' has an invalid chamber pressure.");
+        if (ChamberPressurePa.HasValue)
+            provenance?.RequireFields(Id, "chamberPressurePa");
         if (ExitAreaM2 is { } area && (!double.IsFinite(area) || area <= 0.0))
             throw new InvalidDataException($"Engine model '{Id}' has an invalid exit area.");
         if (NominalMassFlowKgS is { } flow && (!double.IsFinite(flow) || flow <= 0.0))

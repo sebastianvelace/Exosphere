@@ -46,6 +46,7 @@ public partial class LaunchPadController : Node3D
 
     // Match VesselRenderer.BodyR — 9 m Ø hull (4.5 m radius).
     private const float VesselBodyR = 1.607f;
+    private const float RaptorShockCellM = 5.9f; // ExhaustJet, booster Raptor 2 at sea level
     private readonly List<SpotLight3D> _nightFloodlights = new();
     private Node3D? _padExhaustRoot;
     private MeshInstance3D? _wellFlame;
@@ -1763,7 +1764,6 @@ public partial class LaunchPadController : Node3D
         _wellFlameMat = new ShaderMaterial { Shader = plumeShader, RenderPriority = 2 };
         _wellFlameMat.SetShaderParameter("core_color", new Color(0.95f, 0.97f, 1.00f));
         _wellFlameMat.SetShaderParameter("edge_color", new Color(1.0f, 0.48f, 0.14f));
-        _wellFlameMat.SetShaderParameter("diamond_count", 7.0f);
         _wellFlameMat.SetShaderParameter("tail_radius", 0.42f);
         _wellFlameMat.SetShaderParameter("energy", 3.4f);
         _wellFlameMat.SetShaderParameter("throttle", 1f);
@@ -1771,13 +1771,13 @@ public partial class LaunchPadController : Node3D
         _wellFlameMat.SetShaderParameter("atmo_pressure", 1f);
         _wellFlameMat.SetShaderParameter("throttle_level", 1f);
         _wellFlameMat.SetShaderParameter("shock_cell_strength", 0.28f);
-        _wellFlameMat.SetShaderParameter("shock_cell_spacing", 0.95f);
         _wellFlameMat.SetShaderParameter("shock_cell_softness", 0.30f);
         _wellFlameMat.SetShaderParameter("steam_occlusion", 0.64f);
         _wellFlameMat.SetShaderParameter("afterburn_strength", 1f);
         _wellFlameMat.SetShaderParameter("pad_interaction", 1f);
 
         float wellLen = Mathf.Max(2.4f, VehicleInterfaceY - GradeY);
+        _wellFlameMat.SetShaderParameter("shock_cell_length", RaptorShockCellM * U / wellLen);
         _wellFlame = new MeshInstance3D
         {
             Name = "WellFlame",

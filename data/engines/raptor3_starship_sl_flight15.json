@@ -10,6 +10,7 @@
   "ratedThrustVacuumN": 3100000,
   "specificImpulseSeaLevelS": 321.55,
   "specificImpulseVacuumS": 356,
+  "chamberPressurePa": 35000000,
   "minimumThrottle": 0.28,
   "maximumThrottle": 1.0,
   "gimbalRangeDeg": 15.0,

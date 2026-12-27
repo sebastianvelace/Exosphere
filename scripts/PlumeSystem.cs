@@ -1,8 +1,13 @@
 namespace Exosphere.Game;
 
 using Godot;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using Exosphere.Simulation;
 using Exosphere.Simulation.Parts;
+using Exosphere.Simulation.Propulsion;
+using Exosphere.Simulation.Visual;
 
 /// <summary>
 /// Engine-plume VFX for Starship + Super Heavy Raptor engines.
@@ -33,6 +38,7 @@ public partial class PlumeSystem : Node3D
 
     // One render unit ≈ 2.8 metres in this project. Plume sizing below is in
     // render units, scaled relative to the engine bell radii VesselRenderer passes.
+    private const float Units = 1f / 2.8f;      // metres → render units
 
     /// <summary>A single engine ring's visual stack (cone + particles + light).</summary>
     private sealed class PlumeUnit
@@ -53,6 +59,7 @@ public partial class PlumeSystem : Node3D
         public bool  IsSuperHeavy;
         public bool  IsSkirt;
         public string InstanceId = "";
+        public EngineModelDefinition? Engine;       // null when the vessel does not say which engine burns here
     }
 
     private readonly List<PlumeUnit> _shUnits   = new();
@@ -60,6 +67,8 @@ public partial class PlumeSystem : Node3D
     private readonly List<PlumeUnit> _genericUnits = new();
     private float _visualTimeSeconds;
     private bool _farFieldActive;
+    private CelestialBody? _body;                   // body the vessel is at, sampled once per update
+    private double _ambientPa;
 
     // Read-only presentation diagnostics consumed by the orbital visual fixture.
     // They describe the rendered layer state only; no simulation state crosses this
@@ -129,6 +138,9 @@ public partial class PlumeSystem : Node3D
             length: 9.5f, count: 33,
             core: new Color(0.98f, 0.92f, 0.78f), withLight: true, sh: true,
             tailRadius: 0.72f));
+
+        var engine = StarshipEngine("booster", 0);
+        foreach (var unit in _shUnits) unit.Engine = engine;
     }
 
     /// <summary>Sets up six individual Starship plumes at the six nozzle exits.</summary>
@@ -151,7 +163,29 @@ public partial class PlumeSystem : Node3D
                 withLight: i == 0, sh: false,
                 xPos: slRingR * Mathf.Cos(a), zPos: slRingR * Mathf.Sin(a)));
         }
+        // The runtime cluster is SL[0..2], VAC[3..5]; the plumes are VAC[0..2], SL[3..5].
+        for (int i = 0; i < 6; i++)
+            _shipUnits[i].Engine = StarshipEngine("ship_engines", (i + 3) % 6);
     }
+
+    private Vessel? DrawnVessel =>
+        (GetParent() as VesselRenderer)?.TargetVessel ?? SimulationBridge.Instance?.ActiveVessel;
+
+    private EngineModelDefinition? StarshipEngine(string role, int index)
+    {
+        var part = DrawnVessel?.Parts.Parts.FirstOrDefault(p =>
+            p.Definition.IsStarshipFamily && p.Definition.HasVehicleRole(role) && p.HasEngineRuntime);
+        return part == null ? null : EngineModel(part, part.EngineStates.ElementAtOrDefault(index));
+    }
+
+    private EngineModelDefinition? EngineModel(string instanceId) => DrawnVessel?.Parts.Parts
+        .Where(p => p.HasEngineRuntime)
+        .Select(p => EngineModel(p, p.EngineStates.FirstOrDefault(e => e.InstanceId == instanceId)))
+        .FirstOrDefault(model => model != null);
+
+    private static EngineModelDefinition? EngineModel(Part part, EngineInstanceState? engine) =>
+        engine != null && part.Definition.ResolvedEngineModels.TryGetValue(engine.EngineModelId, out var model)
+            ? model : null;
 
     public void SetupGenericCluster(IEnumerable<EnginePlumeMount> mounts)
     {
@@ -172,6 +206,7 @@ public partial class PlumeSystem : Node3D
                 zPos: mount.Position.Z,
                 tailRadius: mount.VacuumOptimized ? 0.22f : 0.10f);
             unit.InstanceId = mount.InstanceId;
+            unit.Engine = EngineModel(mount.InstanceId);
             _genericUnits.Add(unit);
         }
     }
@@ -217,6 +252,7 @@ public partial class PlumeSystem : Node3D
         superHeavyThrottle = Mathf.Clamp(superHeavyThrottle, 0f, 1f);
         shipThrottle = Mathf.Clamp(shipThrottle, 0f, 1f);
         bool farField = ResolveFarFieldState();
+        SampleSurroundings(ambientPressureRatio);
 
         // Measured ambient-pressure ratio → expansion factor. At p≈p0 the plume is
         // tight/over-expanded; as p→0 it becomes the long vacuum plume. The smoothstep
@@ -282,6 +318,7 @@ public partial class PlumeSystem : Node3D
         float visualDelta = (float)System.Math.Clamp(visualDeltaSeconds, 0.0, 0.12);
         _visualTimeSeconds = Mathf.PosMod(_visualTimeSeconds + visualDelta, 10_000f);
         bool farField = ResolveFarFieldState();
+        SampleSurroundings(ambientPressureRatio);
         LastExpansion = expansion;
         LastPressureRatio = pressureRatio;
         LastMaximumThrottle = 0f;
@@ -349,6 +386,14 @@ public partial class PlumeSystem : Node3D
         foreach (var unit in _shUnits) yield return unit;
         foreach (var unit in _shipUnits) yield return unit;
         foreach (var unit in _genericUnits) yield return unit;
+    }
+
+    private void SampleSurroundings(double ambientPressureRatio)
+    {
+        var bridge = SimulationBridge.Instance;
+        _body = bridge != null && DrawnVessel is { } vessel
+            ? bridge.Universe.GetDominantBody(vessel.Position) : null;
+        _ambientPa = ambientPressureRatio * (_body?.Atmosphere?.GetPressure(0.0) ?? 101_325.0);
     }
 
     private bool ResolveFarFieldState()
@@ -456,7 +501,6 @@ public partial class PlumeSystem : Node3D
                 float afterburnStrength = Mathf.Clamp(
                     (1f - expansion) * 0.68f + groundInteraction * 0.44f, 0f, 1f);
                 float padInteraction = groundInteraction * (u.IsSuperHeavy ? 1f : 0.45f);
-                float shockSpacing = Mathf.Lerp(0.88f, 1.12f, expansion);
                 float shockSoftness = Mathf.Lerp(0.08f, 0.34f, expansion);
                 float outerOpacity = Mathf.Lerp(
                     u.IsSuperHeavy ? 0.56f : 0.50f,
@@ -473,7 +517,7 @@ public partial class PlumeSystem : Node3D
                         u.IsSuperHeavy ? 0.20f : 0.12f, expansion),
                         u.IsSuperHeavy ? 0.62f : BloomSheathOpacity, bloom)
                         * interactionOpacity,
-                    shockCellStrength, shockSpacing, shockSoftness,
+                    shockCellStrength, shockSoftness,
                     steamOcclusion, afterburnStrength, padInteraction, coreLayer: 0f,
                     farField: farField);
                 float farFieldCoreOpacity = farField
@@ -483,7 +527,7 @@ public partial class PlumeSystem : Node3D
                 SetPlumeMaterial(
                     u.CoreMat, throttle, expansion, atmoPressure,
                     farFieldCoreEnergy * Mathf.Max(0.28f, activeFraction),
-                    farFieldCoreOpacity * interactionOpacity, shockCellStrength * 0.72f, shockSpacing, shockSoftness,
+                    farFieldCoreOpacity * interactionOpacity, shockCellStrength * 0.72f, shockSoftness,
                     steamOcclusion * 0.35f, afterburnStrength * 0.80f, padInteraction * 0.65f,
                     coreLayer: 1f, farField: farField);
                 u.ConeMat.SetShaderParameter("plume_bloom", bloom);
@@ -530,6 +574,10 @@ public partial class PlumeSystem : Node3D
                             Mathf.Max(0.01f, nozzleHeight / towardGrade));
                     }
                 }
+                float shockCell = u.Engine == null ? 0f : (float)ExhaustJet.ShockCellLengthM(
+                    u.Engine, _ambientPa, throttle) * Units;
+                u.ConeMat.SetShaderParameter("shock_cell_length", shockCell / opticalLength);
+                u.CoreMat.SetShaderParameter("shock_cell_length", shockCell / opticalLength);
                 u.Pivot.Scale = new Vector3(
                     (u.BaseRadius / 0.5f) * radScale * Mathf.Sqrt(activeFraction),
                     opticalLength,
@@ -614,7 +662,6 @@ public partial class PlumeSystem : Node3D
         float energy,
         float layerOpacity,
         float shockCellStrength,
-        float shockCellSpacing,
         float shockCellSoftness,
         float steamOcclusion,
         float afterburnStrength,
@@ -630,19 +677,19 @@ public partial class PlumeSystem : Node3D
         material.SetShaderParameter("layer_opacity", layerOpacity);
         material.SetShaderParameter("core_layer", coreLayer);
         material.SetShaderParameter("shock_cell_strength", shockCellStrength);
-        material.SetShaderParameter("shock_cell_spacing", shockCellSpacing);
         material.SetShaderParameter("shock_cell_softness", shockCellSoftness);
         material.SetShaderParameter("steam_occlusion", steamOcclusion);
         material.SetShaderParameter("afterburn_strength", afterburnStrength);
         material.SetShaderParameter("pad_interaction", padInteraction);
         material.SetShaderParameter("far_field", farField ? 1f : 0f);
-        var bridge = SimulationBridge.Instance;
-        var vessel = (GetParent() as VesselRenderer)?.TargetVessel ?? bridge?.ActiveVessel;
-        var body = bridge != null && vessel != null
-            ? bridge.Universe.GetDominantBody(vessel.Position) : null;
-        if (body?.Id == "earth")
+        BindClouds(material);
+    }
+
+    private void BindClouds(ShaderMaterial material)
+    {
+        if (_body?.Id == "earth")
         {
-            PlanetMaterials.BindEarthClouds(material, body, bridge!.Universe.CurrentTime);
+            PlanetMaterials.BindEarthClouds(material, _body, SimulationBridge.Instance!.Universe.CurrentTime);
             material.SetShaderParameter("physical_camera_up", FloatingOrigin.CameraEarthRadialUp);
             material.SetShaderParameter("physical_camera_altitude_m", (float)FloatingOrigin.CameraEarthRadialAltitudeM);
             material.SetShaderParameter("physical_planet_radius_m", (float)FloatingOrigin.CameraEarthRadiusM);
@@ -695,7 +742,6 @@ public partial class PlumeSystem : Node3D
         mat.SetShaderParameter("core_color",     core);
         mat.SetShaderParameter("merged_cluster", sh && !unit.IsSkirt ? 1f : 0f);
         mat.SetShaderParameter("edge_color",    new Color(1.0f, 0.45f, 0.12f));
-        mat.SetShaderParameter("diamond_count", sh ? 8.0f : 9.0f);
         mat.SetShaderParameter("tail_radius", resolvedTailRadius);
         // Master brightness — the merged 33-engine column reads brighter against the daytime
         // sky than a single ring; bumped so liftoff/ascent exhaust actually glows.
@@ -706,7 +752,6 @@ public partial class PlumeSystem : Node3D
         mat.SetShaderParameter("atmo_pressure",  1f);  // sea level at start
         mat.SetShaderParameter("throttle_level", 0f);  // engines off at start
         mat.SetShaderParameter("shock_cell_strength", 0f);
-        mat.SetShaderParameter("shock_cell_spacing", 1f);
         mat.SetShaderParameter("shock_cell_softness", 0.10f);
         mat.SetShaderParameter("steam_occlusion", 0f);
         mat.SetShaderParameter("afterburn_strength", 0f);
@@ -739,7 +784,6 @@ public partial class PlumeSystem : Node3D
         coreMat.SetShaderParameter("core_color", core);
         coreMat.SetShaderParameter("merged_cluster", sh && !unit.IsSkirt ? 1f : 0f);
         coreMat.SetShaderParameter("edge_color", new Color(1.0f, 0.45f, 0.12f));
-        coreMat.SetShaderParameter("diamond_count", sh ? 8.0f : 9.0f);
         coreMat.SetShaderParameter("tail_radius", coreTailRadius);
         coreMat.SetShaderParameter("energy", unit.BaseEnergy * 0.86f);
         coreMat.SetShaderParameter("throttle", 0f);
@@ -747,7 +791,6 @@ public partial class PlumeSystem : Node3D
         coreMat.SetShaderParameter("atmo_pressure", 1f);
         coreMat.SetShaderParameter("throttle_level", 0f);
         coreMat.SetShaderParameter("shock_cell_strength", 0f);
-        coreMat.SetShaderParameter("shock_cell_spacing", 1f);
         coreMat.SetShaderParameter("shock_cell_softness", 0.10f);
         coreMat.SetShaderParameter("steam_occlusion", 0f);
         coreMat.SetShaderParameter("afterburn_strength", 0f);

@@ -13,6 +13,7 @@
   "publishedThrustEnvelopeCondition": "New Glenn sea-level thrust across existing, demonstrated, subcooled and advertised upgrade conditions",
   "specificImpulseSeaLevelS": 310,
   "specificImpulseVacuumS": 340,
+  "chamberPressurePa": 13400000,
   "minimumThrottle": 0.3436,
   "maximumThrottle": 1.0,
   "gimbalRangeDeg": 5.0,

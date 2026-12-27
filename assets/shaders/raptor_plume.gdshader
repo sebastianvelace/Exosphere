@@ -9,8 +9,8 @@
 //   • a bright, near-white incandescent base right at the throat (over-expanded
 //     sea-level flame — hot, slightly orange at the very root),
 //   • a bright blue-white supersonic core down the axis,
-//   • periodic Mach (shock) diamonds — sharp bright nodes along the axis whose
-//     spacing widens (fewer diamonds) as ambient pressure drops with altitude,
+//   • periodic Mach (shock) diamonds — sharp bright nodes, evenly spaced along the
+//     axis, whose cell length follows the chamber pressure and the ambient pressure,
 //   • a translucent, additive outer sheath that broadens and fades downstream,
 //     with faint incandescent orange edges,
 //   • high-frequency flicker so the flame is alive.
@@ -58,14 +58,13 @@ uniform vec3 core_color : source_color = vec3(0.70, 0.85, 1.0);
 // Incandescent edge/base tint (hot orange recombination glow).
 uniform vec3 edge_color : source_color = vec3(1.0, 0.45, 0.12);
 
-// Number of Mach diamonds at sea level (they get sparser as `expansion` rises).
-uniform float diamond_count : hint_range(2.0, 14.0) = 8.0;
+// Length of one shock cell over the length of the plume; 0 = no cells.
+uniform float shock_cell_length = 0.0;
 
 // Runtime visibility controls. Shock cells need a pressure mismatch and enough
 // contrast to survive steam/deluge in the near field; they are not a permanent
 // decorative texture. Afterburn is intentionally confined to the hot root.
 uniform float shock_cell_strength : hint_range(0.0, 1.0) = 1.0;
-uniform float shock_cell_spacing : hint_range(0.5, 1.5) = 1.0;
 uniform float shock_cell_softness : hint_range(0.0, 0.6) = 0.10;
 uniform float steam_occlusion : hint_range(0.0, 1.0) = 0.0;
 uniform float afterburn_strength : hint_range(0.0, 1.0) = 1.0;
@@ -189,18 +188,15 @@ void fragment() {
 	float axialEnv = (1.0 - smoothstep(axialPlateau, 1.0, a)) * smoothstep(-0.03, 0.012, a);
 
 	// ── N7: Mach diamonds — sea-level over-expanded shock cells.
-	// At sea level (atmo_pressure≈1, effExpansion≈0): many, sharp, packed near
-	// the throat. As pressure drops the diamonds separate, soften, and move
-	// downstream. In vacuum (atmo_pressure≈0, effExpansion≈1): nearly gone.
-	float count   = mix(diamond_count, diamond_count * 0.35, effExpansion);
-	// Diamonds bunch up toward the throat (sqrt warps spacing tighter near a=0).
-	float warpedA = sqrt(max(a, 0.0));
-	float phase   = warpedA * count * 3.14159 * shock_cell_spacing;
+	// The cells of one jet are evenly spaced. The air first squeezes an over-expanded
+	// jet, so the gas is hottest in the middle of each cell. As pressure drops the
+	// cells lengthen and soften. In vacuum (effExpansion≈1): nearly gone.
+	float cell    = a / max(shock_cell_length, 1e-4);
 	float sharp   = mix(8.0, 3.0, effExpansion) * mix(1.0, 0.62, shock_cell_softness);
-	float diamond = pow(max(sin(phase), 0.0), sharp);        // sharp bright nodes
-	// Diamonds only live in the supersonic near field and on-axis; their reach
-	// downstream grows a little in vacuum.
-	float dReach  = mix(0.65, 0.9, effExpansion);
+	float diamond = pow(max(-cos(cell * TAU), 0.0), sharp) * step(1e-4, shock_cell_length);
+	// Diamonds only live on-axis while the jet keeps its supersonic core, about six
+	// cells; mixing with the air erases them downstream.
+	float dReach  = clamp(6.0 * shock_cell_length, 1e-4, mix(0.65, 0.9, effExpansion));
 	// N7: diamond intensity fades strongly with pressure drop — nearly gone in vacuum.
 	float diamondStrength = mix(1.0, 0.08, effExpansion)
 		* shock_cell_strength * (1.0 - steam_occlusion * 0.55);

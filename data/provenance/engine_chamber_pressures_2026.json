@@ -1,0 +1,280 @@
+{
+  "manifestId": "engine-chamber-pressures-2026",
+  "records": [
+    {
+      "dataId": "apollo-sps-csm103-1968",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "AJ10-137",
+      "conditions": "97 psia in vacuum.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 668791
+    },
+    {
+      "dataId": "apollo-sps-csm107-1969",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "AJ10-137",
+      "conditions": "97 psia in vacuum.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 668791
+    },
+    {
+      "dataId": "atlas-lr105-ma6-1962",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "Aircraft Engine Historical Society, Rocket Propulsion Evolution part 5, LR89-5 and LR105-5 tables: https://enginehistory.org/Rockets/RPE05/RPE05.shtml",
+      "accessedDate": "2026-12-26",
+      "variant": "LR105-5 sustainer, Atlas D",
+      "conditions": "696 psi.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 4798751
+    },
+    {
+      "dataId": "atlas-lr89-ma6-1962",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "Aircraft Engine Historical Society, Rocket Propulsion Evolution part 5, LR89-5 and LR105-5 tables: https://enginehistory.org/Rockets/RPE05/RPE05.shtml",
+      "accessedDate": "2026-12-26",
+      "variant": "LR89-5 booster, Atlas D",
+      "conditions": "580 psi; SP-8120 prints 578 psia for the LR89-NA-7.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 3998959
+    },
+    {
+      "dataId": "be4-newglenn-public-2026",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "134 bar (1,950 psi), reported from Blue Origin by https://www.bgr.com/2012796/spacex-raptor-engine-vs-blue-origin-be-4-differences/; https://en.wikipedia.org/wiki/BE-4 prints 140 bar",
+      "accessedDate": "2026-12-26",
+      "variant": "BE-4",
+      "conditions": "134 bar at the original 550,000 lbf.",
+      "uncertainty": "plus 20 %: the thrust announced in November 2025 is 16 % higher and no pressure was given.",
+      "value": 13400000
+    },
+    {
+      "dataId": "f1-as503-1968",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "F-1",
+      "conditions": "Nozzle stagnation pressure, 983 psia. The table prints 1,126 psia at the injector face.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 6777546
+    },
+    {
+      "dataId": "f1-as506-1969",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "F-1",
+      "conditions": "Nozzle stagnation pressure, 983 psia. The table prints 1,126 psia at the injector face.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 6777546
+    },
+    {
+      "dataId": "j2-sii-as503-1968",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2",
+      "conditions": "Nozzle stagnation pressure, 725 psia, at 230,000 lbf.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 4998699
+    },
+    {
+      "dataId": "j2-sii-as506-1969",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2",
+      "conditions": "Nozzle stagnation pressure, 725 psia, at 230,000 lbf.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 4998699
+    },
+    {
+      "dataId": "j2-sivb-as503-1968",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2",
+      "conditions": "Nozzle stagnation pressure, 725 psia, at 230,000 lbf.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 4998699
+    },
+    {
+      "dataId": "j2-sivb-as506-1969",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2",
+      "conditions": "Nozzle stagnation pressure, 725 psia, at 230,000 lbf.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 4998699
+    },
+    {
+      "dataId": "lm-aps-lm5-1969",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "RS-1801",
+      "conditions": "120 psia in vacuum.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 827371
+    },
+    {
+      "dataId": "lm-dps-lm5-1969",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "VTR-10",
+      "conditions": "104 psia in vacuum at full thrust.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 717055
+    },
+    {
+      "dataId": "merlin1d-block5-2025",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "108 bar for the Merlin 1D Full Thrust: https://en.wikipedia.org/wiki/Comparison_of_orbital_rocket_engines; 9.7 MPa was the 2011 goal of the first Merlin 1D: https://en.wikipedia.org/wiki/SpaceX_Merlin",
+      "accessedDate": "2026-12-26",
+      "variant": "Merlin 1D, Falcon 9 Block 5",
+      "conditions": "SpaceX publishes no value for Block 5.",
+      "uncertainty": "minus 10 %, plus 15 %: Block 5 gives more thrust than the first Full Thrust engine.",
+      "value": 10800000
+    },
+    {
+      "dataId": "merlin1d-vac-block5-2025",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "108 bar for the Merlin 1D Full Thrust: https://en.wikipedia.org/wiki/Comparison_of_orbital_rocket_engines; 9.7 MPa was the 2011 goal of the first Merlin 1D: https://en.wikipedia.org/wiki/SpaceX_Merlin",
+      "accessedDate": "2026-12-26",
+      "variant": "Merlin Vacuum",
+      "conditions": "Same chamber as the sea-level Merlin 1D is assumed.",
+      "uncertainty": "minus 10 %, plus 15 %: Block 5 gives more thrust than the first Full Thrust engine.",
+      "value": 10800000
+    },
+    {
+      "dataId": "raptor2-starship-sl-flight7",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "SpaceX target of 300 bar for Raptor 2, reported as reached in tests by https://en.wikipedia.org/wiki/SpaceX_Raptor (read in a search excerpt)",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 2 sea-level",
+      "conditions": "300 bar at full power. SpaceX publishes no flight value.",
+      "uncertainty": "plus or minus 10 %.",
+      "value": 30000000
+    },
+    {
+      "dataId": "raptor2-starship-vac-flight7",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "SpaceX target of 300 bar for Raptor 2, reported as reached in tests by https://en.wikipedia.org/wiki/SpaceX_Raptor (read in a search excerpt)",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 2 vacuum",
+      "conditions": "300 bar at full power. SpaceX publishes no flight value.",
+      "uncertainty": "plus or minus 10 %.",
+      "value": 30000000
+    },
+    {
+      "dataId": "raptor2-superheavy-flight7",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "SpaceX target of 300 bar for Raptor 2, reported as reached in tests by https://en.wikipedia.org/wiki/SpaceX_Raptor (read in a search excerpt)",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 2 booster",
+      "conditions": "300 bar at full power. SpaceX publishes no flight value.",
+      "uncertainty": "plus or minus 10 %.",
+      "value": 30000000
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight12",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "Elon Musk, 13 May 2023, 350 bar, as cited by https://en.wikipedia.org/wiki/BE-4; docs/research/starship_aero/data/raptor3_reference.json collects 330 to 350 bar",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 sea-level",
+      "conditions": "350 bar at full power, a test value. SpaceX publishes no flight value.",
+      "uncertainty": "minus 10 %, plus 5 %.",
+      "value": 35000000
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "Elon Musk, 13 May 2023, 350 bar, as cited by https://en.wikipedia.org/wiki/BE-4; docs/research/starship_aero/data/raptor3_reference.json collects 330 to 350 bar",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 sea-level",
+      "conditions": "350 bar at full power, a test value. SpaceX publishes no flight value.",
+      "uncertainty": "minus 10 %, plus 5 %.",
+      "value": 35000000
+    },
+    {
+      "dataId": "raptor3-starship-vac-flight12",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "Elon Musk, 13 May 2023, 350 bar, as cited by https://en.wikipedia.org/wiki/BE-4; docs/research/starship_aero/data/raptor3_reference.json collects 330 to 350 bar",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 vacuum",
+      "conditions": "350 bar at full power, a test value. SpaceX publishes no flight value.",
+      "uncertainty": "minus 10 %, plus 5 %.",
+      "value": 35000000
+    },
+    {
+      "dataId": "raptor3-superheavy-flight12",
+      "field": "chamberPressurePa",
+      "status": "estimated",
+      "source": "Elon Musk, 13 May 2023, 350 bar, as cited by https://en.wikipedia.org/wiki/BE-4; docs/research/starship_aero/data/raptor3_reference.json collects 330 to 350 bar",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 booster",
+      "conditions": "350 bar at full power, a test value. SpaceX publishes no flight value.",
+      "uncertainty": "minus 10 %, plus 5 %.",
+      "value": 35000000
+    },
+    {
+      "dataId": "redstone-a7-mr3-1961",
+      "field": "chamberPressurePa",
+      "status": "published",
+      "source": "Aircraft Engine Historical Society, Rocket Propulsion Evolution part 4.2, 75-110-A-7 table: https://enginehistory.org/Rockets/RPE04/RPE04-2.shtml",
+      "accessedDate": "2026-12-26",
+      "variant": "Rocketdyne 75-110-A-7",
+      "conditions": "318 psi.",
+      "uncertainty": "Rounded to 1 psi by the source.",
+      "value": 2192533
+    },
+    {
+      "dataId": "titan2-lr87-glv8-1966",
+      "field": "chamberPressurePa",
+      "status": "derived",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "LR87-AJ-5",
+      "conditions": "783 psia at sea level and at altitude.",
+      "uncertainty": "Printed for the AJ-5; carried to the AJ-7 of GLV-8, which adds malfunction sensors.",
+      "value": 5398595
+    },
+    {
+      "dataId": "titan2-lr91-glv8-1966",
+      "field": "chamberPressurePa",
+      "status": "derived",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed p. 5 (PDF p. 19): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "LR91-AJ-5",
+      "conditions": "827 psia at altitude.",
+      "uncertainty": "Printed for the AJ-5; carried to the AJ-7 of GLV-8.",
+      "value": 5701964
+    }
+  ]
+}

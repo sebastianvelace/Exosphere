@@ -10,6 +10,7 @@
   "ratedThrustVacuumN": 43903.94734262113,
   "specificImpulseSeaLevelS": 233.8742,
   "specificImpulseVacuumS": 302.0,
+  "chamberPressurePa": 717055,
   "minimumThrottle": 0.10638297872340426,
   "throttleableMaximum": 0.6382978723404256,
   "maximumThrottle": 1.0,

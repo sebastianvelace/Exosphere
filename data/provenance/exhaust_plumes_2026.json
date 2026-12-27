@@ -1,0 +1,27 @@
+{
+  "manifestId": "exhaust-plumes-2026",
+  "records": [
+    {
+      "dataId": "exhaust-jet",
+      "field": "gamma",
+      "status": "estimated",
+      "value": 1.2,
+      "source": "Rounded ratio of specific heats of rocket exhaust at the nozzle exit (1.15 to 1.25 for hydrocarbon fuels); no measured value per engine was looked up",
+      "accessedDate": "2026-12-27",
+      "variant": "drawn exhaust jet of every engine",
+      "conditions": "One-dimensional isentropic flow from the chamber pressure to the ambient pressure. Presentation only: the thrust model does not read it.",
+      "uncertainty": "Plus or minus 0.05, which moves the jet diameter and the shock cells by about 5 %."
+    },
+    {
+      "dataId": "exhaust-jet",
+      "field": "shockCellCoefficient",
+      "status": "published",
+      "value": 1.25,
+      "source": "Kandula, A Shock-Refracted Acoustic Wave Model for the Prediction of Screech Amplitude in Supersonic Jets, https://ntrs.nasa.gov/citations/20130012974 : the data of Harper-Bourne and Fisher (1973) suggest a shock-cell spacing of 1.25 beta times the diameter of the fully expanded jet",
+      "accessedDate": "2026-12-27",
+      "variant": "drawn exhaust jet of every engine",
+      "conditions": "beta = sqrt(M^2 - 1) with M the Mach number of the fully expanded jet.",
+      "uncertainty": "Measured on cold and moderately heated jets below Mach 3; the same source notes that the spacing varies somewhat along the jet."
+    }
+  ]
+}
