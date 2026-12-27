@@ -5,10 +5,10 @@ using Exosphere.Simulation.Integrators;
 using Exosphere.Simulation.Math;
 
 /// <summary>
-/// Where a coast from a given state really goes: the path the simulation itself will fly at any
-/// warp, under the oblateness of the Earth and the pull of the Moon, the Sun and the planets. A
-/// planner that aims with conics alone misses by that difference (some 1 600 km at the Moon for a
-/// published Apollo 11 injection), so conics give the first guess and this closes the aim.
+/// Where a coast from a given state really goes: the path the simulation itself flies at any
+/// warp, under the oblateness of the Earth and the pull of the Moon, the Sun and the planets.
+/// Conics give a planner its first guess; this closes the aim, which they miss by some
+/// 1 600 km at the Moon for the published Apollo 11 injection.
 /// </summary>
 public sealed class CoastPrediction
 {
@@ -28,15 +28,44 @@ public sealed class CoastPrediction
     }
 
     /// <summary>
-    /// First closest passage inside the sphere of influence of <paramref name="body"/> before
-    /// <paramref name="until"/>, or null without one. On a path that hits the surface first the
-    /// radius is that of the conic osculating at the contact, so an aim can be moved off it.
+    /// First closest passage inside the sphere of influence of <paramref name="body"/>, or null when
+    /// no approach begins before <paramref name="until"/>. A path that hits the surface first answers
+    /// with the state of the contact, so an aim can still be moved off it.
     /// </summary>
-    public (double Time, double Radius)? NextPeriapsis(CelestialBody body, double until)
+    public CoastPassage? NextPeriapsis(CelestialBody body, double until)
     {
         ArgumentNullException.ThrowIfNull(body);
         int index = _path.Field.IndexOf(body);
-        return index < 0 ? null : _path.NextPeriapsis(index, until);
+        if (index < 0 || _path.NextPeriapsis(index, until) is not { } passage) return null;
+        var (_, position, velocity) = _path.StateAt(passage.Time);
+        return new CoastPassage(passage.Time, passage.SphereEntry, position, velocity, body.GM);
+    }
+
+    /// <summary>
+    /// Smallest distance to <paramref name="body"/> until <paramref name="until"/> and its epoch,
+    /// wherever the path is; for a path that never enters its sphere of influence.
+    /// </summary>
+    public (double Time, double Distance) ClosestApproach(CelestialBody body, double until)
+    {
+        const int samples = 512;
+        double start = _path.Start, step = (until - start) / samples;
+        double Distance(double time) => RelativeTo(body, time).Position.Magnitude;
+        int nearest = 0;
+        double best = double.PositiveInfinity;
+        for (int i = 0; i <= samples; i++)
+        {
+            double distance = Distance(start + step * i);
+            if (distance < best) (nearest, best) = (i, distance);
+        }
+        double lower = start + step * System.Math.Max(0, nearest - 1);
+        double upper = start + step * System.Math.Min(samples, nearest + 1);
+        while (upper - lower > 1.0)
+        {
+            double third = (upper - lower) / 3.0;
+            if (Distance(lower + third) < Distance(upper - third)) upper -= third; else lower += third;
+        }
+        double time = 0.5 * (lower + upper);
+        return (time, Distance(time));
     }
 
     /// <summary>
@@ -55,4 +84,44 @@ public sealed class CoastPrediction
         var (to, toVelocity) = _path.Field.StateAt(index, time);
         return (position + from - to, velocity + fromVelocity - toVelocity);
     }
+}
+
+/// <summary>Closest passage of a coast by a body, from the state it has there.</summary>
+/// <param name="Time">Epoch of the periapsis, or of the surface contact before it (s).</param>
+/// <param name="SphereEntry">Epoch at which the path entered the body's sphere of influence, or its start (s).</param>
+/// <param name="Position">Body-relative position at <paramref name="Time"/> (m).</param>
+/// <param name="Velocity">Body-relative velocity at <paramref name="Time"/> (m/s).</param>
+/// <param name="Gm">Gravitational parameter of the body (m³/s²).</param>
+public readonly record struct CoastPassage(
+    double Time, double SphereEntry, Vector3d Position, Vector3d Velocity, double Gm)
+{
+    /// <summary>Periapsis distance from the body centre (m), below the surface after a contact.</summary>
+    public double Radius => OrbitalElements.FromStateVector(Position, Velocity, Gm, "", Time).Periapsis;
+
+    /// <summary>Hyperbolic excess speed (m/s); zero when the passage is bound to the body.</summary>
+    public double ExcessSpeed =>
+        System.Math.Sqrt(System.Math.Max(0.0, Velocity.MagnitudeSquared - 2.0 * Gm / Position.Magnitude));
+
+    /// <summary>
+    /// Miss distance the path would have without the body's own attraction (m), signed by the sense
+    /// of the passage about <paramref name="normal"/>. It follows the aim point one to one, where the
+    /// periapsis radius does not.
+    /// </summary>
+    public double ImpactParameter(Vector3d normal)
+    {
+        var angularMomentum = Position.Cross(Velocity);
+        double distance = angularMomentum.Magnitude / ExcessSpeed;
+        return angularMomentum.Dot(normal) < 0.0 ? -distance : distance;
+    }
+
+    /// <summary>Impact parameter (m) that gives a periapsis radius at this passage's excess speed.</summary>
+    public double ImpactParameterFor(double periapsisRadius)
+    {
+        double excess = ExcessSpeed;
+        return System.Math.Sqrt(periapsisRadius * (periapsisRadius + 2.0 * Gm / (excess * excess)));
+    }
+
+    /// <summary>√ of the periapsis radius, signed like the passage about <paramref name="normal"/>.</summary>
+    public double SignedRootRadius(Vector3d normal) =>
+        System.Math.Sqrt(Radius) * (Position.Cross(Velocity).Dot(normal) < 0.0 ? -1.0 : 1.0);
 }

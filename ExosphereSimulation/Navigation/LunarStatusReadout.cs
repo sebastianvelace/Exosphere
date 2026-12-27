@@ -15,7 +15,7 @@ using Exosphere.Simulation.Flight;
 /// </param>
 /// <param name="MissDistanceM">Closest approach to the Moon's centre on a miss (m), else NaN.</param>
 /// <param name="PeriluneAltitudeM">
-/// Predicted (outside) or osculating (inside) perilune altitude (m); negative means impact.
+/// Perilune altitude (m) the coast will reach, or that of the orbit once captured; negative means impact.
 /// </param>
 /// <param name="CapturedInLunarOrbit">Inside the sphere on a bound orbit that clears the surface.</param>
 public readonly record struct LunarStatus(
@@ -47,30 +47,29 @@ public static class LunarStatusReadout
         var dominant = universe.GetDominantBody(vessel.Position);
         if (dominant.Id == moon.Id)
         {
-            var relative = vessel.Position - moon.Position;
-            var velocity = vessel.Velocity - moon.Velocity;
+            var relative = vessel.CenterOfMass - moon.Position;
+            var velocity = vessel.CenterOfMassVelocity - moon.Velocity;
             var orbit = OrbitalElements.FromStateVector(relative, velocity, moon.GM, moon.Id, now);
             bool captured = orbit.Eccentricity < 1.0 && orbit.Apoapsis < moon.SphereOfInfluence
                 && orbit.Periapsis > moon.Radius;
-            return new LunarStatus(distance, true, true,
-                PeriapsisCaptureBurn.TimeToPeriapsis(relative, velocity, moon.GM),
-                double.NaN, orbit.Periapsis - moon.Radius, captured);
+            double timeToPerilune = PeriapsisCaptureBurn.TimeToPeriapsis(relative, velocity, moon.GM);
+            double perilune = orbit.Periapsis;
+            // The Earth still moves the perilune of an approach by tens of kilometres.
+            if (!captured && timeToPerilune > 0.0
+                && CoastPrediction.From(moon, relative, velocity, now).NextPeriapsis(moon, now + 2.0 * timeToPerilune)
+                    is { } passage)
+                (timeToPerilune, perilune) = (passage.Time - now, passage.Radius);
+            return new LunarStatus(distance, true, true, timeToPerilune, double.NaN, perilune - moon.Radius, captured);
         }
         if (dominant.Id != earth.Id) return new LunarStatus(distance, false, null, double.NaN, double.NaN, double.NaN, false);
 
-        var earthOrbit = OrbitalElements.FromStateVector(vessel.Position - earth.Position,
-            vessel.Velocity - earth.Velocity, earth.GM, earth.Id, now);
+        var position = vessel.CenterOfMass - earth.Position;
+        var earthVelocity = vessel.CenterOfMassVelocity - earth.Velocity;
+        var earthOrbit = OrbitalElements.FromStateVector(position, earthVelocity, earth.GM, earth.Id, now);
         if (earthOrbit.Eccentricity < 1.0 && earthOrbit.Apoapsis < ReachApoapsisRadiusM)
             return new LunarStatus(distance, false, null, double.NaN, double.NaN, double.NaN, false);
 
-        var analysis = LunarTransferPlanner.AnalyzeEncounter(earth.GM, moon.GM, moon.Radius,
-            moon.SphereOfInfluence, earthOrbit, moon.PlanningElementsAt(now)!, now, SearchWindowSeconds);
-        // With a dated ephemeris, predict again with the Moon osculating at the encounter (E5).
-        double encounterTime = analysis.HasEncounter ? analysis.Encounter.TimeOfSoiEntry
-            : analysis.Encounter.TimeOfClosestApproach;
-        if (double.IsFinite(encounterTime) && !ReferenceEquals(moon.PlanningElementsAt(encounterTime), moon.OrbitalElements))
-            analysis = LunarTransferPlanner.AnalyzeEncounter(earth.GM, moon.GM, moon.Radius,
-                moon.SphereOfInfluence, earthOrbit, moon.PlanningElementsAt(encounterTime)!, now, SearchWindowSeconds);
+        var analysis = LunarTransferPlanner.AnalyzeEncounter(earth, moon, position, earthVelocity, now, SearchWindowSeconds);
         var encounter = analysis.Encounter;
         return analysis.HasEncounter
             ? new LunarStatus(distance, false, true, encounter.TimeOfSoiEntry - now, double.NaN,

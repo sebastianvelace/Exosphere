@@ -113,14 +113,8 @@ public sealed class WarpForceParityTests(ITestOutputHelper output)
         var (reference, launch) = Apollo11World();
         double tli = launch + TliGetSeconds;
         var (position, velocity) = Apollo11TranslunarInjection(reference, tli);
-        double closest = double.NaN, closestTime = double.NaN;
-        CoastReference.Fly(reference, position, velocity, tli, tli + 75.0 * 3600.0, observe: (time, body, r, v) =>
-        {
-            // The first step past the closest approach: the osculating conic is exact there.
-            if (body.Id != "moon" || r.Dot(v) < 0.0 || !double.IsNaN(closest)) return;
-            closest = OrbitalElements.FromStateVector(r, v, body.GM, body.Id, time).Periapsis;
-            closestTime = time - r.Dot(v) / v.MagnitudeSquared;
-        });
+        var (closestTime, closest) = CoastReference.Periapsis(reference, "moon", position, velocity,
+            tli, tli + 75.0 * 3600.0);
 
         var (universe, _) = Apollo11World();
         universe.SetSimulationTime(tli);

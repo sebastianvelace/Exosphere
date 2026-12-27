@@ -25,6 +25,8 @@ public sealed class TranslunarInjectionScenarioTests(ITestOutputHelper output)
             parking, moon.OrbitalElements!, universe.CurrentTime + 3_600.0,
             Apollo8FlightProfile.LoiIgnitionSeconds - Apollo8FlightProfile.TliIgnitionSeconds,
             Apollo8FlightProfile.InitialLunarPeriluneAltitudeM);
+        plan = LunarTransferPlanner.CloseAim(plan, earth, moon, stack.CenterOfMass - earth.Position,
+            stack.CenterOfMassVelocity - earth.Velocity, universe.CurrentTime);
         output.WriteLine($"plan: burn at +{plan.BurnTime - universe.CurrentTime:F0}s dv={plan.InjectionDeltaVMag:F0} m/s "
             + $"predicted perilune={(plan.PredictedLunarPeriapsisRadius - moon.Radius) / 1000:F0} km");
 

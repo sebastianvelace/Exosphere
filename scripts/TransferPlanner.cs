@@ -165,6 +165,10 @@ public partial class TransferPlanner : Node
                 LunarCoastSeconds,
                 LunarTargetAltitude,
                 windowSamples: 90);
+            plan = LunarTransferPlanner.CloseAim(plan, earth, moon,
+                vessel.CenterOfMass - earth.Position,
+                vessel.CenterOfMassVelocity - earth.Velocity,
+                universe.CurrentTime);
         }
         catch (ArgumentException exception)
         {
@@ -211,7 +215,7 @@ public partial class TransferPlanner : Node
             plan.Encounter, earth, universe, sun);
 
         GD.Print(
-            $"[TransferPlanner] Lunar Lambert: TLI={plan.InjectionDeltaVMag:F0} m/s, " +
+            $"[TransferPlanner] Lunar transfer: TLI={plan.InjectionDeltaVMag:F0} m/s, " +
             $"LOI≈{plan.EstimatedCircularInsertionDeltaV:F0} m/s, " +
             $"T-burn={(plan.BurnTime - universe.CurrentTime) / 60.0:F1} min, " +
             $"ToF={plan.TimeOfFlight / 86400.0:F2} d, " +
@@ -291,9 +295,8 @@ public partial class TransferPlanner : Node
         CelestialBody moon,
         CelestialBody sun)
     {
-        var moonEphemeris = moon.PlanningElementsAt(node.BurnTime + node.TimeOfFlight);
         var earth = universe.GetBody(node.ReferenceBodyId);
-        if (earth == null || moonEphemeris == null || earth.GM <= 0.0)
+        if (earth == null || earth.GM <= 0.0)
             return;
 
         Vector3d dvDirection = node.DeltaV.Magnitude > 1e-6
@@ -302,21 +305,18 @@ public partial class TransferPlanner : Node
         Vector3d postBurnVelocity =
             node.PlannedPreBurnVelocity
             + dvDirection * (node.DvMagnitude * node.DvAdjustFactor);
-        OrbitalElements transferOrbit = OrbitalElements.FromStateVector(
+        CurrentTransferOrbit = OrbitalElements.FromStateVector(
             node.PlannedDeparturePosition,
             postBurnVelocity,
             earth.GM,
             earth.Id,
             node.BurnTime);
-        CurrentTransferOrbit = transferOrbit;
 
         LunarEncounterAnalysis analysis = LunarTransferPlanner.AnalyzeEncounter(
-            earth.GM,
-            moon.GM,
-            moon.Radius,
-            moon.SphereOfInfluence,
-            transferOrbit,
-            moonEphemeris,
+            earth,
+            moon,
+            node.PlannedDeparturePosition,
+            postBurnVelocity,
             node.BurnTime,
             System.Math.Max(node.TimeOfFlight * 1.12, 3600.0));
 

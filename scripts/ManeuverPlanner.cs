@@ -311,10 +311,22 @@ public sealed class ManeuverPlanner
     {
         var moonAtBurn = moon.PlanningElementsAt(now + 300.0);
         if (!HasOrbit || moonAtBurn == null) return false;
+        double corridor = earth.Radius
+            + Exosphere.Simulation.Flight.Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM;
         var plan = TransearthInjectionPlanner.Compute(earth.GM, moon.GM, moonAtBurn, lunarOrbit,
             now + 300.0, Exosphere.Simulation.Flight.Apollo8FlightProfile.TransearthTimeOfFlightSeconds,
-            earth.Radius + Exosphere.Simulation.Flight.Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM,
+            corridor,
             maximumTimeOfFlight: Exosphere.Simulation.Flight.Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
+        var (position, velocity) = lunarOrbit.GetStateAtTime(now, moon.GM);
+        try
+        {
+            plan = TransearthInjectionPlanner.CloseAim(plan, earth, moon, position, velocity, now, corridor);
+        }
+        catch (System.InvalidOperationException error)
+        {
+            // The conic plan still leaves; the corrections on the way home carry what it misses.
+            GD.PrintErr($"[Map] {error.Message}");
+        }
         var burnPosition = lunarOrbit.GetStateAtTime(plan.BurnTime, moon.GM).position;
         CreateNodeAt(System.Math.Atan2(burnPosition.Dot(AheadDir), burnPosition.Dot(PeriapsisDir)));
         DvPrograde = plan.ImpulsiveDeltaV;

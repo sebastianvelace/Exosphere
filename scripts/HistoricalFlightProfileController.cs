@@ -1239,7 +1239,19 @@ public partial class HistoricalFlightProfileController : Node
             throw new InvalidOperationException(
                 $"Apollo 8 TLI solution exceeds the public mission envelope "
                 + $"({plan.InjectionDeltaVMag:F0} m/s).");
-        return plan;
+        try
+        {
+            return LunarTransferPlanner.CloseAim(plan, earth, moon,
+                vessel.CenterOfMass - earth.Position,
+                vessel.CenterOfMassVelocity - earth.Velocity,
+                universe.CurrentTime);
+        }
+        catch (InvalidOperationException error)
+        {
+            // The conic plan still leaves; the midcourse correction carries what it misses.
+            GD.PrintErr($"[HISTORICAL] {error.Message}");
+            return plan;
+        }
     }
 
     /// <summary>
@@ -1277,10 +1289,8 @@ public partial class HistoricalFlightProfileController : Node
 
         if (_apolloTranslunarTrim.Status == LambertGuidedBurnStatus.Blocked)
             GD.PrintErr($"[HISTORICAL] Translunar trim stopped: {_apolloTranslunarTrim.BlockReason}");
-        var approach = OrbitalElements.FromStateVector(vessel.Position - moon.Position,
-            vessel.Velocity - moon.Velocity, moon.GM, moon.Id, universe.CurrentTime);
         GD.Print($"[HISTORICAL] Translunar trim {_apolloTranslunarTrim.BurnSeconds:F1} s, perilune "
-            + $"{(approach.Periapsis - moon.Radius) / 1000.0:F1} km.");
+            + $"{CoastPeriapsisAltitudeKm(universe, vessel, moon):F1} km.");
         vessel.Throttle = 0.0;
         vessel.PitchYawRoll = Vector3d.Zero;
         _apolloTranslunarTrim = null;
@@ -1314,6 +1324,17 @@ public partial class HistoricalFlightProfileController : Node
                 lunarOrbit, universe.CurrentTime + 600.0, Apollo8FlightProfile.TransearthTimeOfFlightSeconds,
                 earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM,
                 maximumTimeOfFlight: Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
+            try
+            {
+                plan = TransearthInjectionPlanner.CloseAim(plan, earth, moon,
+                    vessel.CenterOfMass - moon.Position, vessel.CenterOfMassVelocity - moon.Velocity,
+                    universe.CurrentTime, earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM);
+            }
+            catch (InvalidOperationException error)
+            {
+                // The conic plan still leaves; the transearth corrections carry what it misses.
+                GD.PrintErr($"[HISTORICAL] {error.Message}");
+            }
             double halfBurn = 0.5 * vessel.TotalMass * plan.ImpulsiveDeltaV
                 / System.Math.Max(1.0, vessel.GetMaximumThrust(moon));
             _apolloTeiIgnitionTime = plan.BurnTime - halfBurn;
@@ -1374,16 +1395,23 @@ public partial class HistoricalFlightProfileController : Node
 
         if (_apolloTransearthBurn.Status == LambertGuidedBurnStatus.Blocked)
             GD.PrintErr($"[HISTORICAL] Transearth correction stopped: {_apolloTransearthBurn.BlockReason}");
-        var corrected = OrbitalElements.FromStateVector(vessel.Position - earth.Position,
-            vessel.Velocity - earth.Velocity, earth.GM, earth.Id, universe.CurrentTime);
         GD.Print($"[HISTORICAL] Transearth correction {_apolloTransearthCorrections + 1}: "
             + $"{_apolloTransearthBurn.BurnSeconds:F1} s, vacuum perigee "
-            + $"{(corrected.Periapsis - earth.Radius) / 1000.0:F1} km.");
+            + $"{CoastPeriapsisAltitudeKm(universe, vessel, earth):F1} km.");
         vessel.Throttle = 0.0;
         vessel.PitchYawRoll = Vector3d.Zero;
         _apolloTransearthBurn = null;
         _apolloTransearthCorrections++;
         bridge.SetWarpIndex(8);
+    }
+
+    /// <summary>Altitude (km) of the periapsis the present coast reaches, NaN without one ahead.</summary>
+    private static double CoastPeriapsisAltitudeKm(Universe universe, Vessel vessel, CelestialBody body)
+    {
+        var passage = CoastPrediction.From(body, vessel.CenterOfMass - body.Position,
+                vessel.CenterOfMassVelocity - body.Velocity, universe.CurrentTime)
+            .NextPeriapsis(body, universe.CurrentTime + Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
+        return passage is { } reached ? (reached.Radius - body.Radius) / 1000.0 : double.NaN;
     }
 
     /// <summary>Simulation seconds since the previous guided-burn update (paused frames: one control period).</summary>

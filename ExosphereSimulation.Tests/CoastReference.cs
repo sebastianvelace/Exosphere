@@ -21,6 +21,26 @@ internal static class CoastReference
         return sum - universe.GetReferenceFrameAcceleration(reference);
     }
 
+    /// <summary>Time and radius of the first closest passage by a body, flown from an inertial state.</summary>
+    public static (double Time, double Radius) Periapsis(Universe universe, string bodyId, Vector3d position,
+        Vector3d velocity, double start, double end)
+    {
+        double passage = double.NaN, radius = double.NaN;
+        bool approaching = false;
+        Fly(universe, position, velocity, start, end, observe: (time, body, r, v) =>
+        {
+            if (body.Id != bodyId || !double.IsNaN(passage)) return;
+            // The first step past the closest approach: the osculating conic is exact there.
+            if (approaching && r.Dot(v) >= 0.0)
+            {
+                radius = OrbitalElements.FromStateVector(r, v, body.GM, body.Id, time).Periapsis;
+                passage = time - r.Dot(v) / v.MagnitudeSquared;
+            }
+            approaching = r.Dot(v) < 0.0;
+        });
+        return (passage, radius);
+    }
+
     /// <summary>
     /// Flies from an inertial state at <paramref name="start"/> to <paramref name="end"/>, changing
     /// reference body where the dominant body changes, with steps of at most

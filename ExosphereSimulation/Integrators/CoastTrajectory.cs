@@ -170,42 +170,49 @@ internal sealed class CoastTrajectory
     }
 
     /// <summary>
-    /// The first passage closest to <paramref name="body"/> inside its sphere of influence, or null
-    /// when there is none before <paramref name="until"/>. A path that meets the surface on the way
-    /// down answers with the instant of contact and the periapsis of the conic osculating there.
+    /// The first passage closest to <paramref name="body"/> inside its sphere of influence and the
+    /// instant at which the path entered the sphere, or null when no approach begins before
+    /// <paramref name="until"/>. A path that meets the surface on the way down answers with the
+    /// contact.
     /// </summary>
-    internal (double Time, double Radius)? NextPeriapsis(int body, double until)
+    internal (double Time, double SphereEntry)? NextPeriapsis(int body, double until)
     {
+        static double Climb(CoastArc arc, double time)
+        {
+            var (position, velocity) = arc.StateAt(time);
+            return position.Dot(velocity);
+        }
+
+        double entry = double.NaN;
         for (int i = 0; ; i++)
         {
             if (i == _arcs.Count)
             {
-                if (_arcs[^1].End >= until || !double.IsPositiveInfinity(_arcs[^1].Impact)) return null;
+                var last = _arcs[^1];
+                bool approaching = last.Reference == body && Climb(last, last.End) < 0.0;
+                if (last.End >= until && !approaching) return null;
                 AddArc();
             }
             var arc = _arcs[i];
-            if (arc.Reference != body) continue;
-            double Climb(double time)
+            if (arc.Reference != body)
             {
-                var (position, velocity) = arc.StateAt(time);
-                return position.Dot(velocity);
+                if (!double.IsPositiveInfinity(arc.Impact)) return null;
+                entry = double.NaN;
+                continue;
             }
+            if (double.IsNaN(entry)) entry = arc.Start;
             double falling = arc.Start, climbing = arc.End;
-            if (Climb(falling) >= 0.0) continue;
-            if (Climb(climbing) < 0.0)
+            if (Climb(arc, falling) < 0.0 && Climb(arc, climbing) >= 0.0)
             {
-                if (double.IsPositiveInfinity(arc.Impact)) continue;
-                var (position, velocity) = arc.StateAt(arc.Impact);
-                return (arc.Impact, OrbitalElements.FromStateVector(position, velocity,
-                    Field.Body(body).GM, Field.Body(body).Id, arc.Impact).Periapsis);
+                while (climbing - falling > EventTimeToleranceS)
+                {
+                    double middle = 0.5 * (falling + climbing);
+                    if (middle <= falling || middle >= climbing) break;
+                    if (Climb(arc, middle) < 0.0) falling = middle; else climbing = middle;
+                }
+                return (climbing, entry);
             }
-            while (climbing - falling > EventTimeToleranceS)
-            {
-                double middle = 0.5 * (falling + climbing);
-                if (middle <= falling || middle >= climbing) break;
-                if (Climb(middle) < 0.0) falling = middle; else climbing = middle;
-            }
-            return climbing <= until ? (climbing, arc.StateAt(climbing).Position.Magnitude) : null;
+            if (!double.IsPositiveInfinity(arc.Impact)) return (arc.Impact, entry);
         }
     }
 

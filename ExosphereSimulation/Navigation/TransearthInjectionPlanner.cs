@@ -30,7 +30,7 @@ public sealed record TransearthInjectionPlan(
 /// <c>maximumTimeOfFlight</c>: a longer coast needs a smaller v∞, which is the trade Apollo
 /// made between SPS propellant and recovery timing.
 /// </summary>
-public static class TransearthInjectionPlanner
+public static partial class TransearthInjectionPlanner
 {
     public static TransearthInjectionPlan Compute(
         double earthGm,

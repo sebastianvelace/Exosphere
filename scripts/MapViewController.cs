@@ -605,7 +605,7 @@ public partial class MapViewController : Control
             return;
         }
 
-        DrawText("EARTH–MOON · PATCHED CONIC", new Vector2(14, 46), TextDim, 11);
+        DrawText("EARTH–MOON TRANSFER", new Vector2(14, 46), TextDim, 11);
 
         Vector3d planeX = node.PlannedDeparturePosition.Normalized;
         Vector3d postBurnVelocity =

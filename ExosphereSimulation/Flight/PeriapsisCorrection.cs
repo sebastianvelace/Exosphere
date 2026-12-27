@@ -28,16 +28,12 @@ public static class PeriapsisCorrection
         var normal = position.Cross(velocity).Normalized;
         var across = normal.Cross(position.Normalized);
 
-        // √r_p, negative on the far side of the body: proportional to the angular momentum, so
-        // linear in the velocity added across the radius even where the path passes the centre.
-        double PeriapsisRoot(double added)
-        {
-            var coast = CoastPrediction.From(body, position, velocity + across * added, epoch);
-            if (coast.NextPeriapsis(body, epoch + 2.0 * timeToPeriapsis) is not { } periapsis)
-                throw new InvalidOperationException("The coast has no periapsis ahead.");
-            var (r, v) = coast.RelativeTo(body, periapsis.Time);
-            return System.Math.Sqrt(periapsis.Radius) * (r.Cross(v).Dot(normal) < 0.0 ? -1.0 : 1.0);
-        }
+        // √r_p goes with the angular momentum, so it is linear in the velocity added across the
+        // radius, even where the path passes from one side of the centre to the other.
+        double PeriapsisRoot(double added) =>
+            CoastPrediction.From(body, position, velocity + across * added, epoch)
+                .NextPeriapsis(body, epoch + 2.0 * timeToPeriapsis)?.SignedRootRadius(normal)
+            ?? throw new InvalidOperationException("The coast has no periapsis ahead.");
 
         double eccentricity = OrbitalElements.FromStateVector(position, velocity, body.GM, body.Id, epoch).Eccentricity;
         double slope = position.Magnitude / System.Math.Sqrt(body.GM * (1.0 + eccentricity));

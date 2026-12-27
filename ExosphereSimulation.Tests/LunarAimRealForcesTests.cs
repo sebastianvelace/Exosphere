@@ -1,0 +1,127 @@
+namespace ExosphereSimulation.Tests;
+
+using System.Diagnostics;
+using Exosphere.Simulation;
+using Exosphere.Simulation.Campaign;
+using Exosphere.Simulation.Construction;
+using Exosphere.Simulation.Flight;
+using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>
+/// The lunar planners must aim where real forces take the vessel. The judge is an independent
+/// RK4 of those forces (<see cref="CoastReference"/>), in the undated world and in that of
+/// Apollo 11 (DE440, IERS).
+/// </summary>
+public sealed class LunarAimRealForcesTests(ITestOutputHelper output)
+{
+    private static (Universe Universe, CelestialBody Earth, CelestialBody Moon) World(bool dated)
+    {
+        var root = SaturnVAscentFlight.DataDirectory();
+        var universe = Universe.LoadFromDataDirectory(root);
+        if (dated)
+            MissionEnvironment.Apply(universe,
+                MissionDefinition.LoadFromJson(Path.Combine(root, "missions", "apollo11_1969.json")), root);
+        return (universe, universe.GetBody("earth")!, universe.GetBody("moon")!);
+    }
+
+    /// <summary>A circular orbit in the plane of the Moon's motion, prograde or retrograde.</summary>
+    private static (Vector3d Position, Vector3d Velocity) CoplanarOrbit(CelestialBody body, double altitude,
+        CelestialBody earth, CelestialBody moon, double sense)
+    {
+        var line = moon.Position - earth.Position;
+        var normal = line.Cross(moon.Velocity - earth.Velocity).Normalized * sense;
+        double radius = body.Radius + altitude;
+        return (line.Normalized * radius, normal.Cross(line.Normalized) * Math.Sqrt(body.GM / radius));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TranslunarInjectionPassesTheMoonAtThePlannedPeriluneAndTime(bool dated)
+    {
+        var (universe, earth, moon) = World(dated);
+        double now = universe.CurrentTime;
+        var (position, velocity) = CoplanarOrbit(earth, Apollo8FlightProfile.ParkingOrbitAltitudeM, earth, moon, 1.0);
+        const double coast = Apollo8FlightProfile.LoiIgnitionSeconds - Apollo8FlightProfile.TliIgnitionSeconds;
+        var conic = LunarTransferPlanner.Compute(earth.GM, moon.GM, moon.Radius, moon.SphereOfInfluence,
+            OrbitalElements.FromStateVector(position, velocity, earth.GM, earth.Id, now),
+            moon.PlanningElementsAt(now + 3_600.0 + coast)!, now + 3_600.0, coast,
+            Apollo8FlightProfile.InitialLunarPeriluneAltitudeM);
+        var plan = LunarTransferPlanner.CloseAim(conic, earth, moon, position, velocity, now);
+
+        var (judge, judgeEarth, _) = World(dated);
+        (double Radius, double Late) Fly(LunarTransferPlan flown)
+        {
+            // Both injections leave from the parking orbit that real forces flew.
+            judge.SetSimulationTime(now);
+            var (departure, parking) = CoastReference.Fly(judge, judgeEarth.Position + position,
+                judgeEarth.Velocity + velocity, now, flown.BurnTime);
+            var (time, radius) = CoastReference.Periapsis(judge, "moon", departure, parking + flown.InjectionDeltaV,
+                flown.BurnTime, flown.ArrivalTime + 40_000.0);
+            return (radius, time - flown.ArrivalTime);
+        }
+
+        var before = Fly(conic);
+        var after = Fly(plan);
+        double target = moon.Radius + Apollo8FlightProfile.InitialLunarPeriluneAltitudeM;
+        output.WriteLine($"conic plan: perilune {(before.Radius - moon.Radius) / 1000:F0} km, {before.Late:F0} s late; "
+            + $"closed aim: {(after.Radius - moon.Radius) / 1000:F2} km, {after.Late:F1} s late, "
+            + $"injection {conic.InjectionDeltaVMag:F1} to {plan.InjectionDeltaVMag:F1} m/s.");
+        Assert.InRange(after.Radius - target, -1_000.0, 1_000.0);
+        Assert.InRange(after.Late, -30.0, 30.0);
+        Assert.True(Math.Abs(before.Radius - target) > 100_000.0 || double.IsNaN(before.Radius));
+
+        // The pilot's readout must name the perilune that the coast after the injection reaches.
+        universe.SetSimulationTime(plan.BurnTime);
+        var vessel = new VesselAssembly(PartCatalog.LoadFromDirectory(
+            Path.Combine(SaturnVAscentFlight.DataDirectory(), "parts")));
+        vessel.AddRoot("gemini8_reentry_module");
+        var capsule = vessel.ToVessel("Capsule", "capsule");
+        universe.AddVessel(capsule);
+        capsule.Position += earth.Position + plan.DeparturePosition - capsule.CenterOfMass;
+        capsule.Velocity = earth.Velocity + plan.PostBurnVelocity;
+        var status = LunarStatusReadout.Compute(capsule, universe)!.Value;
+        var watch = Stopwatch.StartNew();
+        for (int i = 0; i < 20; i++) LunarStatusReadout.Compute(capsule, universe);
+        output.WriteLine($"readout: perilune {status.PeriluneAltitudeM / 1000:F2} km, {watch.Elapsed.TotalMilliseconds / 20.0:F1} ms");
+        Assert.True(status.EncounterPredicted);
+        Assert.InRange(moon.Radius + status.PeriluneAltitudeM - after.Radius, -1_000.0, 1_000.0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TransearthInjectionReturnsToTheEntryCorridor(bool dated)
+    {
+        var (universe, earth, moon) = World(dated);
+        double now = universe.CurrentTime;
+        var (position, velocity) = CoplanarOrbit(moon, Apollo8FlightProfile.CircularLunarOrbitAltitudeM, earth, moon, -1.0);
+        double corridor = earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM;
+        var conic = TransearthInjectionPlanner.Compute(earth.GM, moon.GM, moon.PlanningElementsAt(now + 600.0)!,
+            OrbitalElements.FromStateVector(position, velocity, moon.GM, moon.Id, now), now + 600.0,
+            Apollo8FlightProfile.TransearthTimeOfFlightSeconds, corridor,
+            maximumTimeOfFlight: Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
+        var plan = TransearthInjectionPlanner.CloseAim(conic, earth, moon, position, velocity, now, corridor);
+
+        var (judge, _, judgeMoon) = World(dated);
+        double Perigee(TransearthInjectionPlan flown)
+        {
+            judge.SetSimulationTime(now);
+            var (burn, orbiting) = CoastReference.Fly(judge, judgeMoon.Position + position,
+                judgeMoon.Velocity + velocity, now, flown.BurnTime);
+            judge.SetSimulationTime(flown.BurnTime);
+            var prograde = (orbiting - judgeMoon.Velocity).Normalized;
+            return CoastReference.Periapsis(judge, "earth", burn, orbiting + prograde * flown.ImpulsiveDeltaV,
+                flown.BurnTime, flown.ArrivalTime + 40_000.0).Radius;
+        }
+
+        double before = Perigee(conic) - corridor, after = Perigee(plan) - corridor;
+        output.WriteLine($"perigee error: conic plan {before / 1000:F0} km, closed aim {after / 1000:F2} km; "
+            + $"burn moved {plan.BurnTime - conic.BurnTime:F1} s, coast {(plan.ArrivalTime - plan.BurnTime) / 3600:F2} h.");
+        Assert.InRange(after, -5_000.0, 5_000.0);
+        Assert.True(Math.Abs(before) > 100_000.0 || double.IsNaN(before));
+    }
+}

@@ -28,6 +28,9 @@ public sealed class TransearthReturnScenarioTests(ITestOutputHelper output)
             universe.CurrentTime + 600.0, Apollo8FlightProfile.TransearthTimeOfFlightSeconds,
             earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM,
                 maximumTimeOfFlight: Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
+        plan = TransearthInjectionPlanner.CloseAim(plan, earth, moon, csm.CenterOfMass - moon.Position,
+            csm.CenterOfMassVelocity - moon.Velocity, universe.CurrentTime,
+            earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM);
         output.WriteLine($"plan: burn +{plan.BurnTime - universe.CurrentTime:F0}s dv={plan.ImpulsiveDeltaV:F0} m/s "
             + $"vinf={plan.HyperbolicExcessVelocity.Magnitude:F0} m/s asymptoteError="
             + $"{plan.AsymptoteErrorRad * MathUtils.RAD_TO_DEG:F1} deg");

@@ -43,7 +43,7 @@ public readonly record struct LunarEncounterAnalysis(
 /// parking orbit, solves an Earth-centred Lambert boundary problem to a lunar B-plane
 /// aim point, and verifies the resulting conic enters the Moon's sphere of influence.
 /// </summary>
-public static class LunarTransferPlanner
+public static partial class LunarTransferPlanner
 {
     /// <summary>
     /// Finds the lowest-injection-cost encounter in one parking-orbit search window.
