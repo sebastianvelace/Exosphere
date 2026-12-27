@@ -182,9 +182,9 @@ public partial class LaunchPadController : Node3D
         _chopstickCloseAmount = Mathf.MoveToward(
             _chopstickCloseAmount, target, closeSpeedPerSecond * (float)delta);
 
-        // Close by shrinking each node's offset from the tower centreline — the two arms
-        // visibly swing together without needing per-part rotation pivots for a first pass.
-        const float closedFraction = 0.55f;
+        // The pads already stand under the catch pins. Shrinking each node's offset from the tower
+        // centreline brings the rub rails 0.3 m in, to 5 cm from the 4.5 m hull.
+        const float closedFraction = 0.05f;
         float scale = 1f - _chopstickCloseAmount * closedFraction;
         if (float.IsNaN(_lastChopstickScale)
             || Mathf.Abs(scale - _lastChopstickScale) > 0.0001f)
@@ -1103,16 +1103,21 @@ public partial class LaunchPadController : Node3D
         }
 
         // ── Hold-down clamps + QD plate hardware around the centre hole ───────
-        // Twenty small clamp blocks ringing the booster interface, plus a few
-        // taller stanchions reading as the booster QD / shielding pylons.
+        // Twenty clamps that carry the booster by its skirt edge, 2.75 m above the engine exits,
+        // plus a few taller stanchions reading as the booster QD / shielding pylons. A held
+        // vehicle stands the 1 m site altitude below the interface (Vessel.GroundOffset).
         const int clamps = 20;
         for (int i = 0; i < clamps; i++)
         {
             float a  = i * Mathf.Tau / clamps;
             float cr = innerR + 0.32f;
-            Spawn($"HoldDownClamp{i}", new BoxMesh
-                { Size = new Vector3(0.9f * U, 1.6f * U, 0.7f * U) },
-                conc, new Vector3(cr * Mathf.Cos(a), tableTopY + 0.8f * U, cr * Mathf.Sin(a)));
+            Vector3 turn = new(0, -Mathf.RadToDeg(a), 0);
+            float postH = VehicleInterfaceY + 1.75f * U - tableTopY;
+            SpawnRot($"HoldDownClamp{i}", new BoxMesh { Size = new Vector3(0.9f * U, postH, 0.7f * U) },
+                conc, new Vector3(cr * Mathf.Cos(a), tableTopY + postH * 0.5f, cr * Mathf.Sin(a)), turn);
+            float hookR = VesselBodyR + 0.3f * U, hookY = tableTopY + postH - 0.2f * U;
+            SpawnRot($"HoldDownClampHook{i}", new BoxMesh { Size = new Vector3(0.9f * U, 0.4f * U, 0.5f * U) },
+                conc, new Vector3(hookR * Mathf.Cos(a), hookY, hookR * Mathf.Sin(a)), turn);
         }
 
         // Booster Quick-Disconnect (BQD) shield mast rising from the deck on the
@@ -1362,7 +1367,9 @@ public partial class LaunchPadController : Node3D
     private void BuildChopstickArms(float towerX, float towerZ, float halfW, float baseY,
                                     StandardMaterial3D armMat, StandardMaterial3D pivotMat)
     {
-        float armY   = (float)Spec.ArmHeightM * U;           // height up the tower
+        const float padTopM = 1.8f;                          // pads above the arm centreline
+        // The pins rest on the pads, so it is their top that stands at the carriage height.
+        float armY   = ((float)Spec.ArmHeightM - padTopM) * U;
         float armLen = (float)Spec.ArmReachM * U;            // reconstruction estimate
         float armGap = (float)Spec.ArmGapM * U;              // half-spacing either side
         float armBaseX      = towerX + halfW;                // arms exit the +X face toward OLM
@@ -1383,23 +1390,23 @@ public partial class LaunchPadController : Node3D
 
             // Cradle pad on the inner top edge of each arm.
             var pad = Spawn($"ChopstickPad{tag}", new BoxMesh
-                { Size = new Vector3(armLen * 0.7f, 0.6f * U, 1.2f * U) },
-                pivotMat, new Vector3(armMidX, baseY + armY + 1.5f * U,
-                    towerZ + zoff + (zoff < 0 ? 1.2f * U : -1.2f * U)));
+                { Size = new Vector3(armLen * 0.7f, 0.6f * U, 1.1f * U) },
+                pivotMat, new Vector3(armMidX, baseY + armY + (padTopM - 0.3f) * U,
+                    towerZ + zoff + (zoff < 0 ? 0.9f * U : -0.9f * U)));
 
-            // Dark elastomer/rub rail and nose roller at the catch end. These
+            // Dark elastomer/rub rail below the pad and nose roller at the catch end. These
             // small high-contrast shapes make the arms read as catch hardware,
             // not just two rectangular beams.
             var rubRail = Spawn($"ChopstickRubRail{tag}", new BoxMesh
                 { Size = new Vector3(armLen * 0.58f, 0.35f * U, 0.45f * U) },
-                armMat, new Vector3(armMidX + armLen * 0.08f, baseY + armY + 1.75f * U,
-                    towerZ + zoff + (zoff < 0 ? 1.85f * U : -1.85f * U)));
+                armMat, new Vector3(armMidX + armLen * 0.08f, baseY + armY + 0.9f * U,
+                    towerZ + zoff + (zoff < 0 ? 1.225f * U : -1.225f * U)));
             var roller = new MeshInstance3D
             {
                 Name            = $"ChopstickNoseRoller{tag}",
                 Mesh            = new CylinderMesh
                     { TopRadius = 0.75f * U, BottomRadius = 0.75f * U, Height = 2.0f * U, RadialSegments = 10 },
-                Position        = new Vector3(armBaseX + armLen - 1.4f * U, baseY + armY + 1.2f * U, towerZ + zoff),
+                Position        = new Vector3(armBaseX + armLen - 1.4f * U, baseY + armY + 1.0f * U, towerZ + zoff),
                 RotationDegrees = new Vector3(90f, 0, 0),
             };
             roller.SetSurfaceOverrideMaterial(0, pivotMat);
@@ -1420,7 +1427,7 @@ public partial class LaunchPadController : Node3D
             {
                 Name            = $"ArmStrut{(zoff < 0 ? "L" : "R")}",
                 Mesh            = new BoxMesh { Size = new Vector3(armLen * 0.9f, 1.2f * U, 1.2f * U) },
-                Position        = new Vector3(armMidX, baseY + armY + 5f * U, towerZ + zoff),
+                Position        = new Vector3(armMidX, baseY + armY + 5f * U, towerZ + zoff * 1.25f), // clear of the flaps
                 RotationDegrees = new Vector3(0, 0, -10f),
             };
             strut.SetSurfaceOverrideMaterial(0, armMat);
