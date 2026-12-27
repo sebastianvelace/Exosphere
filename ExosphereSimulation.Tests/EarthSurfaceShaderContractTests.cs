@@ -25,7 +25,7 @@ public sealed class EarthSurfaceShaderContractTests
         string ground = Source("assets/shaders/earth_ground.gdshader");
         string transport = Source("assets/shaders/surface_atmosphere.gdshaderinc");
         Assert.Contains("surface_weather_radiance(lit, world_ray, distance_m", surface);
-        Assert.Contains("surface_weather_radiance(ground_radiance, view_ray, physical_distance_m", ground);
+        Assert.Contains("surface_weather_radiance(ground_radiance, view_ray, sphere_distance_m", ground);
         string clouds = Source("assets/shaders/cloud_surface.gdshaderinc");
         Assert.Contains("surface_aerial_radiance(ground, ray, distance_m", clouds);
         Assert.Contains("cloud_solar_visibility * surface_sun_illuminance", clouds);
