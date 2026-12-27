@@ -31,6 +31,7 @@ public partial class MainMenu : Control
     public override void _Ready()
     {
         UserInterfaceSettings.Load();
+        AudioManager.ApplyVolume();
         GraphicsSettings.ApplyViewport(GetViewport());
         GetWindow().ContentScaleFactor = UserInterfaceSettings.UiScale;
         SetAnchorsPreset(LayoutPreset.FullRect);
@@ -749,6 +750,12 @@ public partial class MainMenu : Control
             UserInterfaceSettings.InfinitePropellant ? "ON" : "OFF", () =>
             {
                 UserInterfaceSettings.SetInfinitePropellant(!UserInterfaceSettings.InfinitePropellant);
+                ShowSettings();
+            }));
+        body.AddChild(SettingRow(UiText.Get("sound_volume"),
+            $"{UserInterfaceSettings.SoundVolume * 100:F0}%", () =>
+            {
+                UserInterfaceSettings.CycleSoundVolume();
                 ShowSettings();
             }));
         body.AddChild(SettingRow(UiText.Get("motion"),

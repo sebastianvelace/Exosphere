@@ -43,4 +43,13 @@ rg -q --fixed-strings 'double radialSpeed = surfVel.Dot(' "$AUDIO" \
 rg -q --fixed-strings 'Mathf.Lerp(_slLevel,     _sampledSlTarget' "$AUDIO" \
   || fail "audio per-frame level smoothing missing"
 
+# A generator player created quiet and never raised is a silent game: the synthesis carries the level.
+while read -r db; do
+  awk -v db="$db" 'BEGIN { exit !(db >= -20) }' \
+    || rg -q '\.VolumeDb\s*=' "$AUDIO" \
+    || fail "audio player created at ${db} dB and never raised"
+done < <(rg -o 'VolumeDb\s*=\s*(-?[0-9.]+)f?,' -r '$1' "$AUDIO")
+rg -q --fixed-strings 'AudioEffectHardLimiter' "$AUDIO" \
+  || fail "SFX limiter missing"
+
 echo "audio_manager_performance_contract_test: PASS (physics sample=20Hz, generators continuous, mappings preserved)"

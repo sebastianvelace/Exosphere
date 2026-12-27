@@ -24,6 +24,8 @@ public static class UserInterfaceSettings
     public static bool InfinitePropellant { get; private set; }
     /// <summary>Pad presentation light: forced day, forced night, or the real Sun at the launch epoch.</summary>
     public static PadLighting PadLighting { get; private set; } = PadLighting.Day;
+    /// <summary>Volume of the whole game, 0 to 1.</summary>
+    public static float SoundVolume { get; private set; } = 0.8f;
 
     public static void Load()
     {
@@ -35,6 +37,7 @@ public static class UserInterfaceSettings
         UnlockAllMissions = (bool)config.GetValue("campaign", "unlock_all_missions", false);
         InfinitePropellant = (bool)config.GetValue("practice", "infinite_propellant", false);
         PadLighting = (PadLighting)(int)config.GetValue("display", "pad_lighting", (int)PadLighting.Day);
+        SoundVolume = System.Math.Clamp((float)config.GetValue("sound", "volume", 0.8f), 0f, 1f);
         UiScale = System.Math.Clamp(
             (float)config.GetValue("interface", "ui_scale", 1.0f), 1.0f, 1.5f);
         HudDensity = (HudDensity)System.Math.Clamp(
@@ -80,6 +83,14 @@ public static class UserInterfaceSettings
         Save();
     }
 
+    /// <summary>Advances the volume in fifths, from full back to silent, and persists the result.</summary>
+    public static void CycleSoundVolume()
+    {
+        SoundVolume = SoundVolume >= 0.99f ? 0f : System.Math.Min(1f, SoundVolume + 0.2f);
+        AudioManager.ApplyVolume();
+        Save();
+    }
+
     public static void SetUiScale(float value)
     {
         UiScale = System.Math.Clamp(value, 1.0f, 1.5f);
@@ -116,6 +127,7 @@ public static class UserInterfaceSettings
         config.SetValue("campaign", "unlock_all_missions", UnlockAllMissions);
         config.SetValue("practice", "infinite_propellant", InfinitePropellant);
         config.SetValue("display", "pad_lighting", (int)PadLighting);
+        config.SetValue("sound", "volume", SoundVolume);
         config.Save(Path);
     }
 }
@@ -220,6 +232,7 @@ public static class UiText
         ["hud_minimal"] = ("BROADCAST", "TRANSMISIÓN"),
         ["hud_full"] = ("BROADCAST + DIAGNOSTICS", "TRANSMISIÓN + DIAGNÓSTICOS"),
         ["hud_clean"] = ("NAVBALL ONLY", "SOLO NAVBALL"),
+        ["sound_volume"] = ("SOUND VOLUME", "VOLUMEN DEL SONIDO"),
         ["scale"] = ("UI SCALE", "ESCALA DE INTERFAZ"),
         ["close"] = ("CLOSE", "CERRAR"),
         ["no_saves"] = ("No saved flights yet.", "Aún no hay partidas guardadas."),

@@ -53,6 +53,10 @@ public partial class AudioManager : Node
     private const float MixRate     = 44100f;
     private const float BufferLen   = 0.1f;     // seconds; small for low latency
 
+    /// <summary>Scale from a voice's own level to the bus. Several voices sound at once and noise peaks
+    /// near four times its rms, so full thrust sits about 14 dB under full scale.</summary>
+    private const float Headroom = 0.35f;
+
     // ── Physical reference points for the level mappings ──────────────────────
 
     /// <summary>Dynamic pressure (Pa) at which airflow noise saturates. Matches the
@@ -164,10 +168,18 @@ public partial class AudioManager : Node
         _eventPb     = _eventPlayer.GetStreamPlayback()     as AudioStreamGeneratorPlayback;
     }
 
+    /// <summary>Sets the Master bus to the player's volume.</summary>
+    public static void ApplyVolume() =>
+        AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(UserInterfaceSettings.SoundVolume));
+
     /// <summary>Creates the SFX/Music bus tree if it is not already present.</summary>
     private static void SetupBuses()
     {
+        ApplyVolume();
         EnsureBus("SFX",     "Master");
+        int sfx = AudioServer.GetBusIndex("SFX");
+        if (AudioServer.GetBusEffectCount(sfx) == 0)
+            AudioServer.AddBusEffect(sfx, new AudioEffectHardLimiter { CeilingDb = -1f });
         EnsureBus("Engine3D", "SFX");
         EnsureBus("Aero",     "SFX");
         EnsureBus("UI",       "SFX");
@@ -197,7 +209,7 @@ public partial class AudioManager : Node
             Name      = name,
             Stream    = gen,
             Autoplay  = false,
-            VolumeDb  = -80f,
+            VolumeDb  = 0f,
             Bus       = AudioServer.GetBusIndex(bus) != -1 ? bus : "Master",
         };
         AddChild(player);
@@ -330,7 +342,7 @@ public partial class AudioManager : Node
                 (transonic * 0.55f + qNorm * 0.35f + plasmaTarget * 0.5f) * qNorm, 0f, 0.75f);
 
             // Ambient pad: full at ground, silent above ~80 km.
-            ambTarget = Mathf.Clamp(1f - (float)(alt / 80_000.0), 0f, 1f) * 0.30f;
+            ambTarget = Mathf.Clamp(1f - (float)(alt / 80_000.0), 0f, 1f) * 0.05f;
         }
 
         _sampledThrottle    = thr;
@@ -368,7 +380,7 @@ public partial class AudioManager : Node
             _slCrackleLp += 0.08f * (crk - _slCrackleLp);
             float am = 0.65f + 0.55f * _slCrackleLp;
 
-            float s = (body + sub) * am * _slLevel;
+            float s = (body + sub) * am * _slLevel * Headroom;
             pb.PushFrame(new Vector2(s, s));
         }
     }
@@ -395,7 +407,7 @@ public partial class AudioManager : Node
             if (_vacRingPhase > Mathf.Tau) _vacRingPhase -= Mathf.Tau;
             float ring = Mathf.Sin(_vacRingPhase) * 0.12f;
 
-            float s = (body + ring) * _vacLevel;
+            float s = (body + ring) * _vacLevel * Headroom;
             pb.PushFrame(new Vector2(s, s));
         }
     }
@@ -440,7 +452,7 @@ public partial class AudioManager : Node
             float shake = 0.5f + 0.5f * Mathf.Sin(_buffetPhase);
             float am = 1f - _buffetDepth * (0.55f * _buffetEnv + 0.45f * shake);
 
-            float s = Mathf.Clamp((airflow + plasma) * am, -1f, 1f);
+            float s = (airflow + plasma) * am * Headroom;
             pb.PushFrame(new Vector2(s, s));
         }
     }
@@ -464,7 +476,7 @@ public partial class AudioManager : Node
             if (_ambPhase > Mathf.Tau) _ambPhase -= Mathf.Tau;
             float swell = 0.7f + 0.3f * Mathf.Sin(_ambPhase);
 
-            float s = _ambLpB * 9f * swell * _ambLevel;
+            float s = _ambLpB * 9f * swell * _ambLevel * Headroom;
             pb.PushFrame(new Vector2(s, s));
         }
     }
@@ -486,7 +498,7 @@ public partial class AudioManager : Node
                 float t       = _event.Duration - _event.Remaining;
                 float attack  = Mathf.Clamp(t / 0.01f, 0f, 1f);
                 float decay   = Mathf.Clamp(_event.Remaining / _event.Duration, 0f, 1f);
-                float env     = attack * decay * _event.Amp;
+                float env     = attack * decay * _event.Amp * Headroom;
 
                 if (_event.Freq > 0f)
                 {

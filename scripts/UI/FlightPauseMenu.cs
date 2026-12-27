@@ -156,6 +156,11 @@ public partial class FlightPauseMenu : CanvasLayer
             if (MissionCheckpoints.Exists)
                 AddButton(T("Restore last checkpoint", "Volver al último punto de control"), ConfirmCheckpoint);
         }
+        AddButton($"{T("Sound volume", "Volumen del sonido")}  {UserInterfaceSettings.SoundVolume * 100:F0}%", () =>
+        {
+            UserInterfaceSettings.CycleSoundVolume();
+            ShowMenu();
+        });
         AddButton(T("Restart flight", "Reiniciar vuelo"), () => ConfirmTransition(restart: true));
         AddButton(T("Return to main menu", "Volver al menú principal"), () => ConfirmTransition(restart: false));
         EndPage();
