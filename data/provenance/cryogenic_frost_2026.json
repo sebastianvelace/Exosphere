@@ -1,0 +1,81 @@
+{
+  "manifestId": "cryogenic-frost-2026",
+  "records": [
+    {
+      "dataId": "cryogenic-frost",
+      "field": "sicOxygenBottomM",
+      "status": "derived",
+      "source": "MSFC/Boeing drawing 'Saturn V Apollo Flight Configuration', http://heroicrelics.org/info/saturn-v/sat-v-apollo-flight-config/Saturn%20V%20Apollo%20Flight%20Configuration%20(medium).pdf; checked on NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "lower edge of the S-IC frost, metres above the F-1 exit plane: bottom joint of the oxygen tank, station 909 in",
+      "uncertainty": "the photograph shows a thick lip of ice at this joint, +-0.2 m",
+      "value": 26.02
+    },
+    {
+      "dataId": "cryogenic-frost",
+      "field": "siiOxygenEquatorM",
+      "status": "derived",
+      "source": "MSFC/Boeing drawing 'Saturn V Apollo Flight Configuration', http://heroicrelics.org/info/saturn-v/sat-v-apollo-flight-config/Saturn%20V%20Apollo%20Flight%20Configuration%20(medium).pdf",
+      "accessedDate": "2026-12-27",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "upper edge of the S-II frost, metres above the F-1 exit plane: equator of the oxygen tank, station 1848 in",
+      "uncertainty": "the photographs show the frost over the black ring only, 48.5 to 50.0 m",
+      "value": 49.87
+    },
+    {
+      "dataId": "cryogenic-frost",
+      "field": "bareSteelCoverage",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg; NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Atlas 109-D and S-IC",
+      "conditions": "share of the oxygen tank skin under frost with a full tank",
+      "uncertainty": "visual estimate: opaque white from the bulkhead up on both; on the Atlas it breaks into patches over the last 1.4 m below the adapter",
+      "value": 1.0
+    },
+    {
+      "dataId": "cryogenic-frost",
+      "field": "paintedTankCoverage",
+      "status": "estimated",
+      "source": "SpaceX Demo-2 liftoff, NASA, https://commons.wikimedia.org/wiki/File:Liftoff_of_SpaceX_Demo-2.jpg; Bangabandhu Satellite-1 launch, SpaceX 42025498972, https://commons.wikimedia.org/wiki/File:Bangabandhu_Satellite-1_Mission_(42025498972).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5, both stages",
+      "conditions": "share of the oxygen tank skin under frost with a full tank",
+      "uncertainty": "visual estimate, 0.4 to 0.8: white ice on white paint, seen where it breaks up and streams off at lift-off",
+      "value": 0.6
+    },
+    {
+      "dataId": "cryogenic-frost",
+      "field": "compositeOrFoamCoverage",
+      "status": "estimated",
+      "source": "NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 launch from the tower camera, https://commons.wikimedia.org/wiki/File:Apollo11-Launch-Tower-Camera.jpg; New Glenn flight 2, https://commons.wikimedia.org/wiki/File:Blue_Origin_New_Glenn_flight_2_cropped.jpg; New Glenn BlueBird 7 launch, https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(cropped).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "S-II oxygen tank and New Glenn first stage",
+      "conditions": "share of the skin under frost with a full tank",
+      "uncertainty": "visual estimate, 0.2 to 0.6: streaks over the black ring of the S-II; on New Glenn only the vapour on one side is seen and no photograph close enough to show the ice was found",
+      "value": 0.4
+    },
+    {
+      "dataId": "cryogenic-frost",
+      "field": "internallyInsulatedCoverage",
+      "status": "estimated",
+      "source": "Apollo 11 launch from the tower camera, https://commons.wikimedia.org/wiki/File:Apollo11-Launch-Tower-Camera.jpg; NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; New Glenn flight 2, https://commons.wikimedia.org/wiki/File:Blue_Origin_New_Glenn_flight_2_cropped.jpg; New Glenn BlueBird 7 launch, https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(cropped).jpg",
+      "accessedDate": "2026-12-27",
+      "variant": "S-IVB and New Glenn second stage",
+      "conditions": "share of the skin under frost with a full tank",
+      "uncertainty": "visual estimate, 0 to 0.2: no frost can be told from the white paint in the photographs",
+      "value": 0.12
+    },
+    {
+      "dataId": "cryogenic-frost",
+      "field": "oxygenBulkheads",
+      "status": "derived",
+      "source": "propellant loads of the parts; densities at the normal boiling point from the NIST Chemistry WebBook (oxygen 1141, methane 422, hydrogen 70.85 kg/m3), RP-1 807 kg/m3",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9, S-IVB and New Glenn",
+      "conditions": "height of the joint between the two tanks, from the volumes of the loads in a cylinder of the length of the part",
+      "uncertainty": "+-1 m on Falcon 9: the real tanks hold subcooled propellant and share a dome; which New Glenn tank is forward is not published, and both its propellants are cold enough to frost"
+    }
+  ]
+}

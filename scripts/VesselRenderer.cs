@@ -120,6 +120,7 @@ public partial class VesselRenderer : Node3D
         else if (hasFalcon9)           BuildFalcon9Section(vessel);
         else if (hasNewGlenn)          BuildNewGlennSection(vessel);
         else                           BuildGenericVessel(vessel);
+        AddFrostShells(vessel);
         AddChild(new VesselCloudOcclusion { Name = "VesselCloudOcclusion" });
     }
 
@@ -1881,10 +1882,11 @@ public partial class VesselRenderer : Node3D
 
     private void UpdateFrostBands(CelestialBody? body)
     {
-        if (_frostBands.Count == 0 || TargetVessel == null) return;
+        if (TargetVessel == null) return;
         bool frostWeather = body?.Atmosphere != null
             && TargetVessel.GetAltitude(body) < FrostShedAltitudeM
             && TargetVessel.GetSurfaceVelocity(body).Magnitude < FrostShedSpeedMps;
+        UpdateFrostShells(frostWeather);
         foreach (var band in _frostBands)
         {
             var tank = TargetVessel.Parts.Parts.FirstOrDefault(p => p.Definition.HasVehicleRole(band.Role));
@@ -2097,6 +2099,7 @@ public partial class VesselRenderer : Node3D
         _vehicleLightsSuperHeavy = false;
         _flapRigs.Clear();
         _frostBands.Clear();
+        _frostShells.Clear();
         _landingLegRigs.Clear();
         _landingGearDeployment = 0f;
         _plumes   = null;
