@@ -1,0 +1,280 @@
+{
+  "manifestId": "nozzle-exits-2026",
+  "records": [
+    {
+      "dataId": "apollo-sps-csm103-1968",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "Apollo Operations Handbook, Block II, volume 1 (15 April 1969, changed 16 July 1969), printed p. 2.4-43 (PDF p. 212): https://www.ibiblio.org/apollo/Documents/49176721-Apollo-Operations-Handbook-Block-II-Spacecraft-Volume-1.pdf; NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "AJ10-137, Block II service module",
+      "conditions": "Inside exit diameter 98.4 in of the radiation-cooled extension; SP-8120 gives the same with a 12.447 in throat and area ratio 62.5.",
+      "uncertainty": "Rounded to 0.1 in by the source; cold dimension. The 1966 working paper TM X-65048 gives 98.48 in for an earlier configuration.",
+      "value": 2.49936
+    },
+    {
+      "dataId": "apollo-sps-csm107-1969",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "Apollo Operations Handbook, Block II, volume 1 (15 April 1969, changed 16 July 1969), printed p. 2.4-43 (PDF p. 212): https://www.ibiblio.org/apollo/Documents/49176721-Apollo-Operations-Handbook-Block-II-Spacecraft-Volume-1.pdf; NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "AJ10-137, Block II service module",
+      "conditions": "Inside exit diameter 98.4 in of the radiation-cooled extension; SP-8120 gives the same with a 12.447 in throat and area ratio 62.5.",
+      "uncertainty": "Rounded to 0.1 in by the source; cold dimension. The 1966 working paper TM X-65048 gives 98.48 in for an earlier configuration.",
+      "value": 2.49936
+    },
+    {
+      "dataId": "atlas-lr105-ma6-1962",
+      "field": "nozzleExitDiameterM",
+      "status": "derived",
+      "source": "Aircraft Engine Historical Society, Rocket Propulsion Evolution part 5, LR105-5 table: 60,473 lbf at sea level, 86,866 lbf in vacuum, 696 psi, area ratio 25: https://enginehistory.org/Rockets/RPE05/RPE05.shtml",
+      "accessedDate": "2026-12-26",
+      "variant": "LR105-5 sustainer, Atlas D",
+      "conditions": "No exit diameter was found in print. Exit area = (vacuum - sea-level thrust) / 14.696 psi = 1,796 in2, diameter 47.8 in. The vacuum thrust, chamber pressure and area ratio give 45.8 to 48.4 in independently for 94 to 100 % of the ideal thrust coefficient.",
+      "uncertainty": "plus or minus 6 %: the same thrust difference gives 43.4 in for the LR89-5, whose printed exit is 45.83 in. The thrust pair of this engine file is a trajectory calibration and cannot confirm the area.",
+      "value": 1.215
+    },
+    {
+      "dataId": "atlas-lr89-ma6-1962",
+      "field": "nozzleExitDiameterM",
+      "status": "derived",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "LR89-NA-7 of the MA-5, carried to the LR89-5 of Atlas 109-D",
+      "conditions": "Exit diameter 45.83 in, throat 16.2 in, area ratio 8. The LR89-5 has the same area ratio and chamber pressure (8 and 580 psi, https://enginehistory.org/Rockets/RPE05/RPE05.shtml).",
+      "uncertainty": "plus or minus 3 %: no drawing of the earlier chamber was found.",
+      "value": 1.164082
+    },
+    {
+      "dataId": "be4-newglenn-public-2026",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "Photograph of BE-4 sn 103 on display, 17 April 2018, 'Blue Origin BE-4 rocket engine, sn 103, April 2018 -- view 1.jpg': https://commons.wikimedia.org/wiki/Category:BE-4_(rocket_engine). Blue Origin publishes no exit diameter.",
+      "accessedDate": "2026-12-26",
+      "variant": "BE-4 development engine; the flight nozzle is assumed equal",
+      "conditions": "Scaled against the four crowd-barrier posts around the engine, taken as 1.0 m tall: they give the ground plane, and the covered exit measures 1.98 m at its own distance, including the cover and the edge ring. Excerpts of two NASASpaceflight threads, which could not be opened, give 72 in plus or minus 3 in from a Blue Origin rendering and 1.85 m from a performance estimate: https://forum.nasaspaceflight.com/index.php?topic=45518.0",
+      "uncertainty": "plus or minus 0.15 m; an estimate from one photograph, with post height (0.96 to 1.02 m) and cover thickness as the main errors.",
+      "value": 1.9
+    },
+    {
+      "dataId": "f1-as503-1968",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "F-1, AS-503 S-IC",
+      "conditions": "Exit diameter 140 in with the nozzle extension, throat 35 in, area ratio 16. The regeneratively cooled chamber alone ends at area ratio 10.",
+      "uncertainty": "Rounded to 1 in by the source; inside diameter of the gas path, not the 12 ft overall width of the engine.",
+      "value": 3.556
+    },
+    {
+      "dataId": "f1-as506-1969",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "F-1, AS-506 S-IC",
+      "conditions": "Exit diameter 140 in with the nozzle extension, throat 35 in, area ratio 16. The regeneratively cooled chamber alone ends at area ratio 10. The vacuum thrust of this engine file is a flight endpoint, so its thrust pair does not give the area.",
+      "uncertainty": "Rounded to 1 in by the source; inside diameter of the gas path, not the 12 ft overall width of the engine.",
+      "value": 3.556
+    },
+    {
+      "dataId": "j2-sii-as503-1968",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2, AS-503 S-II",
+      "conditions": "Exit diameter 77 in, throat 14.7 in, area ratio 27.5.",
+      "uncertainty": "Rounded to 1 in by the source; inside diameter, the engine is about 81 in wide overall.",
+      "value": 1.9558
+    },
+    {
+      "dataId": "j2-sii-as506-1969",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2, AS-506 S-II",
+      "conditions": "Exit diameter 77 in, throat 14.7 in, area ratio 27.5.",
+      "uncertainty": "Rounded to 1 in by the source; inside diameter, the engine is about 81 in wide overall.",
+      "value": 1.9558
+    },
+    {
+      "dataId": "j2-sivb-as503-1968",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2, AS-503 S-IVB",
+      "conditions": "Exit diameter 77 in, throat 14.7 in, area ratio 27.5.",
+      "uncertainty": "Rounded to 1 in by the source; inside diameter, the engine is about 81 in wide overall.",
+      "value": 1.9558
+    },
+    {
+      "dataId": "j2-sivb-as506-1969",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "J-2, AS-506 S-IVB",
+      "conditions": "Exit diameter 77 in, throat 14.7 in, area ratio 27.5.",
+      "uncertainty": "Rounded to 1 in by the source; inside diameter, the engine is about 81 in wide overall.",
+      "value": 1.9558
+    },
+    {
+      "dataId": "lm-aps-lm5-1969",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf; Rocket Propulsion Evolution part 9.44 repeats the 31 in and 45.6 of the LM news reference: https://enginehistory.org/Rockets/RPE09.44/RPE09.44.shtml",
+      "accessedDate": "2026-12-26",
+      "variant": "RS-1801, lunar module ascent engine",
+      "conditions": "Exit diameter 30.9 in, throat 4.578 in, area ratio 45.6.",
+      "uncertainty": "Rounded to 0.1 in by the source; the ablative throat, not the exit, changes during a burn.",
+      "value": 0.78486
+    },
+    {
+      "dataId": "lm-dps-lm5-1969",
+      "field": "nozzleExitDiameterM",
+      "status": "published",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "VTR-10, lunar module descent engine with the area ratio 47.5 nozzle flown up to Apollo 14",
+      "conditions": "Exit diameter 57.26 in, throat 8.320 in, area ratio 47.5.",
+      "uncertainty": "Inside diameter. Rocket Propulsion Evolution part 9.42 prints 59 in for the same nozzle (https://enginehistory.org/Rockets/RPE09.42/RPE09.42.shtml), 3 % more, which area ratio 47.5 does not support.",
+      "value": 1.454404
+    },
+    {
+      "dataId": "merlin1d-block5-2025",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "Wikipedia, SpaceX Merlin, sea-level engine diameter 0.92 m, without a citation: https://en.wikipedia.org/wiki/SpaceX_Merlin; Everyday Astronaut, Are aerospike engines better, 0.91 m and area ratio 16: https://everydayastronaut.com/aerospikes/. SpaceX publishes no exit diameter.",
+      "accessedDate": "2026-12-26",
+      "variant": "Merlin 1D, Falcon 9 Block 5",
+      "conditions": "The thrust pair of this engine file, 845 kN published at sea level and 914 kN in vacuum, gives 0.93 m.",
+      "uncertainty": "plus or minus 0.04 m.",
+      "value": 0.92
+    },
+    {
+      "dataId": "merlin1d-vac-block5-2025",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "Area ratio 165 from the Falcon 9 Payload User's Guide, revision 2 (2015), as cited by https://en.wikipedia.org/wiki/SpaceX_Merlin; common throat of both Merlins from https://everydayastronaut.com/aerospikes/. SpaceX publishes no exit diameter.",
+      "accessedDate": "2026-12-26",
+      "variant": "Merlin Vacuum with the full-length nozzle extension",
+      "conditions": "Exit = sea-level exit x sqrt(165 / 16) = 0.92 m x 3.21. Everyday Astronaut gives 2.89 m.",
+      "uncertainty": "plus 0.35 m, minus 0.15 m: Wikipedia prints 3.3 m without a citation. The short extension of some missions is smaller.",
+      "value": 2.95
+    },
+    {
+      "dataId": "raptor2-starship-sl-flight7",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), sea-level Raptor exit diameter 1.3 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html; Sierra Engineering report 2019-001b (18 June 2019) on the Raptor booster engine, exit diameter 51.226 in and area ratio 34.34, read in a search excerpt: http://large.stanford.edu/courses/2022/ph240/beardslee1/docs/sierra-18jun19.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 2 sea-level, Ship 33",
+      "conditions": "Published for the first Raptor; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.05 m. The estimated thrust pair of this engine file implies a larger exit (1.6 to 1.9 m) and is no evidence for one.",
+      "value": 1.3
+    },
+    {
+      "dataId": "raptor2-starship-vac-flight7",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), vacuum Raptor exit diameter 2.4 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 2 vacuum, Ship 33",
+      "conditions": "Published for the 2017 design; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.1 m; docs/research/starship_aero/data/raptor3_reference.json collects 2.3 to 2.4 m.",
+      "value": 2.4
+    },
+    {
+      "dataId": "raptor2-superheavy-flight7",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), sea-level Raptor exit diameter 1.3 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html; Sierra Engineering report 2019-001b (18 June 2019) on the Raptor booster engine, exit diameter 51.226 in and area ratio 34.34, read in a search excerpt: http://large.stanford.edu/courses/2022/ph240/beardslee1/docs/sierra-18jun19.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 2 booster, Booster 14",
+      "conditions": "Published for the first Raptor; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.05 m. The estimated thrust pair of this engine file implies a larger exit (1.6 to 1.9 m) and is no evidence for one.",
+      "value": 1.3
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight12",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), sea-level Raptor exit diameter 1.3 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html; Sierra Engineering report 2019-001b (18 June 2019) on the Raptor booster engine, exit diameter 51.226 in and area ratio 34.34, read in a search excerpt: http://large.stanford.edu/courses/2022/ph240/beardslee1/docs/sierra-18jun19.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 sea-level, Flight 12 ship",
+      "conditions": "Published for the first Raptor; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.05 m. The estimated thrust pair of this engine file implies a larger exit (1.6 to 1.9 m) and is no evidence for one.",
+      "value": 1.3
+    },
+    {
+      "dataId": "raptor3-starship-sl-flight15",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), sea-level Raptor exit diameter 1.3 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html; Sierra Engineering report 2019-001b (18 June 2019) on the Raptor booster engine, exit diameter 51.226 in and area ratio 34.34, read in a search excerpt: http://large.stanford.edu/courses/2022/ph240/beardslee1/docs/sierra-18jun19.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 sea-level, Flight 15 ship",
+      "conditions": "Published for the first Raptor; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.05 m. The estimated thrust pair of this engine file implies a larger exit (1.6 to 1.9 m) and is no evidence for one.",
+      "value": 1.3
+    },
+    {
+      "dataId": "raptor3-starship-vac-flight12",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), vacuum Raptor exit diameter 2.4 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 vacuum, Flight 12 ship",
+      "conditions": "Published for the 2017 design; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.1 m; docs/research/starship_aero/data/raptor3_reference.json collects 2.3 to 2.4 m.",
+      "value": 2.4
+    },
+    {
+      "dataId": "raptor3-superheavy-flight12",
+      "field": "nozzleExitDiameterM",
+      "status": "estimated",
+      "source": "SpaceX, Making Life Multiplanetary (IAC Adelaide, 29 September 2017), sea-level Raptor exit diameter 1.3 m, as reported by https://www.nextbigfuture.com/2017/10/us-air-force-give-spacex-another-40-7-million-for-raptor-engine-development.html; Sierra Engineering report 2019-001b (18 June 2019) on the Raptor booster engine, exit diameter 51.226 in and area ratio 34.34, read in a search excerpt: http://large.stanford.edu/courses/2022/ph240/beardslee1/docs/sierra-18jun19.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "Raptor 3 booster, Flight 12",
+      "conditions": "Published for the first Raptor; carried to this version, for which SpaceX gives no exit diameter.",
+      "uncertainty": "plus or minus 0.05 m. The estimated thrust pair of this engine file implies a larger exit (1.6 to 1.9 m) and is no evidence for one.",
+      "value": 1.3
+    },
+    {
+      "dataId": "redstone-a7-mr3-1961",
+      "field": "nozzleExitDiameterM",
+      "status": "derived",
+      "source": "Aircraft Engine Historical Society, Rocket Propulsion Evolution part 4.2, 75-110-A-7 table: 82,977 lbf at sea level, 93,565 lbf in vacuum, 318 psi, area ratio 3.61: https://enginehistory.org/Rockets/RPE04/RPE04-2.shtml",
+      "accessedDate": "2026-12-26",
+      "variant": "Rocketdyne 75-110-A-7",
+      "conditions": "No exit diameter was found in print. Exit area = (vacuum - sea-level thrust) / 14.696 psi = 720 in2, diameter 30.3 in. The vacuum thrust, chamber pressure and area ratio give 29.1 to 30.2 in independently for 94 to 100 % of the ideal thrust coefficient.",
+      "uncertainty": "plus or minus 6 %, as for the LR105.",
+      "value": 0.769
+    },
+    {
+      "dataId": "titan2-lr87-glv8-1966",
+      "field": "nozzleExitDiameterM",
+      "status": "derived",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "LR87-AJ-5, one of two chambers, carried to the LR87-AJ-7 of GLV-8",
+      "conditions": "Exit diameter 43.14 in, throat 15.25 in, area ratio 8. The AJ-7 is the AJ-5 with malfunction-detection sensors and the same area ratio: https://www.enginehistory.org/Rockets/RPE06/RPE06.shtml",
+      "uncertainty": "Rounded to 0.01 in by the source; no separate AJ-7 dimension was found.",
+      "value": 1.095756
+    },
+    {
+      "dataId": "titan2-lr91-glv8-1966",
+      "field": "nozzleExitDiameterM",
+      "status": "derived",
+      "source": "NASA SP-8120, Liquid Rocket Engine Nozzles (1976), table I, printed pp. 5-6 (PDF pp. 19-20): https://ntrs.nasa.gov/api/citations/19770009165/downloads/19770009165.pdf",
+      "accessedDate": "2026-12-26",
+      "variant": "LR91-AJ-5, carried to the LR91-AJ-7 of GLV-8",
+      "conditions": "Exit diameter 64.0 in with the ablative skirt, throat 9.12 in, area ratio 49.2.",
+      "uncertainty": "Rounded to 0.1 in by the source. https://www.enginehistory.org/Rockets/RPE06/RPE06.shtml prints area ratio 45 in its AJ-7 table and 49.2 in its text; 45 would make the exit 4 % smaller.",
+      "value": 1.6256
+    }
+  ]
+}

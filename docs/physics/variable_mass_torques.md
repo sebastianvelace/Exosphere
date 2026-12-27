@@ -160,7 +160,9 @@ analytic ċ, c̈ and İ (m c̈ = Σ 2 ṁ_i ċ_i − 2 ṁ ċ; İ adds m_i J_i' 
 
 - Engines: the mount's thrust point (every engine part places it at its aft end) less the
   engine model's `NozzleExitAxialOffsetM`; `NozzleExitDiameterM` adds the uniform-disk term,
-  otherwise a point outlet. Provenance `rigid-body-mass-flux/nozzleExitStationConvention`;
+  otherwise a point outlet. The JSON field `nozzle_exit_diameter_m` (`BellExitDiameterM`) is the
+  size of the bell for drawing and sound and is not read here. Provenance
+  `rigid-body-mass-flux/nozzleExitStationConvention`;
   for the AS-506 F-1 the station is verified against the MSFC drawing (−115.36 in).
 - RCS: the declared nozzle points; vents: `vent_outlet` (Starship, estimated); a stuck
   thruster: its declared thruster (`Gemini8FlightProfile.StartStuckThruster`).

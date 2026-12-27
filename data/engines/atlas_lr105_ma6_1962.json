@@ -22,6 +22,7 @@
   "maximumSafeTemperatureK": 1360,
   "thermalTimeConstantSeconds": 3.0,
   "cooldownTimeConstantSeconds": 22.0,
+  "nozzle_exit_diameter_m": 1.215,
   "performanceMap": [
     {
       "ambientPressurePa": 101325,

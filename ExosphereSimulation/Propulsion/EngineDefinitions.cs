@@ -94,6 +94,14 @@ public sealed class EngineModelDefinition
     /// direction. Zero when the part's thrust point is its aft end at the exit plane.
     /// </summary>
     public double NozzleExitAxialOffsetM { get; set; }
+    /// <summary>
+    /// Size of the real nozzle at its exit plane (m, diameter of the gas path), for drawing, plumes
+    /// and sound. Null when not even an estimate exists. No physics reads it: the exhaust keeps
+    /// leaving through a point outlet until <see cref="NozzleExitDiameterM"/> is declared.
+    /// Requires provenance.
+    /// </summary>
+    [JsonPropertyName("nozzle_exit_diameter_m")]
+    public double? BellExitDiameterM { get; set; }
     public List<PressureThrottlePoint> PerformanceMap { get; set; } = new();
 
     public void Validate(DataProvenanceRegistry? provenance = null)
@@ -229,6 +237,10 @@ public sealed class EngineModelDefinition
             throw new InvalidDataException($"Engine model '{Id}' has an invalid nozzle exit offset.");
         if (NozzleExitDiameterM.HasValue || NozzleExitAxialOffsetM != 0.0)
             provenance?.RequireFields(Id, "nozzleExit");
+        if (BellExitDiameterM is { } bellExit && (!double.IsFinite(bellExit) || bellExit <= 0.0))
+            throw new InvalidDataException($"Engine model '{Id}' has an invalid bell exit diameter.");
+        if (BellExitDiameterM.HasValue)
+            provenance?.RequireFields(Id, "nozzleExitDiameterM");
 
         void RequireFinitePositive(params (double value, string field)[] values)
         {
