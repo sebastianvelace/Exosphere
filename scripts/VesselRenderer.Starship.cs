@@ -179,9 +179,11 @@ public partial class VesselRenderer
         PoseFlap(rig, 0.0);
 
         float length = M(shape.HingeLengthM), below = -M(shape.PivotAlongHingeM), radius = M(rootRadiusM);
+        // Local +Z leaves the hull: only the outer half exists, so nothing shows inside the skirt.
+        float from = Mathf.DegToRad(-8f), to = Mathf.DegToRad(188f);
         var strip = new HistGeo();
         strip.Lathe([new(0f, below - 0.2f * U), new(radius, below + 0.4f * U),
-            new(radius, below + length - 1.2f * U), new(0f, below + length + 0.2f * U)], 20);
+            new(radius, below + length - 1.2f * U), new(0f, below + length + 0.2f * U)], 12, from, to);
         var root = AddGeo(name + "Root", strip, tiles, FlapFrame(shape.Pose(side, 0.0), side, skirtY));
         root.SetMeta("flap_id", name);
         root.AddToGroup(StarshipFlapRootGroup);
@@ -189,9 +191,8 @@ public partial class VesselRenderer
         var knuckles = new HistGeo();
         for (int i = 0; i < hinges; i++)
         {
-            float y = below + length * (i + 0.5f) / hinges;
-            knuckles.Frustum(new Vector3(0f, y - 0.35f * U, 0f), new Vector3(0f, y + 0.35f * U, 0f),
-                radius + 0.05f * U, radius + 0.05f * U, 20, capA: true, capB: true);
+            float y = below + length * (i + 0.5f) / hinges, r = radius + 0.05f * U, half = 0.35f * U;
+            knuckles.Lathe([new(0f, y - half), new(r, y - half), new(r, y + half), new(0f, y + half)], 12, from, to);
         }
         var hinge = new MeshInstance3D { Name = name + "Hinge", Mesh = knuckles.AppendTo(null, tiles) };
         root.AddChild(hinge);
