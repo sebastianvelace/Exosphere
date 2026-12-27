@@ -5,6 +5,7 @@
   "asOfDate": "1968-12-21",
   "fuel": "RP-1",
   "oxidizer": "LOX",
+  "acousticEfficiency": 0.0066,
   "mixtureRatioOxidizerToFuel": 2.27,
   "ratedThrustSeaLevelN": 6770000,
   "ratedThrustVacuumN": 7770000,

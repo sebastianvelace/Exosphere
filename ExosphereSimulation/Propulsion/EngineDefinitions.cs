@@ -108,6 +108,11 @@ public sealed class EngineModelDefinition
     /// </summary>
     [JsonPropertyName("nozzle_exit_diameter_m")]
     public double? BellExitDiameterM { get; set; }
+    /// <summary>
+    /// Measured share of the plume's mechanical power radiated as sound. Null: the fleet value,
+    /// <see cref="Acoustics.LaunchAcoustics.DefaultAcousticEfficiency"/>. Requires provenance.
+    /// </summary>
+    public double? AcousticEfficiency { get; set; }
     public List<PressureThrottlePoint> PerformanceMap { get; set; } = new();
 
     public void Validate(DataProvenanceRegistry? provenance = null)
@@ -252,6 +257,12 @@ public sealed class EngineModelDefinition
             throw new InvalidDataException($"Engine model '{Id}' has an invalid bell exit diameter.");
         if (BellExitDiameterM.HasValue)
             provenance?.RequireFields(Id, "nozzleExitDiameterM");
+        if (AcousticEfficiency is { } efficiency)
+        {
+            if (!double.IsFinite(efficiency) || efficiency is <= 0.0 or >= 0.1)
+                throw new InvalidDataException($"Engine model '{Id}' has an invalid acoustic efficiency.");
+            provenance?.RequireFields(Id, "acousticEfficiency");
+        }
 
         void RequireFinitePositive(params (double value, string field)[] values)
         {

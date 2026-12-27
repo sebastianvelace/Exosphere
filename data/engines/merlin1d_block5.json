@@ -5,6 +5,7 @@
   "asOfDate": "2025-05-09",
   "fuel": "RP-1",
   "oxidizer": "LOX",
+  "acousticEfficiency": 0.0030,
   "mixtureRatioOxidizerToFuel": 2.56,
   "ratedThrustSeaLevelN": 845000,
   "ratedThrustVacuumN": 914000,

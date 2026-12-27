@@ -1,0 +1,142 @@
+{
+  "manifestId": "launch-acoustics-2026",
+  "records": [
+    {
+      "dataId": "launch-acoustics",
+      "field": "defaultAcousticEfficiency",
+      "status": "published",
+      "source": "Kellison and Gee, 'Sound power of NASA's lunar rockets: Space Launch System versus Saturn V', JASA Express Letters 3, 113601 (2023), https://par.nsf.gov/servlets/purl/10500729",
+      "accessedDate": "2026-12-26",
+      "variant": "Every engine without a measured value of its own",
+      "conditions": "Overall sound power of Artemis I, 202.4 dB re 1 pW, over the plume's mechanical power (half thrust times exhaust speed). AIAA 2026-3443 uses the same 0.33 % in its level prediction.",
+      "uncertainty": "Measured launches lie between about 0.2 % (Delta IV Heavy) and 0.7 % (Saturn V): -2 to +3 dB for a vehicle nobody has measured, Starship included.",
+      "value": 0.0033
+    },
+    {
+      "dataId": "merlin1d-block5-2025",
+      "field": "acousticEfficiency",
+      "status": "published",
+      "source": "Kellison, Gee and Hart, 'Falcon 9 Noise Characterization from Two Measurement Campaigns', AIAA 2026-3443, https://physics.byu.edu/docs/publication/12208",
+      "accessedDate": "2026-12-26",
+      "variant": "Merlin 1D, nine-engine first stage",
+      "conditions": "Two Vandenberg launches, stations within 1 km: 195.4 dB re 1 pW, 0.30 %.",
+      "uncertainty": "+/-0.7 dB (one standard deviation) in sound power.",
+      "value": 0.003
+    },
+    {
+      "dataId": "f1-as503-1968",
+      "field": "acousticEfficiency",
+      "status": "estimated",
+      "source": "Kellison and Gee, 'Sound power of NASA's lunar rockets: Space Launch System versus Saturn V', JASA Express Letters 3, 113601 (2023), https://par.nsf.gov/servlets/purl/10500729, table 2",
+      "accessedDate": "2026-12-26",
+      "variant": "F-1, five-engine S-IC in flight",
+      "conditions": "The paper's own prediction for launch, 204.7 dB re 1 pW: the measured static firing (202.7 dB, 0.41 %) plus 2 dB for an undeflected plume.",
+      "uncertainty": "The authors call the 2 dB somewhat arbitrary. Apollo 8 pressure data put the Saturn V 1.5 dB above SLS, which would give about 0.5 %.",
+      "value": 0.0066
+    },
+    {
+      "dataId": "f1-as506-1969",
+      "field": "acousticEfficiency",
+      "status": "estimated",
+      "source": "Kellison and Gee, 'Sound power of NASA's lunar rockets: Space Launch System versus Saturn V', JASA Express Letters 3, 113601 (2023), https://par.nsf.gov/servlets/purl/10500729, table 2",
+      "accessedDate": "2026-12-26",
+      "variant": "F-1, five-engine S-IC in flight",
+      "conditions": "The paper's own prediction for launch, 204.7 dB re 1 pW: the measured static firing (202.7 dB, 0.41 %) plus 2 dB for an undeflected plume.",
+      "uncertainty": "The authors call the 2 dB somewhat arbitrary. Apollo 8 pressure data put the Saturn V 1.5 dB above SLS, which would give about 0.5 %.",
+      "value": 0.0066
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "peakDirectivityAngleDeg",
+      "status": "published",
+      "source": "Kellison, Gee and Hart, 'Falcon 9 Noise Characterization from Two Measurement Campaigns', AIAA 2026-3443, https://physics.byu.edu/docs/publication/12208, figure 8",
+      "accessedDate": "2026-12-26",
+      "variant": "Launch noise directivity",
+      "conditions": "Mean of two launches; the plume direction is 0 degrees. SLS peaks at 66 degrees.",
+      "uncertainty": "1 dB down between 58 and 72 degrees.",
+      "value": 64.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "directivityLobe",
+      "status": "derived",
+      "source": "Kellison, Gee and Hart, 'Falcon 9 Noise Characterization from Two Measurement Campaigns', AIAA 2026-3443, https://physics.byu.edu/docs/publication/12208, figures 8 and 9",
+      "accessedDate": "2026-12-26",
+      "variant": "Overall directivity index",
+      "conditions": "Floor 0.05 plus a Gaussian lobe of 3.11 and 19 degrees half width: 5 dB at the peak as measured, 3 dB down near 48 and 79 degrees, and a mean of one over the sphere so that the lobe creates no power.",
+      "uncertainty": "The floor, -13 dB towards the vehicle's nose, follows from the closed power balance and is not a measurement. Frequency dependence is left out."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "groundPressureFactor",
+      "status": "published",
+      "source": "Kellison, Gee and Hart, 'Falcon 9 Noise Characterization from Two Measurement Campaigns', AIAA 2026-3443, https://physics.byu.edu/docs/publication/12208, equation 1",
+      "accessedDate": "2026-12-26",
+      "variant": "Microphone on the ground",
+      "conditions": "Pressure doubling at the ground in the McInerny level prediction. With it Starship's predicted maxima match the 145.4 dB contour at 1 km of Hart et al. 2025, https://physics.byu.edu/docs/publication/12231.",
+      "uncertainty": "2.0 over a hard surface; lower over soft ground.",
+      "value": 1.9
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "peakStrouhal",
+      "status": "published",
+      "source": "Eldred, NASA SP-8072 (1971), as quoted by AIAA 2024-3033, SLS aeroacoustic characteristics, https://par.nsf.gov/servlets/purl/10585019",
+      "accessedDate": "2026-12-26",
+      "variant": "Sound power spectrum of a clustered stage",
+      "conditions": "Peak frequency times effective nozzle diameter over exhaust speed. The effective diameter is that of one nozzle with the exit area of all of them.",
+      "uncertainty": "Reported peaks run from 0.010 to 0.025 depending on vehicle and on whether the spectrum is narrowband or one-third octave.",
+      "value": 0.02
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "sourceDensityScaling",
+      "status": "estimated",
+      "source": "Radiated power of a given flow is proportional to the impedance of the air around it.",
+      "accessedDate": "2026-12-26",
+      "variant": "Plume in thin air",
+      "conditions": "Sound power is multiplied by the local density over 1.225 kg/m3, at most one.",
+      "uncertainty": "No measurement of a stage's sound power against altitude was found. It sets only how the roar fades between about 10 km and vacuum."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "airAbsorption",
+      "status": "published",
+      "source": "ISO 9613-1, checked against ISO 9613-2 table 2",
+      "accessedDate": "2026-12-26",
+      "variant": "Straight path in standard air",
+      "conditions": "15 degrees C, 70 % relative humidity, one atmosphere along the whole path, applied as a one-pole low pass whose corner is where the path takes 3 dB.",
+      "uncertainty": "The one-pole filter falls more slowly than linear absorption. Finite-amplitude noise keeps its high frequencies alive over distance, which the standard leaves out, so the error has the right sign but no measured size."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "playbackCurve",
+      "status": "estimated",
+      "source": "Design choice for loudspeakers, not physics.",
+      "accessedDate": "2026-12-26",
+      "variant": "Sound pressure level to signal level",
+      "conditions": "-14 dBFS at 150 dB and 0.4 dB of signal per dB of sound, on the sum of everything the listener hears.",
+      "uncertainty": "The slope hides 60 % of every level difference. All levels before this curve are physical."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "airflowNoise",
+      "status": "published",
+      "source": "Robertson, Slone and Wang, 'Study to Define Unsteady Flow Fields and Their Statistical Characteristics', Wyle WR 75-1 (1975), equation for attached turbulent boundary layers, https://ntrs.nasa.gov/citations/19760005933",
+      "accessedDate": "2026-12-26",
+      "variant": "Skin of a vehicle in attached flow",
+      "conditions": "Root-mean-square pressure over dynamic pressure is 0.006/(1+0.14 M^2).",
+      "uncertainty": "The report notes significant scatter in the data. Separated flow and shock oscillation, which it treats apart, are louder and are left out."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "plasmaRoarDb",
+      "status": "estimated",
+      "source": "No published sound level of a hot-gas layer was found. The Apollo 11 crew reported a quiet entry without sizzling or popping (technical crew debriefing, section 15.4).",
+      "accessedDate": "2026-12-26",
+      "variant": "Outside a vehicle at the heat flux where the fireball saturates",
+      "conditions": "110 dB at the saturated flux of VehicleVisualPhysics, in proportion to the flux below it.",
+      "uncertainty": "Order of magnitude only."
+    }
+  ]
+}

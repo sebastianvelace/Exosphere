@@ -901,7 +901,7 @@ public class Part
         return thrust;
     }
 
-    private EngineModelDefinition? ResolveEngineModel(EngineInstanceState state)
+    internal EngineModelDefinition? ResolveEngineModel(EngineInstanceState state)
     {
         if (Definition.ResolvedEngineModels.TryGetValue(
                 state.EngineModelId, out var model))
