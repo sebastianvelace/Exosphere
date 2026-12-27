@@ -25,12 +25,9 @@ public partial class AudioManager
     // ── Event one-shots ────────────────────────────────────────────────────────
     private void FillEvent()
     {
-        var pb = _eventPb;
-        if (pb == null) return;
-        float dt = 1f / MixRate;
-
-        int frames = pb.GetFramesAvailable();
-        for (int i = 0; i < frames; i++)
+        const float dt = 1f / MixRate;
+        int count = Room(_eventPb);
+        for (int i = 0; i < count; i++)
         {
             float s = 0f;
             if (_event.Delay > 0f)
@@ -53,14 +50,15 @@ public partial class AudioManager
                 }
                 else
                 {
-                    s = _rng.RandfRange(-1f, 1f) * env;   // noise burst (clunk)
+                    s = _noise.Next() * env;   // noise burst (clunk)
                 }
 
                 _event.Remaining -= dt;
                 if (_event.Remaining <= 0f) _event.Active = false;
             }
-            pb.PushFrame(new Vector2(s, s));
+            _samples[i] = s;
         }
+        Push(_eventPb, count);
     }
 
     /// <summary>Queues a sound the vehicle makes, which reaches the listener with its own delay.</summary>

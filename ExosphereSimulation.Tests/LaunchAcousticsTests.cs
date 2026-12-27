@@ -23,7 +23,7 @@ public sealed class LaunchAcousticsTests
     private static double PowerLevelDb(double watts) => 10.0 * System.Math.Log10(watts / 1e-12);
 
     /// <summary>The first stage of a catalogue vehicle at full thrust on its pad.</summary>
-    private static EngineExhaust Liftoff(string variantFile)
+    internal static EngineExhaust Liftoff(string variantFile)
     {
         var vessel = VehicleVariantDefinition.LoadFromJson(Path.Combine(Data, "vehicles", variantFile))
             .Build(Catalog).ToVessel(variantFile);
@@ -32,19 +32,17 @@ public sealed class LaunchAcousticsTests
         return EngineExhaust.Sample(vessel.Parts, SeaLevelPa);
     }
 
-    /// <summary>Loudest level at a microphone on the ground, with what the air absorbs on the way.</summary>
-    private static double MaximumGroundLevelDb(EngineExhaust exhaust, double distanceM)
+    /// <summary>The loudest moment of a launch at a microphone on the ground: the lobe points at it.</summary>
+    internal static Roar LoudestOnGround(EngineExhaust exhaust, double distanceM)
     {
-        double loudest = LaunchAcoustics.Directivity(
-            System.Math.Cos(LaunchAcoustics.PeakDirectivityAngleDeg * System.Math.PI / 180.0));
-        double free = LaunchAcoustics.ReceivedMeanSquarePa2(exhaust.SoundPowerW, distanceM, loudest,
-            SeaLevelDensity, SeaLevelDensity, SoundSpeed);
-        double share = LaunchAcoustics.AbsorptionShare(
-            LaunchAcoustics.PeakFrequencyHz(exhaust.ExhaustSpeedMps, exhaust.EffectiveDiameterM),
-            LaunchAcoustics.AbsorptionCornerHz(distanceM));
-        return LaunchAcoustics.LevelDb(free * share
-            * LaunchAcoustics.GroundPressureFactor * LaunchAcoustics.GroundPressureFactor);
+        double angle = LaunchAcoustics.PeakDirectivityAngleDeg * System.Math.PI / 180.0;
+        var plume = new PlumeState(0.0, Vector3d.Zero, Vector3d.Zero,
+            new Vector3d(System.Math.Cos(angle), System.Math.Sin(angle), 0.0), 0.0, SeaLevelDensity, exhaust);
+        return plume.HeardAt(new Vector3d(distanceM, 0.0, 0.0), SeaLevelDensity, SoundSpeed, microphoneOnGround: true);
     }
+
+    private static double MaximumGroundLevelDb(EngineExhaust exhaust, double distanceM) =>
+        LaunchAcoustics.LevelDb(LoudestOnGround(exhaust, distanceM).MeanSquarePa2);
 
     /// <summary>Kellison and Gee 2023: 202.4 dB re 1 pW. Thrust and speeds from AIAA 2024-3033, table 1.</summary>
     [Fact]
@@ -137,6 +135,9 @@ public sealed class LaunchAcousticsTests
         double corner = LaunchAcoustics.AbsorptionCornerHz(10_000.0);
         Assert.Equal(3.0, LaunchAcoustics.AbsorptionDbPerM(corner) * 10_000.0, 2);
         Assert.True(LaunchAcoustics.AbsorptionCornerHz(200.0) > 5.0 * corner);
+        // Strong sound keeps its highs over the same path.
+        Assert.Equal(corner, LaunchAcoustics.PathCornerHz(10_000.0, 1.0));
+        Assert.Equal(480.0, LaunchAcoustics.PathCornerHz(10_000.0, 40.0));
     }
 
     [Fact]
@@ -158,8 +159,8 @@ public sealed class LaunchAcousticsTests
         var plume = PlumeState.At(0.0, Vector3d.Up * heightM, Vector3d.Up * speedMps, -Vector3d.Up, heightM,
             SeaLevelDensity, exhaust);
         double mach = speedMps / SoundSpeed;
-        double roar = plume.MeanSquarePa2At(Vector3d.Up * (heightM + lengthM), SeaLevelDensity, SoundSpeed)
-            * Soundscape.CaughtUpShare(mach);
+        var roar = Soundscape.Aboard(
+            plume.HeardAt(Vector3d.Up * (heightM + lengthM), SeaLevelDensity, SoundSpeed), place, mach);
         return Soundscape.Hear(place, roar, exhaust.SoundPowerW, 0.5 * SeaLevelDensity * speedMps * speedMps,
             mach, 0.0, SeaLevelDensity, heightM);
     }
@@ -182,7 +183,7 @@ public sealed class LaunchAcousticsTests
         Assert.True(liftoff - later >= 6.0, $"{liftoff:F1} to {later:F1} dBFS");
 
         // In orbit the fans remain, 20 to 40 dB under the launch.
-        double orbit = PlaybackDb(Soundscape.Hear(ListenerPlace.Cabin, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 300_000.0));
+        double orbit = PlaybackDb(Soundscape.Hear(ListenerPlace.Cabin, default, 0.0, 0.0, 0.0, 0.0, 0.0, 300_000.0));
         Assert.InRange(liftoff - orbit, 20.0, 40.0);
     }
 
@@ -191,7 +192,7 @@ public sealed class LaunchAcousticsTests
     {
         var exhaust = Liftoff(Starship);
         var plume = PlumeState.At(0.0, Vector3d.Zero, Vector3d.Zero, -Vector3d.Up, 100_000.0, 0.0, exhaust);
-        double roar = plume.MeanSquarePa2At(new Vector3d(100.0, 0.0, 0.0), 0.0, 0.0);
+        var roar = plume.HeardAt(new Vector3d(100.0, 0.0, 0.0), 0.0, 0.0);
         foreach (double watts in new[] { 0.0, exhaust.SoundPowerW })
         {
             var outside = Soundscape.Hear(ListenerPlace.Outside, roar, watts, 0.0, 0.0, 0.0, 0.0, 2.0);
@@ -200,6 +201,17 @@ public sealed class LaunchAcousticsTests
         }
         var hull = Soundscape.Hear(ListenerPlace.Hull, roar, exhaust.SoundPowerW, 0.0, 0.0, 0.0, 0.0, 2.0);
         Assert.True(hull.Structure > 0.0 && hull.Engine == 0.0 && hull.Ambience == 0.0);
+    }
+
+    /// <summary>The flow along the skin fades with distance from outside, and a microphone on the skin has all of it.</summary>
+    [Fact]
+    public void AirflowNoiseBelongsToTheVehicle()
+    {
+        double At(ListenerPlace place, double lengths) => LaunchAcoustics.LevelDb(Soundscape.Hear(
+            place, default, 0.0, 30_000.0, 0.8, 0.0, SeaLevelDensity, 5_000.0, lengths).Airflow);
+        Assert.InRange(At(ListenerPlace.Hull, 0.0), 135.0, 145.0);
+        Assert.Equal(6.0, At(ListenerPlace.Outside, 80.0) - At(ListenerPlace.Outside, 160.0), 0.2);
+        Assert.True(At(ListenerPlace.Outside, 80.0) < At(ListenerPlace.Hull, 0.0) - 35.0);
     }
 
     [Fact]
@@ -215,7 +227,7 @@ public sealed class LaunchAcousticsTests
     [Fact]
     public void ACapsuleEntryStaysNearTheCabinFans()
     {
-        var entry = Soundscape.Hear(ListenerPlace.Cabin, 0.0, 0.0, 25_000.0, 25.0, 1.0, 1e-4, 60_000.0);
+        var entry = Soundscape.Hear(ListenerPlace.Cabin, default, 0.0, 25_000.0, 25.0, 1.0, 1e-4, 60_000.0);
         Assert.InRange(LaunchAcoustics.LevelDb(entry.Total) - Soundscape.MachineryDb, 0.0, 12.0);
     }
 
@@ -226,6 +238,14 @@ public sealed class LaunchAcousticsTests
         { "groundPressureFactor", LaunchAcoustics.GroundPressureFactor },
         { "peakStrouhal", LaunchAcoustics.PeakStrouhal },
         { "sourceRegionDiameters", PlumeState.SourceRegionDiameters },
+        { "shockCornerHzPerPa", LaunchAcoustics.ShockCornerHzPerPa },
+        { "maximumShockShare", LaunchAcoustics.MaximumShockShare },
+        { "crackleOnset", LaunchAcoustics.CrackleOnset },
+        { "crackleSaturation", LaunchAcoustics.CrackleSaturation },
+        { "shocksPerPeakPeriod", RocketNoiseSynth.ShocksPerPeakPeriod },
+        { "audibleFloorHz", LaunchAcoustics.AudibleFloorHz },
+        { "structurePeakHz", Soundscape.StructurePeakHz },
+        { "structureCornerHz", Soundscape.StructureCornerHz },
         { "hullLossDb", Soundscape.HullLossDb },
         { "structurePathLossDb", Soundscape.StructurePathLossDb },
         { "machineryDb", Soundscape.MachineryDb },

@@ -35,7 +35,7 @@ public readonly record struct EngineExhaust(double ThrustN, double SoundPowerW, 
             double speed = engineThrust / massFlow;
             thrust += engineThrust;
             weightedSpeed += engineThrust * speed;
-            double diameter = model?.BellExitDiameterM ?? 0.0;
+            double diameter = model?.BellExitDiameterM ?? LaunchAcoustics.TypicalExitDiameterM(engineThrust);
             squaredDiameters += diameter * diameter;
             power += LaunchAcoustics.SoundPowerW(engineThrust, speed,
                 model?.AcousticEfficiency ?? LaunchAcoustics.DefaultAcousticEfficiency);

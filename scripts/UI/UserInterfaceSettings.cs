@@ -233,7 +233,7 @@ public static class UiText
         ["hud_full"] = ("BROADCAST + DIAGNOSTICS", "TRANSMISIÓN + DIAGNÓSTICOS"),
         ["hud_clean"] = ("NAVBALL ONLY", "SOLO NAVBALL"),
         ["sound_volume"] = ("SOUND VOLUME", "VOLUMEN DEL SONIDO"),
-        ["sound_note"] = ("In space, outside views are silent: there is no air to carry sound. Cabin and hull views hear the vehicle through its structure.", "En el espacio, las vistas exteriores son silenciosas: no hay aire que transporte el sonido. Las vistas de cabina y casco oyen el vehículo a través de su estructura."),
+        ["sound_note"] = ("In space, outside views are silent: there is no air to carry sound. Cabin and hull views hear the vehicle through its structure. The ground camera hears it late, about three seconds per kilometre.", "En el espacio, las vistas exteriores son silenciosas: no hay aire que transporte el sonido. Las vistas de cabina y casco oyen el vehículo a través de su estructura. La cámara en tierra lo oye tarde, unos tres segundos por kilómetro."),
         ["scale"] = ("UI SCALE", "ESCALA DE INTERFAZ"),
         ["close"] = ("CLOSE", "CERRAR"),
         ["no_saves"] = ("No saved flights yet.", "Aún no hay partidas guardadas."),

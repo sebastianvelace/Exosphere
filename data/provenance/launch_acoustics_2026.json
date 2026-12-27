@@ -115,8 +115,8 @@
       "source": "Design choice for loudspeakers, not physics.",
       "accessedDate": "2026-12-26",
       "variant": "Sound pressure level to signal level",
-      "conditions": "-14 dBFS at 150 dB and 0.4 dB of signal per dB of sound, on the sum of everything the listener hears.",
-      "uncertainty": "The slope hides 60 % of every level difference. All levels before this curve are physical."
+      "conditions": "-11 dBFS at 150 dB and 0.45 dB of signal per dB of sound, on the sum of everything the listener hears above 20 Hz.",
+      "uncertainty": "The slope hides 55 % of every level difference. All levels before this curve are physical."
     },
     {
       "dataId": "launch-acoustics",
@@ -165,12 +165,12 @@
       "dataId": "launch-acoustics",
       "field": "structurePathLossDb",
       "status": "estimated",
-      "source": "No published level of structure-borne engine noise in a cabin was found.",
+      "source": "No published level of structure-borne engine noise in a cabin was found. Apollo 11 technical crew debriefing, section 3.5, https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11tcdb.html: severe noise until the tower was clear, quieter after it.",
       "accessedDate": "2026-12-26",
       "variant": "Engine vibration heard on the hull and in the cabin",
-      "conditions": "Level is the plume's sound power level minus this figure. It puts Super Heavy at 100 dB and the lunar module's descent engine just above the cabin fans.",
+      "conditions": "Level is the plume's sound power level minus this figure. Set so that a cabin quietens by 6 dB of signal once the vehicle has left the ground and only the structure still carries the engines. It puts Super Heavy at 96 dB and the lunar module's descent engine at the level of the cabin fans.",
       "uncertainty": "+/-10 dB.",
-      "value": 106.0
+      "value": 110.0
     },
     {
       "dataId": "launch-acoustics",
@@ -193,6 +193,124 @@
       "conditions": "Falls 6 dB per doubling of height above 100 m and with air density.",
       "uncertainty": "+/-10 dB.",
       "value": 60.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "roarSpectrum",
+      "status": "published",
+      "source": "Kellison, Gee and Hart, 'Falcon 9 Noise Characterization from Two Measurement Campaigns', AIAA 2026-3443, https://physics.byu.edu/docs/publication/12208, section V; AIAA 2024-3033, SLS aeroacoustic characteristics, https://par.nsf.gov/servlets/purl/10585019, section IV.B",
+      "accessedDate": "2026-12-27",
+      "variant": "One-third-octave spectrum of launch noise",
+      "conditions": "Both vehicles fall 10 dB per decade above the peak, the mark of shocks: Falcon 9 over the whole band recorded at 750 m. The synthesis is one decay with a high pass at half its corner, which peaks at 1.30 times the corner.",
+      "uncertainty": "The slope below the peak was not matched to a measurement."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "shockCornerHzPerPa",
+      "status": "calibrated",
+      "source": "Gee et al., 'Starship super heavy acoustics: Far-field noise measurements during launch and the first-ever booster catch', JASA Express Letters (2024), https://aipp.silverchair-cdn.com/article-minimal/3320807",
+      "accessedDate": "2026-12-27",
+      "variant": "Launch noise at a distance",
+      "conditions": "Frequency at which the path has taken 3 dB, per pascal of rms pressure. Least-squares fit to the A-weighted maxima measured at 10 km (Starship 105 dBA, SLS 7.5 dB and Falcon 9 17.3 dB under it) from the unweighted levels of this model.",
+      "uncertainty": "The fit leaves -2.5 dB for Starship, +3.3 dB for SLS and -0.3 dB for Falcon 9. Falcon 9 at 750 m kept its slope to higher frequencies than this gives.",
+      "value": 12.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "maximumShockShare",
+      "status": "estimated",
+      "source": "Bassett et al., 'Far field peak directivity of rocket noise during three GEM 63 static firings', Proceedings of Meetings on Acoustics 39, 040004 (2021), https://physics.byu.edu/docs/publication/3657",
+      "accessedDate": "2026-12-27",
+      "variant": "Crackling plumes",
+      "conditions": "Share of the power of the pressure derivative that comes as shocks. With the shock rate below it gives a derivative skewness of 10 to 25 at the source for launch vehicles; the GEM 63 firings far exceeded 9, the threshold of intense crackle.",
+      "uncertainty": "No published skewness value for the vehicles of the catalogue was found; +/-0.2.",
+      "value": 0.6
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "crackleOnset",
+      "status": "estimated",
+      "source": "Weak-shock steepening of a spherical wave; no measurement of which small engines crackle was found.",
+      "accessedDate": "2026-12-27",
+      "variant": "Any plume in air",
+      "conditions": "Steepening per factor e of distance, 2 pi f 1.2 p r/(rho c^3), under which the synthesis has no shocks. The lunar module and service module engines are under it.",
+      "uncertainty": "Factor of 2.",
+      "value": 0.02
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "crackleSaturation",
+      "status": "estimated",
+      "source": "Bassett et al., 'Far field peak directivity of rocket noise during three GEM 63 static firings', Proceedings of Meetings on Acoustics 39, 040004 (2021), https://physics.byu.edu/docs/publication/3657",
+      "accessedDate": "2026-12-27",
+      "variant": "Any plume in air",
+      "conditions": "The same number from which the synthesis has its full share of shocks. The GEM 63 motor (1.65 MN, 1.49 m exit), which crackles intensely, is at about 0.09.",
+      "uncertainty": "Factor of 2.",
+      "value": 0.09
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "shocksPerPeakPeriod",
+      "status": "estimated",
+      "source": "Bassett et al., 'Far field peak directivity of rocket noise during three GEM 63 static firings', Proceedings of Meetings on Acoustics 39, 040004 (2021), https://physics.byu.edu/docs/publication/3657",
+      "accessedDate": "2026-12-27",
+      "variant": "Crackling plumes",
+      "conditions": "Shocks in one period of the peak frequency: 83 a second for Super Heavy and 200 for Falcon 9.",
+      "uncertainty": "Factor of 3; chosen with the share so that the derivative skewness is that of intense crackle.",
+      "value": 10.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "typicalExitDiameter",
+      "status": "derived",
+      "source": "Thrust and nozzle exit diameter of the sea-level engines in data/engines (data/provenance/nozzle_exits_2026.json).",
+      "accessedDate": "2026-12-27",
+      "variant": "Engines without a published nozzle exit diameter",
+      "conditions": "1.1 mm per root newton of thrust. It only sets the pitch of the roar.",
+      "uncertainty": "The catalogue spans 0.9 mm (Raptor) to 1.4 mm (F-1, 1961 engines)."
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "structurePeakHz",
+      "status": "estimated",
+      "source": "NASA-STD-7001A, Payload Vibroacoustic Test Criteria, minimum workmanship random vibration, https://standards.nasa.gov/sites/default/files/standards/NASA/B/0/Historical/nasa-std-7001a.pdf",
+      "accessedDate": "2026-12-27",
+      "variant": "Engine vibration heard on the hull and in the cabin",
+      "conditions": "Lower end of the flat part (80 to 500 Hz) of the vibration spectrum that hardware is tested to.",
+      "uncertainty": "A test level, not a recording of a cabin.",
+      "value": 80.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "structureCornerHz",
+      "status": "estimated",
+      "source": "NASA-STD-7001A, as above.",
+      "accessedDate": "2026-12-27",
+      "variant": "Engine noise through a structure or a cabin wall",
+      "conditions": "Upper end of the flat part; the level falls above it. Used as the corner of the cabin wall too.",
+      "uncertainty": "A test level, not a recording of a cabin.",
+      "value": 500.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "audibleFloorHz",
+      "status": "estimated",
+      "source": "Design choice for loudspeakers, not physics: the lower limit of hearing by convention.",
+      "accessedDate": "2026-12-27",
+      "variant": "All engine voices as played",
+      "conditions": "A second-order high pass at 20 Hz. The synthesis has its peak where the plume does (8 Hz for Super Heavy, 6.5 Hz for the Saturn V); in the game's output those two vehicles are loudest near 25 Hz instead. Everything above keeps its spectrum.",
+      "uncertainty": "Leaves out the part of the largest launches that is felt.",
+      "value": 20.0
+    },
+    {
+      "dataId": "launch-acoustics",
+      "field": "airflowDistance",
+      "status": "estimated",
+      "source": "Spherical spreading beyond the size of the source; no measurement of a launch vehicle's aerodynamic noise from outside was found.",
+      "accessedDate": "2026-12-27",
+      "variant": "Airflow and entry noise from an outside view",
+      "conditions": "Skin pressure divided by one plus the distance in vehicle lengths.",
+      "uncertainty": "An upper bound: most of the pressure on the skin is carried along by the flow and does not radiate."
     }
   ]
 }

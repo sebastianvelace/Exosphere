@@ -12,8 +12,9 @@ using Exosphere.Simulation.Acoustics;
 /// AudioManager.Levels.cs, and one curve turns the sum into a signal level
 /// (<see cref="LaunchAcoustics.PlaybackDbFs"/>), so loudness follows thrust, exhaust speed and distance:
 ///
-///   • Engine roar — what the air carries from the plume to the listener, who stands at the camera. The
-///     ground camera hears it late and Doppler shifted (<see cref="RetardedSource"/>).
+///   • Engine roar — turbulence and crackle (<see cref="RocketNoiseSynth"/>) that the air carries from the
+///     plume to the listener, who stands at the camera. The ground camera hears it late and Doppler shifted
+///     (<see cref="RetardedSource"/>).
 ///   • Structure-borne rumble — what the airframe conducts to the hull and cabin views.
 ///   • Airflow — boundary-layer noise from dynamic pressure, brighter with Mach, loudest at Max-Q.
 ///   • Re-entry roar — gated on the same convective heat flux as the fireball.
@@ -55,20 +56,23 @@ public partial class AudioManager : Node
     private AudioStreamGeneratorPlayback? _eventPb;
 
     // ── Persistent synthesis state (keeps buffers continuous) ─────────────────
-    private readonly RandomNumberGenerator _rng = new();
+    private readonly RocketNoiseSynth _roarSynth =
+        new(MixRate, (uint)System.Random.Shared.Next(), LaunchAcoustics.AudibleFloorHz);
+    private readonly RocketNoiseSynth _structureSynth =
+        new(MixRate, (uint)System.Random.Shared.Next(), LaunchAcoustics.AudibleFloorHz);
+    private NoiseSource _noise = new((uint)System.Random.Shared.Next());
+
+    // A fill is written here and pushed whole; a call into the engine per sample costs more than the sample.
+    private readonly float[] _samples = new float[8192];
+    private readonly Vector2[] _frames = new Vector2[8192];
 
     // One-pole filter memories.
-    private float _slLpA, _slLpB;        // cascaded low-pass for the SL roar
-    private float _slCrackleLp;          // smoothed amplitude-modulation envelope
-    private float _vacLpA, _vacLpB;      // cascaded low-pass for the structure-borne rumble
     private float _ambLpA, _ambLpB;      // deep ambient rumble filter
     private float _aeroLp;               // splits airflow noise into dull body / shear top
     private float _plasmaLpA, _plasmaLpB; // cascaded low-pass for the plasma roar
     private float _plasmaCrackle;        // decaying envelope for sparse ionisation pops
     private float _buffetEnv;            // smoothed random envelope driving the shake
 
-    private float _slPhase;              // sub-oscillator phase for the roar body
-    private float _vacRingPhase;         // metallic hull resonance for the structure path
     private float _ambPhase;             // slow swell phase for the ambient pad
     private float _plasmaSubPhase;       // sub-bass body under the plasma roar
     private float _buffetPhase;          // low-frequency shake carried in the buffet AM
@@ -82,7 +86,7 @@ public partial class AudioManager : Node
     public override void _Ready()
     {
         Instance = this;
-        _rng.Randomize();
+        _structureSynth.Tune(Soundscape.StructurePeakHz, Soundscape.StructureCornerHz, shockShare: 0.0);
 
         SetupBuses();
 
@@ -184,8 +188,6 @@ public partial class AudioManager : Node
         _plasmaLevel    = Glide(_plasmaLevel,    _sampled.Gain(_sampled.Plasma),    k);
         _ambienceLevel  = Glide(_ambienceLevel,  _sampled.Gain(_sampled.Ambience),  k);
         _buffetDepth    = Mathf.Lerp(_buffetDepth, _sampledBuffetDepth, k);
-        if (_engineSlPlayer != null)
-            _engineSlPlayer.PitchScale = Mathf.Lerp(_engineSlPlayer.PitchScale, _sampledDoppler, k);
 
         // Timbre moves more slowly than level so the Mach sweep glides instead of stepping.
         _aeroBright = Mathf.Lerp(_aeroBright, _sampledBrightness, 1f - Mathf.Exp(-delta * 2f));
@@ -195,87 +197,61 @@ public partial class AudioManager : Node
     private static float Glide(float level, double target, float blend) =>
         target <= 0.0 && level < 1e-5f ? 0f : Mathf.Lerp(level, (float)target, blend);
 
-    // ── Sea-level engine roar ──────────────────────────────────────────────────
-    private void FillEngineSl()
+    /// <summary>Samples a voice can take now, at most one fill.</summary>
+    private int Room(AudioStreamGeneratorPlayback? playback) =>
+        playback == null ? 0 : System.Math.Min(playback.GetFramesAvailable(), _samples.Length);
+
+    /// <summary>Sends the first samples of the fill to a voice, the same to both ears.</summary>
+    private void Push(AudioStreamGeneratorPlayback? playback, int count)
     {
-        var pb = _engineSlPb;
-        if (pb == null) return;
-
-        int frames = pb.GetFramesAvailable();
-        for (int i = 0; i < frames; i++)
-        {
-            // White noise → cascaded one-pole low-pass ⇒ ~60–400 Hz body.
-            float noise = _rng.RandfRange(-1f, 1f);
-            _slLpA += 0.12f * (noise  - _slLpA);
-            _slLpB += 0.20f * (_slLpA - _slLpB);
-            float body = _slLpB * 6f;
-
-            // Low sub-rumble sine for chest weight (~38 Hz).
-            _slPhase += Mathf.Tau * 38f / MixRate;
-            if (_slPhase > Mathf.Tau) _slPhase -= Mathf.Tau;
-            float sub = Mathf.Sin(_slPhase) * 0.35f;
-
-            // Crackle: smoothed rectified noise modulates amplitude.
-            float crk = Mathf.Abs(_rng.RandfRange(-1f, 1f));
-            _slCrackleLp += 0.08f * (crk - _slCrackleLp);
-            float am = 0.65f + 0.55f * _slCrackleLp;
-
-            float s = (body + sub) * am * 1.46f * _engineLevel;
-            pb.PushFrame(new Vector2(s, s));
-        }
+        if (playback == null || count == 0) return;
+        for (int i = 0; i < count; i++) _frames[i] = new Vector2(_samples[i], _samples[i]);
+        playback.PushBuffer(new System.ReadOnlySpan<Vector2>(_frames, 0, count));
     }
 
-    // ── Structure-borne engine rumble (the vacuum path) ───────────────────────
+    // ── Engine roar, through the air ───────────────────────────────────────────
+    private void FillEngineSl()
+    {
+        int count = Room(_engineSlPb);
+        _roarSynth.Fill(_samples.AsSpan(0, count), _engineLevel);
+        Push(_engineSlPb, count);
+    }
+
+    // ── Engine rumble, through the structure ───────────────────────────────────
     private void FillEngineVac()
     {
-        var pb = _engineVacPb;
-        if (pb == null) return;
-
-        int frames = pb.GetFramesAvailable();
-        for (int i = 0; i < frames; i++)
-        {
-            // With no air to carry it, the roar reaches the crew only by conduction
-            // through the airframe. A hull is a low-pass filter: the bright top of the
-            // spectrum never makes it, so this is a dull rumble, not an open-air hiss.
-            float noise = _rng.RandfRange(-1f, 1f);
-            _vacLpA += 0.09f * (noise   - _vacLpA);
-            _vacLpB += 0.15f * (_vacLpA - _vacLpB);
-            float body = _vacLpB * 5.5f;
-
-            // A faint metallic resonance is the one thing the structure does add.
-            _vacRingPhase += Mathf.Tau * 210f / MixRate;
-            if (_vacRingPhase > Mathf.Tau) _vacRingPhase -= Mathf.Tau;
-            float ring = Mathf.Sin(_vacRingPhase) * 0.12f;
-
-            float s = (body + ring) * 1.80f * _structureLevel;
-            pb.PushFrame(new Vector2(s, s));
-        }
+        int count = Room(_engineVacPb);
+        _structureSynth.Fill(_samples.AsSpan(0, count), _structureLevel);
+        Push(_engineVacPb, count);
     }
 
     // ── Aerodynamic airflow + re-entry plasma ─────────────────────────────────
     private void FillAero()
     {
-        var pb = _aeroPb;
-        if (pb == null) return;
-
-        int frames = pb.GetFramesAvailable();
-        for (int i = 0; i < frames; i++)
+        int count = Room(_aeroPb);
+        if (_airflowLevel == 0f && _plasmaLevel == 0f)
+        {
+            _samples.AsSpan(0, count).Clear();
+            Push(_aeroPb, count);
+            return;
+        }
+        for (int i = 0; i < count; i++)
         {
             // ── Airflow: split one noise source into a dull body and a shear top, then
             // crossfade by Mach. Subsonic flight rushes; hypersonic flight hisses.
-            float noise = _rng.RandfRange(-1f, 1f);
+            float noise = _noise.Next();
             _aeroLp += 0.08f * (noise - _aeroLp);
             float dull  = _aeroLp * 8.5f;
             float shear = (noise - _aeroLp) * 1.84f;
             float airflow = Mathf.Lerp(dull, shear, _aeroBright) * _airflowLevel;
 
             // ── Plasma: deep filtered roar with sparse ionisation crackle on top.
-            float pn = _rng.RandfRange(-1f, 1f);
+            float pn = _noise.Next();
             _plasmaLpA += 0.05f * (pn         - _plasmaLpA);
             _plasmaLpB += 0.10f * (_plasmaLpA - _plasmaLpB);
             float roar = _plasmaLpB * 7f;
 
-            if (_rng.Randf() > 0.9992f) _plasmaCrackle = _rng.RandfRange(-1f, 1f);
+            if (_noise.Next() > 0.9984f) _plasmaCrackle = _noise.Next();
             _plasmaCrackle *= 0.9985f;   // exponential decay of each pop
 
             _plasmaSubPhase += Mathf.Tau * 46f / MixRate;
@@ -286,28 +262,26 @@ public partial class AudioManager : Node
 
             // ── Buffet: a slow random envelope plus a ~17 Hz shake, modulating both.
             // Depth is zero in smooth flow, so this costs nothing outside the rough bits.
-            _buffetEnv += 0.004f * (Mathf.Abs(_rng.RandfRange(-1f, 1f)) - _buffetEnv);
+            _buffetEnv += 0.004f * (Mathf.Abs(_noise.Next()) - _buffetEnv);
             _buffetPhase += Mathf.Tau * 17f / MixRate;
             if (_buffetPhase > Mathf.Tau) _buffetPhase -= Mathf.Tau;
             float shake = 0.5f + 0.5f * Mathf.Sin(_buffetPhase);
             float am = 1f - _buffetDepth * (0.55f * _buffetEnv + 0.45f * shake);
 
             float s = (airflow + plasma) * am;
-            pb.PushFrame(new Vector2(s, s));
+            _samples[i] = s;
         }
+        Push(_aeroPb, count);
     }
 
     // ── Ambient pad ────────────────────────────────────────────────────────────
     private void FillAmbient()
     {
-        var pb = _ambientPb;
-        if (pb == null) return;
-
-        int frames = pb.GetFramesAvailable();
-        for (int i = 0; i < frames; i++)
+        int count = Room(_ambientPb);
+        for (int i = 0; i < count; i++)
         {
             // Very low filtered noise ⇒ wind/pad rumble, or the fans of a cabin.
-            float noise = _rng.RandfRange(-1f, 1f);
+            float noise = _noise.Next();
             _ambLpA += 0.04f * (noise  - _ambLpA);
             _ambLpB += 0.08f * (_ambLpA - _ambLpB);
 
@@ -317,7 +291,8 @@ public partial class AudioManager : Node
             float swell = _sampledGusts ? 1f + 0.4f * Mathf.Sin(_ambPhase) : 1f;
 
             float s = _ambLpB * 14.4f * swell * _ambienceLevel;
-            pb.PushFrame(new Vector2(s, s));
+            _samples[i] = s;
         }
+        Push(_ambientPb, count);
     }
 }

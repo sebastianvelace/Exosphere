@@ -38,7 +38,6 @@ public partial class AudioManager
     // What the engines did, for a listener whom the sound reaches late. It records in every view.
     private readonly RetardedSource _flown = new();
     private CelestialBody? _flownBody;
-    private float _sampledDoppler = 1f;
 
     private static ListenerPlace PlaceOf(CameraView? view) => view switch
     {
@@ -54,7 +53,6 @@ public partial class AudioManager
         _sampledBrightness = _sampledBuffetDepth = 0f;
         _soundCarries = true;
         _soundDelay = 0.0;
-        _sampledDoppler = 1f;
         if (vessel == null || universe == null) return;
 
         // Whatever body we are actually flying at: a Mars entry has to sound like a Mars entry.
@@ -94,24 +92,25 @@ public partial class AudioManager
         _flownBody = body;
         _flown.Record(plume, soundSpeed, secondsPerMetre);
 
-        double roar = 0.0;
+        var roar = default(Roar);
         if (place == ListenerPlace.Ground)
         {
             _soundDelay = (plume.Position - earFixed).Magnitude * secondsPerMetre;
             if (_flown.TryHear(universe.CurrentTime, earFixed, out var heard, out double doppler))
             {
-                roar = heard.MeanSquarePa2At(earFixed, earDensity, earSoundSpeed, microphoneOnGround: true);
-                _sampledDoppler = (float)doppler;
+                roar = heard.HeardAt(earFixed, earDensity, earSoundSpeed, microphoneOnGround: true);
+                roar = roar with { PeakHz = roar.PeakHz * doppler };
             }
         }
         else if (exhaust.ThrustN > 0.0 && soundSpeed > 0.0)
         {
             // The chase camera has no microphone to copy: it hears the vehicle at its distance, without delay.
-            roar = plume.MeanSquarePa2At(earFixed, earDensity, earSoundSpeed);
+            roar = plume.HeardAt(earFixed, earDensity, earSoundSpeed);
             if (place != ListenerPlace.Outside)
-                roar *= Soundscape.CaughtUpShare(
+                roar = Soundscape.Aboard(roar, place,
                     plume.Velocity.Dot((earFixed - plume.Position).Normalized) / soundSpeed);
         }
+        if (roar.PeakHz > 0.0) _roarSynth.Tune(roar.PeakHz, roar.CornerHz, roar.ShockShare);
 
         // Plasma roar rides the flux gate the visuals use, including its descending gate: flux alone
         // crosses 25 kW/m² during ascent above ~40 km, where no fireball is drawn.
@@ -122,7 +121,7 @@ public partial class AudioManager
             : 0f;
 
         _sampled = Soundscape.Hear(place, roar, exhaust.SoundPowerW, rho > 0.0 ? q : 0.0, mach, plasma,
-            earDensity, earAltitude);
+            earDensity, earAltitude, (ear - vessel.Position).Magnitude / System.Math.Max(1.0, vessel.VehicleLength));
         _soundCarries = place is ListenerPlace.Hull or ListenerPlace.Cabin || earDensity > 0.0;
         _sampledGusts = place != ListenerPlace.Cabin;
         _sampledBrightness = Mathf.Clamp((float)mach / MachRef, 0f, 1f);
