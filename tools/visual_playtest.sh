@@ -4688,9 +4688,11 @@ public partial class _PlaytestShot : Node
             if (hinge?.Mesh != null) hinges++;
 
             int surfaces = blade?.Mesh?.GetSurfaceCount() ?? 0;
-            bool steelFace = UsesShader(blade, 0, "steel.gdshader");
+            // The forward flaps are bare on the leeward face; the aft flaps are tiled on both.
+            bool leewardFace = UsesShader(blade, 0,
+                flapName.StartsWith("Aft", StringComparison.Ordinal) ? "heat_tile.gdshader" : "steel.gdshader");
             bool tpsFace = UsesShader(blade, 1, "heat_tile.gdshader");
-            if (surfaces == 2 && steelFace && tpsFace) materialSplits++;
+            if (surfaces == 2 && leewardFace && tpsFace) materialSplits++;
             float tpsWindwardDot = float.NaN;
             if (blade != null && renderer != null)
             {
@@ -4730,7 +4732,7 @@ public partial class _PlaytestShot : Node
             Vector3 size = blade?.Mesh?.GetAabb().Size ?? Vector3.Zero;
             _log.WriteLine($"FLAP_NODE slug={slug} name={flapName} "
                 + $"mesh={blade?.Mesh != null} root={root?.Mesh != null} hinge={hinge?.Mesh != null} "
-                + $"surfaces={surfaces} steelFace={steelFace} tpsFace={tpsFace} "
+                + $"surfaces={surfaces} leewardFace={leewardFace} tpsFace={tpsFace} "
                 + $"tpsWindwardDot={tpsWindwardDot:F3} "
                 + $"size={size.X:F3},{size.Y:F3},{size.Z:F3} "
                 + $"screenWidth={screenWidth:F2} screenHeight={screenHeight:F2} inFront={inFront}");
@@ -4746,7 +4748,7 @@ public partial class _PlaytestShot : Node
     {
         if (mesh?.Mesh == null || surface < 0 || surface >= mesh.Mesh.GetSurfaceCount())
             return false;
-        return mesh.GetSurfaceOverrideMaterial(surface) is ShaderMaterial material
+        return mesh.GetActiveMaterial(surface) is ShaderMaterial material
             && material.Shader?.ResourcePath.EndsWith(suffix, StringComparison.Ordinal) == true;
     }
 

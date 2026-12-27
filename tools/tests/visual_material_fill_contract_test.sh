@@ -7,19 +7,19 @@ fail() { echo "visual_material_fill_contract_test: FAIL: $*" >&2; exit 1; }
 shader="$ROOT/assets/shaders/steel.gdshader"
 tile_shader="$ROOT/assets/shaders/heat_tile.gdshader"
 renderer="$ROOT/scripts/VesselRenderer.cs"
+starship="$ROOT/scripts/VesselRenderer.Starship.cs"
 
-rg -q 'var noseBlack = TileMat\(rimStrength: 0\.035f, tileScale: 13\.0f\)' "$renderer" \
+rg -q 'var noseBlack = TileMat\(rimStrength: 0\.035f, tileScale: 13\.0f\)' "$starship" \
   || fail "Starship nose is not assigned the dedicated black TPS material"
-rg -q 'RegisterTileMat\(TileCharZone\.Nose, noseBlack\)' "$renderer" \
+rg -q 'RegisterTileMat\(TileCharZone\.Nose, noseBlack\)' "$starship" \
   || fail "Starship nose TPS does not participate in thermal presentation"
-rg -q 'BuildOgiveSectorMesh\(noseLen, OgiveR,' "$renderer" \
-  || fail "Starship ogive is not split into bounded material sectors"
-rg -q 'AddMesh\("NoseTPS",' "$renderer" \
-  || fail "Starship nose has no dedicated windward TPS sector"
-rg -q 'AddMesh\("NoseSteel",' "$renderer" \
-  || fail "Starship nose has no leeward stainless-steel sector"
-rg -q 'Mathf\.Tau - noseTpsArc' "$renderer" \
-  || fail "Starship nose steel sector does not complement the TPS coverage"
+rg -Uq 'AddHullZone\("Nose",[^;]*noseBlack, shipSteel' "$starship" \
+  || fail "Starship nose is not split into a windward TPS sector and a leeward steel sector"
+rg -Uq 'AddHullZone\("Skirt", 0\.0,[^;]*bellyTiles, shipSteel' "$starship" \
+  || fail "Starship windward TPS does not reach the skirt edge"
+rg -Fq 'shield.Lathe(profile, 48, Mathf.Pi - line, Mathf.Pi + line);' "$starship" \
+  && rg -Fq 'leeward.Lathe(profile, 32, Mathf.Pi + line, Mathf.Pi * 3f - line);' "$starship" \
+  || fail "Starship steel sector does not complement the TPS coverage"
 
 rg -q 'uniform float fill_strength' "$shader" \
   || fail "steel shader has no bounded presentation fill uniform"
@@ -77,31 +77,25 @@ rg -Fq 'surface.SetNormal(new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)))' 
   || fail "Starship TPS sector does not carry explicit outward normals"
 rg -Fq 'surface.AddIndex(i11);' "$renderer" \
   || fail "Starship TPS sector lacks exterior-facing triangle winding"
-rg -q 'BuildStarshipFlapMesh' "$renderer" \
+rg -q 'BuildStarshipFlapMesh' "$starship" \
   || fail "Starship flaps still lack a tapered aerodynamic mesh"
-rg -q 'AddFlap\("FwdFlapL".*2\.05f, 0\.91f' "$renderer" \
-  && rg -q 'fwdFlapTiles, shipSteel, tipSpanFraction: 0\.56f' "$renderer" \
-  || fail "Starship forward flaps are not using bounded image-derived proportions"
-rg -q 'AddFlap\("AftFlapL".*3\.95f, 1\.32f' "$renderer" \
-  && rg -q 'aftFlapTiles, shipSteel, tipSpanFraction: 0\.60f' "$renderer" \
-  || fail "Starship aft flaps are not using bounded image-derived proportions"
-rg -q 'BuildStarshipFlapRootFairingMesh' "$renderer" \
-  && rg -q 'BuildExtrudedPlanformMesh' "$renderer" \
-  || fail "Starship flap roots and blades are not using bounded extruded planforms"
-rg -q 'splitTopSurface: true' "$renderer" \
-  && rg -q 'blade\.SetSurfaceOverrideMaterial\(0, rootMat\)' "$renderer" \
-  && rg -q 'blade\.SetSurfaceOverrideMaterial\(1, bladeMat\)' "$renderer" \
-  || fail "Starship flaps do not separate leeward steel from windward TPS"
+# Planforms and poses come from the measured record, which StarshipAirframeTests checks.
+rg -Uq 'AddFlap\("FwdFlap" \+ suffix, StarshipAirframe\.ForwardFlap,[^;]*fwdFlapTiles, shipSteel,' "$starship" \
+  || fail "Starship forward flaps do not use the measured planform with a bare leeward face"
+rg -Uq 'AddFlap\("AftFlap" \+ suffix, StarshipAirframe\.AftFlap,[^;]*aftFlapTiles, aftFlapTiles,' "$starship" \
+  || fail "Starship aft flaps do not use the measured planform with tiles on both faces"
+rg -Fq 'return windward.AppendTo(leeward.AppendTo(null, leewardSkin), tiles)!;' "$starship" \
+  || fail "Starship flaps do not separate their leeward skin from the windward TPS"
 rg -q 'StarshipEngineExitGroup' "$renderer" \
   && rg -q 'CapBottom = false' "$renderer" \
   || fail "Starship aft engine bay is not open and instrumentable"
-if rg -q 'name \+ "Root".*BoxMesh' "$renderer"; then
+if rg -q 'name \+ "Root".*BoxMesh' "$renderer" "$starship"; then
   fail "Starship flap root regressed to a rectangular box"
 fi
-if rg -q 'TileSeam' "$renderer"; then
+if rg -q 'TileSeam' "$renderer" "$starship"; then
   fail "Starship flap still carries box seam overlays over the filtered TPS pattern"
 fi
-if rg -q 'ShipBarrelWeld' "$renderer"; then
+if rg -q 'ShipBarrelWeld' "$renderer" "$starship"; then
   fail "Starship still draws metal weld rings over the windward TPS surface"
 fi
 

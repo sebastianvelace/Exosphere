@@ -9,6 +9,7 @@ using Exosphere.Simulation.Parts;
 using Exosphere.Simulation.Physics;
 using Exosphere.Simulation.Presentation;
 using Exosphere.Simulation.Propulsion;
+using Exosphere.Simulation.Visual;
 
 public partial class VesselRenderer : Node3D
 {
@@ -33,11 +34,6 @@ public partial class VesselRenderer : Node3D
     private double _landingGearStateTimer;
     private double _parachuteStateTimer;
     private bool _landingGearDeployed;
-    private float _cachedFlapDeployment;
-    private FlapActuatorState _cachedFlapActuators = FlapActuatorState.Zero;
-    private double _flapInputTimer;
-    private float _lastVisualFlapDeployment = float.NaN;
-    private FlapActuatorState _lastVisualFlapActuators = FlapActuatorState.Zero;
     private double _landingGearMotionDelta;
     private float _lastGlow = float.NaN;
     private bool? _lastVisualHotStage;
@@ -58,18 +54,6 @@ public partial class VesselRenderer : Node3D
     public const string StarshipFlapRootGroup = "starship_flap_root";
     public const string StarshipFlapHingeGroup = "starship_flap_hinge";
     public const string StarshipEngineExitGroup = "starship_engine_exit";
-
-    private sealed class FlapRig
-    {
-        public MeshInstance3D Blade = null!;
-        public Quaternion Neutral;
-        public float Side;
-        public bool Forward;
-    }
-
-    // The four aerodynamic surfaces are live visual instruments: their deployment follows
-    // dynamic pressure, heat-shield attitude and control mixing instead of remaining frozen.
-    private readonly List<FlapRig> _flapRigs = new();
 
     private sealed class LandingLegRig
     {
@@ -98,47 +82,9 @@ public partial class VesselRenderer : Node3D
     private OmniLight3D? _skyFillLight;
     private bool _vehicleLightsSuperHeavy;
 
-    // ── Real-scale hull radius ────────────────────────────────────────────
-    // Starship/Super Heavy are 9 m in diameter → 4.5 m radius. At the render
-    // scale of 1 u = 2.8 m that is 4.5/2.8 ≈ 1.607 u. The body was previously
-    // modelled at 1.15 u (≈6.4 m Ø, too thin). RScale lifts every RADIAL
-    // dimension to the real 9 m hull WITHOUT touching the vertical layout, so
-    // the stack stays ~43 u (≈121 m) tall and the camera/cockpit framing —
-    // which keys off that height — is unaffected.
-    // Starship/Super Heavy miden 9 m de diámetro → radio 4.5 m ≈ 1.607 u a la
-    // escala de render. RScale escala SOLO lo radial; la altura no se toca
-    // (cámara y cabina dependen de ella).
-    private const float BodyR  = 1.607f;          // real 9 m-Ø hull radius (u)
-    private const float OldR   = 1.15f;           // legacy modelling radius (u)
-    private const float RScale = BodyR / OldR;    // ≈1.397 radial scale factor
-
-    // Flight 7 vertical split @ 2.8 m/u — booster 71 m, ship 50 m, stack ~121 m.
+    // Starship and Super Heavy are 9 m across.
+    private const float BodyR = (float)StarshipAirframe.HullRadiusM / MetresPerUnit;
     private const float MetresPerUnit = 2.8f;
-    private const float SepPlaneY       = 71f / MetresPerUnit;
-    private const float ShipSkirtH      = 2f;
-    private const float ShipBodyH       = 11.5f;
-    private const float ShipNoseH       = 50f / MetresPerUnit - ShipSkirtH - ShipBodyH;
-    private const float ShipSkirtBase   = 22f;
-    private const float ShipBodyBase    = ShipSkirtBase + ShipSkirtH;
-    private const float ShipNoseBase    = ShipBodyBase + ShipBodyH;
-    private const float StackShipOffset = SepPlaneY - ShipSkirtBase;
-    private const float ShBodyBot       = 2f;
-    private const float ShBodyTop       = SepPlaneY - 2f;
-    private const float ShBodyH         = ShBodyTop - ShBodyBot;
-    private const float ShGridFinY      = ShBodyTop - 2.0f;
-
-    // ── Layout constants (all in render units, y=0 = SH engine bell tips) ──
-    //
-    //  Full stack (Flight 7 proportions):
-    //   y = SepPlaneY   separation plane (71 m)
-    //   stack tip ≈ SepPlaneY + 50 m
-    //
-    //  Standalone Starship (BuildStarshipSection o=-22):
-    //   y = -1.05       engine bell tips
-    //   y = 0 → +50m    ship section (skirt through nose)
-    //
-    //  Standalone SH (BuildSuperHeavyOnly):
-    //   Same SH body as full stack, separation scar at top
 
     // ── Build entry point ─────────────────────────────────────────────────
 
@@ -161,508 +107,20 @@ public partial class VesselRenderer : Node3D
         _isV3Variant = vessel.Parts.Parts.Any(p =>
             p.Definition.Id.StartsWith("starship_v3_", StringComparison.Ordinal)
             || p.Definition.Id.StartsWith("super_heavy_v3_", StringComparison.Ordinal));
+        _shipSkirtY = hasSH ? M(Booster.TopM) : M(StarshipAirframe.SkirtStationM(vessel.Parts));
         BuildEngineVisualGroups(vessel);
         _selectedShipEngines = vessel.Parts.Parts
             .FirstOrDefault(p => p.Definition.IsStarshipFamily
                 && p.Definition.HasVehicleRole("ship_engines"))?.SelectedEngineCount ?? 6;
-        if      (hasSH && hasStarship) BuildFullStack(vessel);
-        else if (hasSH)                BuildSuperHeavyOnly(vessel);
-        else if (hasStarship)          BuildStarshipSection(vessel, yOffset: -22f);
+        if (hasSH || hasStarship)
+        {
+            if (hasSH) BuildSuperHeavy(vessel, carriesShip: hasStarship);
+            if (hasStarship) BuildStarshipSection(vessel);
+        }
         else if (hasFalcon9)           BuildFalcon9Section(vessel);
         else if (hasNewGlenn)          BuildNewGlennSection(vessel);
         else                           BuildGenericVessel(vessel);
         AddChild(new VesselCloudOcclusion { Name = "VesselCloudOcclusion" });
-    }
-
-    /// <summary>Render-space bounds shared by the hull and its aerodynamic glow.</summary>
-    public bool TryGetReentryHull(out Vector3 centre, out float halfLength, out float radius)
-    {
-        centre = Vector3.Zero;
-        halfLength = 0f;
-        radius = BodyR;
-        if (TargetVessel == null) return false;
-        bool ship = false;
-        foreach (var part in TargetVessel.Parts.Parts)
-            ship |= part.Definition.IsStarshipFamily
-                && part.Definition.HasVehicleRole("ship_engines");
-        if (!ship) return false;
-        float span = ShipSkirtH + ShipBodyH + ShipNoseH;
-        float bottom = _hasSuperHeavy ? SepPlaneY : 0f;
-        halfLength = span * 0.5f;
-        centre = new Vector3(0f, bottom + halfLength, 0f);
-        return true;
-    }
-
-    /// <summary>Optical sheath sharing the rendered barrel/ogive profile; no physical geometry is changed.</summary>
-    public ArrayMesh BuildReentrySheathMesh(float standOff)
-    {
-        float span = ShipSkirtH + ShipBodyH + ShipNoseH;
-        float barrelLength = span - ShipNoseH;
-        float radius = BodyR + standOff;
-        using var surface = new SurfaceTool();
-        surface.Begin(Mesh.PrimitiveType.Triangles);
-        surface.AppendFrom(BuildCylindricalSectorMesh(radius, barrelLength, 0f, Mathf.Tau,
-            radialSegments: 40, axialSegments: 12), 0,
-            new Transform3D(Basis.Identity, Vector3.Down * (ShipNoseH * 0.5f)));
-        float NoseRadius(float u) => (float)VehicleVisualPhysics.TangentOgiveRadius(u, radius, ShipNoseH);
-        surface.AppendFrom(BuildOgiveSectorMesh(ShipNoseH, NoseRadius, 0f, Mathf.Tau,
-            axialSegments: 20, radialSegments: 40), 0,
-            new Transform3D(Basis.Identity, Vector3.Up * (barrelLength - span * 0.5f)));
-        return surface.Commit()!;
-    }
-
-    // ── Full Starship + Super Heavy stack ─────────────────────────────────
-
-    private void BuildFullStack(Vessel vessel)
-    {
-        BuildSuperHeavyGeometry(includeSepCap: false);
-        AddSHGridFins();
-
-        // Hot-stage interstage ring (y=20 → y=22). Sooty steel, vented look.
-        var ringSteel = SteelMat(new Color(0.42f, 0.41f, 0.42f), 0.86f, 0.45f,
-            weldSpacing: 0.9f);
-        var ventMat   = Mat(new Color(0.10f, 0.10f, 0.11f), 0.70f, 0.55f);
-        AddMesh("Interstage", new CylinderMesh
-            { TopRadius = BodyR, BottomRadius = BodyR, Height = 2f, RadialSegments = 64 },
-            ringSteel, new Vector3(0, SepPlaneY - 1f, 0));
-
-        // Vertical vent slots around the hot-stage ring (dark recesses).
-        for (int i = 0; i < 24; i++)
-        {
-            float a = i * Mathf.Pi / 12f;
-            AddMesh($"Vent{i}", new BoxMesh { Size = new Vector3(0.10f, 1.4f, 0.16f) },
-                ventMat, new Vector3(1.14f * RScale * Mathf.Cos(a), SepPlaneY - 1f, 1.14f * RScale * Mathf.Sin(a)));
-        }
-        // Lip rings top and bottom of the interstage.
-        AddWeldRing("InterLipB", 1.155f * RScale, ShBodyTop + 0.1f);
-        AddWeldRing("InterLipT", 1.155f * RScale, SepPlaneY - 0.1f);
-
-        // Starship section sits at separation plane
-        BuildStarshipSection(vessel, yOffset: StackShipOffset);
-
-        foreach (var part in vessel.Parts.Parts)
-            _partNodes[part.InstanceId] = _hullMesh!;
-    }
-
-    // ── Standalone Super Heavy (after staging, debris vessel) ─────────────
-
-    private void BuildSuperHeavyOnly(Vessel vessel)
-    {
-        BuildSuperHeavyGeometry(includeSepCap: true);
-        AddSHGridFins();
-
-        foreach (var part in vessel.Parts.Parts)
-            _partNodes[part.InstanceId] = _hullMesh!;
-    }
-
-    // ── Shared Super Heavy geometry ───────────────────────────────────────
-
-    private void BuildSuperHeavyGeometry(bool includeSepCap)
-    {
-        // Super Heavy steel reads a touch warmer/duller than Starship's brighter
-        // upper-stage steel (more soot/handling on the booster). The procedural
-        // steel shader supplies weld banding + a soot gradient toward the engines,
-        // so the body is ONE continuous cylinder — no overlaid band/soot rings
-        // that would create visible steps.
-        var darkSteel = SteelMat(new Color(0.46f, 0.46f, 0.49f), 0.58f, 0.36f,
-            weldSpacing: 2.4f);
-        // Soot-darkened steel for the engine skirt: heat/exhaust staining.
-        var sootSteel = SteelMat(new Color(0.22f, 0.21f, 0.20f), 0.48f, 0.55f,
-            weldSpacing: 1.6f, sootBot: -1.2f, sootTop: 1.1f);
-
-        // Main body, one continuous barrel. 304L is a metal, not a white paint:
-        // metallic matches the weld rings, roughness stays high enough that
-        // Forward+ reflections do not turn the booster into a mirror. Soot
-        // still fades in over the bottom ~3 units, toward the engines.
-        var shSteel = SteelMat(new Color(0.56f, 0.55f, 0.53f), 0.86f, 0.44f,
-            weldSpacing: 1.6f, sootBot: -ShBodyH * 0.5f, sootTop: -ShBodyH * 0.5f + 3.5f);
-        _hullMesh = AddMesh("SHBody", new CylinderMesh
-            { TopRadius = BodyR, BottomRadius = BodyR, Height = ShBodyH, RadialSegments = 64 },
-            shSteel, new Vector3(0, ShBodyBot + ShBodyH * 0.5f, 0));
-        AddWeldRings("SHBarrelWeld", BodyR + 0.018f, ShBodyBot + 1.1f, ShBodyTop - 1.0f, 9);
-        AddFrostBands("SH", "booster", ShBodyBot, ShBodyTop, leewardOnly: false);
-
-        // Raceway / conduit running up one side of the booster (real SH detail).
-        AddMesh("SHRaceway", new BoxMesh { Size = new Vector3(0.20f, 16.5f, 0.34f) },
-            darkSteel, new Vector3(BodyR + 0.01f, ShBodyBot + ShBodyH * 0.5f, 0f));
-        AddBoosterLongitudinalSeams(darkSteel);
-        AddSHChines(darkSteel);
-
-        // Engine skirt (y=0 → y=2) — sooty, blended into the body bottom so the
-        // booster/engine transition has no hard cap. Slight outward flare.
-        AddMesh("SHSkirt", new CylinderMesh
-            { TopRadius = BodyR, BottomRadius = 1.22f * RScale, Height = 2.2f, RadialSegments = 64 },
-            sootSteel, new Vector3(0, 0.95f, 0));
-
-        // 33 Raptor engine bells in 3 rings (tips at y≈-0.6). Ring radii scale
-        // with the wider 9 m hull so the cluster stays spread under the skirt.
-        const float shInnerR = 0.30f * RScale;
-        const float shMidR   = 0.68f * RScale;
-        const float shOuterR = 1.04f * RScale;
-        const float shBellY  = -0.6f;
-
-        for (int i = 0; i < 3; i++)
-        {
-            float a = i * 2.094395f;
-            AddRaptor($"SHRapC{i}",
-                new Vector3(shInnerR * Mathf.Cos(a), shBellY, shInnerR * Mathf.Sin(a)),
-                exitR: 0.27f, throatR: 0.13f, bellLen: 1.3f);
-        }
-        for (int i = 0; i < 10; i++)
-        {
-            float a = i * 0.628319f + 0.314159f;
-            AddRaptor($"SHRapM{i}",
-                new Vector3(shMidR * Mathf.Cos(a), shBellY + 0.05f, shMidR * Mathf.Sin(a)),
-                exitR: 0.23f, throatR: 0.11f, bellLen: 1.15f, bellRings: 3);
-        }
-        for (int i = 0; i < 20; i++)
-        {
-            float a = i * 0.314159f;
-            AddRaptor($"SHRapO{i}",
-                new Vector3(shOuterR * Mathf.Cos(a), shBellY + 0.1f, shOuterR * Mathf.Sin(a)),
-                exitR: 0.21f, throatR: 0.10f, bellLen: 1.05f, bellRings: 3);
-        }
-
-        // Exposed hot-stage interstage when SH is standalone (after staging).
-        // In the full stack this vented ring is hidden under the Ship; once the
-        // booster separates it's the SH's most recognisable feature, so we build
-        // it out here: a sooty hot-stage ring scorched by the Ship's exhaust,
-        // ringed with vent slots and capped by a scorched separation lip.
-        // Anillo hot-stage expuesto tras el staging: en el stack queda oculto bajo
-        // la Ship; al separarse es el rasgo más reconocible del SH, así que lo
-        // mostramos chamuscado por el escape de la Ship, con vents y un labio quemado.
-        if (includeSepCap)
-            BuildExposedHotStageRing();
-
-        // GPU plumes
-        if (_plumes == null) { _plumes = new PlumeSystem { Name = "Plumes" }; AddChild(_plumes); }
-        _plumes.SetupSH(shInnerR, shMidR, shOuterR, shBellY);
-        AttachVehicleLights(shBellY, superHeavy: true);
-    }
-
-    // ── Exposed hot-stage interstage (standalone SH after separation) ─────
-    // The booster body tops out at y=20. The hot-stage ring sits y=20 → y=22
-    // (same plane the full stack hides under the Ship). When the SH flies
-    // alone we expose it: a scorched vented ring + a burnt separation lip.
-    private void BuildExposedHotStageRing()
-    {
-        // Heavily sooted steel — the Ship's plume scorches this ring on staging.
-        var scorched = SteelMat(new Color(0.30f, 0.29f, 0.30f), 0.84f, 0.55f,
-            weldSpacing: 0.9f);
-        var ventMat  = Mat(new Color(0.05f, 0.05f, 0.06f), 0.60f, 0.70f);
-        var lipMat   = Mat(new Color(0.18f, 0.17f, 0.17f), 0.88f, 0.45f);
-
-        // The vented hot-stage barrel itself (y=20 → y=22).
-        AddMesh("HotStageRing", new CylinderMesh
-            { TopRadius = BodyR, BottomRadius = BodyR, Height = 2f, RadialSegments = 64 },
-            scorched, new Vector3(0, ShBodyTop + 1f, 0));
-
-        // Vertical vent slots around the ring — these are the open passages the
-        // Ship's exhaust blew through during hot-staging.
-        for (int i = 0; i < 24; i++)
-        {
-            float a = i * Mathf.Pi / 12f;
-            AddMesh($"HotVent{i}", new BoxMesh { Size = new Vector3(0.11f, 1.5f, 0.18f) },
-                ventMat, new Vector3((BodyR - 0.02f) * Mathf.Cos(a), ShBodyTop + 1f, (BodyR - 0.02f) * Mathf.Sin(a)));
-        }
-
-        // Burnt separation lip capping the exposed ring (the torn separation plane).
-        AddMesh("SepLip", new CylinderMesh
-            { TopRadius = BodyR + 0.02f, BottomRadius = BodyR + 0.02f, Height = 0.22f, RadialSegments = 48 },
-            lipMat, new Vector3(0, SepPlaneY + 0.05f, 0));
-    }
-
-    private void AddBoosterLongitudinalSeams(Material mat)
-    {
-        for (int i = 0; i < 8; i++)
-        {
-            float a = i * Mathf.Tau / 8f + Mathf.Pi / 8f;
-            AddSurfaceBox($"SHLongSeam{i}", a, ShBodyBot + ShBodyH * 0.5f, ShBodyH * 0.84f, 0.030f, 0.10f, mat, BodyR + 0.030f);
-        }
-    }
-
-    // ── Super Heavy grid fins near the top ────────────────────────────────
-
-    private void AddSHGridFins()
-    {
-        // Flight 7 keeps the four-fin Block 1/2 silhouette. The V3 public design
-        // moves to three fins, each substantially larger and clocked differently;
-        // keeping this variant conditional prevents a V3 detail from rewriting the
-        // historical vehicle used by the legacy ascent scenarios.
-        bool v3 = _isV3Variant;
-        int finCount = v3 ? 3 : 4;
-        float finScale = v3 ? 1.50f : 1.0f;
-        float finY = v3 ? ShGridFinY - 1.1f : ShGridFinY;
-        var finMat   = SteelMat(new Color(0.48f, 0.47f, 0.46f), 0.58f, 0.34f, weldSpacing: 0.55f);
-        var mountMat = SteelMat(new Color(0.30f, 0.30f, 0.32f), 0.55f, 0.40f, weldSpacing: 0.8f);
-        var gridMat  = SteelMat(new Color(0.12f, 0.12f, 0.13f), 0.42f, 0.55f, weldSpacing: 0.4f);
-
-        for (int i = 0; i < finCount; i++)
-        {
-            float a   = i * Mathf.Tau / finCount + (v3 ? Mathf.Pi / 6f : 0f);
-            float cos = Mathf.Cos(a);
-            float sin = Mathf.Sin(a);
-            float deg = -Mathf.RadToDeg(a);
-
-            // Mount hinge/arm against the hull.
-            AddMesh($"GridFinMount{i}", new BoxMesh { Size = new Vector3(0.55f, 1.3f * finScale, 0.70f) },
-                mountMat, new Vector3((BodyR + 0.03f) * cos, finY, (BodyR + 0.03f) * sin));
-
-            var hinge = AddMesh($"GridFinHinge{i}",
-                new CylinderMesh { TopRadius = 0.18f * finScale, BottomRadius = 0.18f * finScale, Height = 1.45f * finScale, RadialSegments = 18 },
-                mountMat, new Vector3((BodyR + 0.34f * finScale) * cos, finY + 0.15f * finScale, (BodyR + 0.34f * finScale) * sin));
-            hinge.RotationDegrees = new Vector3(0f, deg, 90f);
-
-            // Tapered lattice slab, canted slightly so it does not read as a flat square.
-            var fin = new MeshInstance3D
-            {
-                Name            = $"GridFin{i}",
-                Mesh            = BuildGridFinPlateMesh(rootChord: 1.62f * finScale, tipChord: 1.18f * finScale, height: 1.85f * finScale, thickness: 0.18f * finScale),
-                Position        = new Vector3((BodyR + 0.78f * finScale) * cos, finY + 0.25f * finScale, (BodyR + 0.78f * finScale) * sin),
-                RotationDegrees = new Vector3(0f, deg + 6f, 4f),
-            };
-            fin.SetSurfaceOverrideMaterial(0, finMat);
-            AddChild(fin);
-
-            // Perimeter frame.
-            foreach (float y in new[] { -0.78f * finScale, 0.78f * finScale })
-            {
-                var rib = new MeshInstance3D
-                {
-                    Name = $"GridFin{i}_FrameH{y}",
-                    Mesh = new BoxMesh { Size = new Vector3(1.34f * finScale, 0.070f * finScale, 0.24f * finScale) },
-                    Position = new Vector3(0f, y, -0.025f),
-                };
-                rib.SetSurfaceOverrideMaterial(0, gridMat);
-                fin.AddChild(rib);
-            }
-            foreach (float x in new[] { -0.60f * finScale, 0.60f * finScale })
-            {
-                var rib = new MeshInstance3D
-                {
-                    Name = $"GridFin{i}_FrameV{x}",
-                    Mesh = new BoxMesh { Size = new Vector3(0.075f * finScale, 1.62f * finScale, 0.24f * finScale) },
-                    Position = new Vector3(x, 0f, -0.025f),
-                };
-                rib.SetSurfaceOverrideMaterial(0, gridMat);
-                fin.AddChild(rib);
-            }
-
-            // Dense open grid: small raised webs plus two diagonals. The actual
-            // voids are not cut out, but the dark thin material and tapered plate
-            // make the silhouette read as a real cast grid fin at game distance.
-            for (int r = -2; r <= 2; r++)
-            {
-                var rib = new MeshInstance3D
-                {
-                    Name = $"GridFin{i}_RibH{r}",
-                    Mesh = new BoxMesh { Size = new Vector3(1.12f * finScale, 0.040f * finScale, 0.25f * finScale) },
-                    Position = new Vector3(0f, r * 0.27f * finScale, -0.04f * finScale),
-                };
-                rib.SetSurfaceOverrideMaterial(0, gridMat);
-                fin.AddChild(rib);
-            }
-            for (int c = -2; c <= 2; c++)
-            {
-                var rib = new MeshInstance3D
-                {
-                    Name = $"GridFin{i}_RibV{c}",
-                    Mesh = new BoxMesh { Size = new Vector3(0.040f * finScale, 1.42f * finScale, 0.25f * finScale) },
-                    Position = new Vector3(c * 0.25f * finScale, 0f, -0.02f * finScale),
-                };
-                rib.SetSurfaceOverrideMaterial(0, gridMat);
-                fin.AddChild(rib);
-            }
-            foreach (float d in new[] { -1f, 1f })
-            {
-                var rib = new MeshInstance3D
-                {
-                    Name = $"GridFin{i}_Diag{d}",
-                    Mesh = new BoxMesh { Size = new Vector3(0.045f * finScale, 1.75f * finScale, 0.23f * finScale) },
-                    Position = new Vector3(0f, 0f, -0.055f),
-                    RotationDegrees = new Vector3(0f, 0f, d * 38f),
-                };
-                rib.SetSurfaceOverrideMaterial(0, gridMat);
-                fin.AddChild(rib);
-            }
-        }
-    }
-
-    // ── Starship section (standalone or stacked above SH) ─────────────────
-    //
-    //  o = StackShipOffset → skirt base at SepPlaneY (full stack)
-    //  o = -22             → skirt base at y=0 (standalone Starship)
-
-    private void BuildStarshipSection(Vessel vessel, float yOffset)
-    {
-        var fwdFlapTiles = TileMat(tileScale: 7.0f, planar: true);
-        RegisterTileMat(TileCharZone.FwdFlap, fwdFlapTiles);
-        var aftFlapTiles = TileMat(tileScale: 8.5f, planar: true);
-        RegisterTileMat(TileCharZone.AftFlap, aftFlapTiles);
-        var darkSteel = Mat(new Color(0.50f, 0.50f, 0.53f), 0.88f, 0.32f);
-        var detailSteel = Mat(new Color(0.18f, 0.19f, 0.21f), 0.42f, 0.58f);
-
-        float o = yOffset;
-        float bodyMid = o + ShipBodyBase + ShipBodyH * 0.5f;
-        float bodyTop = o + ShipNoseBase;
-        float bodyBot = o + ShipBodyBase;
-        float fwdFlapY = o + ShipNoseBase - 1.5f;
-        float aftFlapY = o + ShipBodyBase + 2.4f;
-        float skirtMid = o + ShipSkirtBase + ShipSkirtH * 0.5f;
-        float skirtTop = o + ShipBodyBase;
-
-        var shipSteel = SteelMat(new Color(0.66f, 0.67f, 0.70f), 0.68f, 0.34f,
-            weldSpacing: 1.55f, weldDepth: 0.055f);
-        _shipSteelMats.Add(shipSteel);
-        _hullMesh = AddMesh("Body",
-            new CylinderMesh
-            {
-                TopRadius = BodyR,
-                BottomRadius = BodyR,
-                Height = ShipBodyH,
-                RadialSegments = 64,
-                // The ogive owns the forward closure. Leaving this cap enabled exposes
-                // a full-radius disc through the open base of the continuous nose mesh.
-                CapTop = false,
-            },
-            shipSteel, new Vector3(0, bodyMid, 0));
-        // The steel shader already carries ring-weld variation. Separate torus-like
-        // weld geometry sat above the TPS radius and drew bright metal stripes across
-        // the windward heat shield, which cannot happen on the tiled flight article.
-        AddFrostBands("Ship", "tank", bodyBot, bodyTop, leewardOnly: true);
-
-        AddSurfaceBox("ShipRaceway", angle: 0f, y: bodyMid, height: ShipBodyH * 0.81f,
-            width: 0.15f, depth: 0.12f, mat: detailSteel, radius: BodyR + 0.045f);
-        AddPayloadDoorOutline(o, detailSteel);
-        AddShipCloseupCues(o);
-
-        AddTileBand(bodyBot, bodyTop, TileCharZone.Belly);
-        AddHeatShieldBorder(bodyBot, bodyTop, BodyR + 0.035f);
-
-        const float noseBase = ShipNoseBase;
-        const float noseLen  = ShipNoseH;
-        const float noseR    = BodyR;
-        // Starship's nose continues the same windward TPS / leeward stainless-steel
-        // split as the barrel. Covering the complete ogive in tiles erased its volume
-        // in orbital views and was physically wrong: the thermal protection system is
-        // a bounded windward surface, not a 360-degree black fairing.
-        var noseBlack = TileMat(rimStrength: 0.035f, tileScale: 13.0f);
-        RegisterTileMat(TileCharZone.Nose, noseBlack);
-        // Ogive profile: a circular-arc shape. Using a near-tangent-ogive gives
-        // a fuller, more realistic Starship nose than a simple sqrt curve. Keep
-        // each material region continuous: stacked capped frusta at zero-gap
-        // interfaces produce the concentric bright discs visible in orbit.
-        float OgiveR(float u)                // u in [0,1], 0=base 1=tip
-            => (float)VehicleVisualPhysics.TangentOgiveRadius(u, noseR, noseLen);
-        const float noseTpsArc = 3.49f; // Match the ~200-degree body heat-shield sector.
-        AddMesh("NoseTPS",
-            BuildOgiveSectorMesh(noseLen, OgiveR,
-                Mathf.Pi - noseTpsArc * 0.5f, noseTpsArc, radialSegments: 40),
-            noseBlack,
-            new Vector3(0, o + noseBase, 0));
-        AddMesh("NoseSteel",
-            BuildOgiveSectorMesh(noseLen, OgiveR,
-                Mathf.Pi + noseTpsArc * 0.5f, Mathf.Tau - noseTpsArc,
-                radialSegments: 24),
-            shipSteel,
-            new Vector3(0, o + noseBase, 0));
-
-        // The two sectors share only boundary vertices. There is no coplanar overlay,
-        // so the material seam remains stable instead of flickering at orbital scale.
-
-        AddMesh("NoseTip",
-            new SphereMesh { Radius = 0.085f, Height = 0.17f,
-                RadialSegments = 24, Rings = 8 }, noseBlack,
-            new Vector3(0, o + noseBase + noseLen - 0.055f, 0));
-
-        AddMesh("Skirt",
-            new CylinderMesh
-            {
-                TopRadius = BodyR,
-                BottomRadius = 1.08f * RScale,
-                Height = ShipSkirtH,
-                RadialSegments = 48,
-                // The aft skirt is an open engine bay, not a solid end cap.
-                CapBottom = false,
-            },
-            darkSteel, new Vector3(0, skirtMid, 0));
-        AddWeldRing("SkirtLip", 1.155f * RScale, skirtTop);
-
-        // Flight 7-ish image proportions: the forward flaps occupy roughly one sixth
-        // of the barrel length and the aft flaps roughly one third. Chord is measured
-        // from the hull transition outward; the mount offset below keeps that complete
-        // planform outside the barrel while preserving the prior observed outer reach.
-        AddFlap("FwdFlapL", fwdFlapY + 0.15f, 2.05f, 0.91f, -0.58f,
-            fwdFlapTiles, shipSteel, tipSpanFraction: 0.56f);
-        AddFlap("FwdFlapR", fwdFlapY + 0.15f, 2.05f, 0.91f,  0.58f,
-            fwdFlapTiles, shipSteel, tipSpanFraction: 0.56f);
-        AddFlap("AftFlapL", aftFlapY - 0.20f, 3.95f, 1.32f, -0.48f,
-            aftFlapTiles, shipSteel, tipSpanFraction: 0.60f);
-        AddFlap("AftFlapR", aftFlapY - 0.20f, 3.95f, 1.32f,  0.48f,
-            aftFlapTiles, shipSteel, tipSpanFraction: 0.60f);
-        var sootSteel = Mat(new Color(0.20f, 0.19f, 0.19f), 0.70f, 0.62f);
-        AddMesh("ShipBaySoot", new CylinderMesh
-            {
-                TopRadius = 1.08f * RScale,
-                BottomRadius = 1.10f * RScale,
-                Height = 0.9f,
-                RadialSegments = 48,
-                CapBottom = false,
-            },
-            sootSteel, new Vector3(0, o + ShipSkirtBase + 0.4f, 0));
-        AddAftShieldSkirt(o, sootSteel);
-        if (vessel.Parts.Parts.Any(p => p.Definition.Id == "starship_landing_gear"))
-            AddStarshipLandingGear(o + ShipSkirtBase);
-
-        const float slR  = 0.38f * RScale; // three compact central gimballing engines
-        const float vacR = 0.72f * RScale; // three large outer vacuum engines
-        const float vacExitR = 0.43f;
-        const float slExitR = 0.25f;
-        const float vacBellLen = 1.15f;
-        const float slBellLen = 0.72f;
-        float bellY = o + ShipSkirtBase - 1.05f;
-        float vacExitY = bellY - 0.30f;
-        float slExitY = bellY + 0.35f;
-
-        AddMesh("ShipThrustPuck", new CylinderMesh
-            {
-                TopRadius = 1.18f,
-                BottomRadius = 1.28f,
-                Height = 0.24f,
-                RadialSegments = 48,
-                // Keep the upper thrust frame, but expose the six nozzle throats below it.
-                CapBottom = false,
-            }, sootSteel,
-            new Vector3(0, o + ShipSkirtBase - 0.02f, 0));
-
-        for (int i = 0; i < 3; i++)
-        {
-            float a = i * 2.094395f + 1.047198f;
-            AddRaptor($"RapVac{i}",
-                new Vector3(vacR * Mathf.Cos(a), vacExitY, vacR * Mathf.Sin(a)),
-                exitR: vacExitR, throatR: 0.13f, bellLen: vacBellLen, bellRings: 8);
-        }
-
-        // 3 sea-level Raptors (central, shorter gimballing bells)
-        for (int i = 0; i < 3; i++)
-        {
-            float a = i * 2.094395f;
-            AddRaptor($"RapSL{i}",
-                new Vector3(slR * Mathf.Cos(a), slExitY, slR * Mathf.Sin(a)),
-                exitR: slExitR, throatR: 0.095f, bellLen: slBellLen, bellRings: 6);
-        }
-
-        // GPU plumes for Starship engines
-        if (_plumes == null) { _plumes = new PlumeSystem { Name = "Plumes" }; AddChild(_plumes); }
-        _plumes.SetupStarship(vacR, slR, vacExitY, slExitY, vacExitR, slExitR);
-        if (_engineBayLight == null)
-            AttachVehicleLights(slExitY, superHeavy: false);
-
-        if (yOffset == -22f)
-        {
-            foreach (var part in vessel.Parts.Parts)
-                _partNodes[part.InstanceId] = _hullMesh!;
-        }
     }
 
     /// <summary>
@@ -1418,15 +876,7 @@ public partial class VesselRenderer : Node3D
             UpdateVehicleLighting(throttle, alt);
         }
 
-        _flapInputTimer -= System.Math.Max(0.0, delta);
-        if (_flapInputTimer <= 0.0)
-        {
-            _flapInputTimer = SecondaryVisualPeriodSeconds;
-            _cachedFlapDeployment = ComputeFlapDeployment(body);
-            _cachedFlapActuators = TargetVessel.FlapActuators;
-            ReportVisualFlapTelemetry(_cachedFlapDeployment, _cachedFlapActuators);
-        }
-        UpdateFlaps(delta, _cachedFlapDeployment, _cachedFlapActuators);
+        UpdateFlaps();
 
         _landingGearMotionDelta += System.Math.Max(0.0, delta);
         _landingGearStateTimer -= System.Math.Max(0.0, delta);
@@ -1659,68 +1109,6 @@ public partial class VesselRenderer : Node3D
             : 0.0;
     }
 
-    private float ComputeFlapDeployment(CelestialBody? body)
-    {
-        if (_flapRigs.Count == 0 || TargetVessel == null) return 0f;
-
-        float aeroDeployment = 0f;
-        if (body?.Atmosphere != null)
-        {
-            double q = TargetVessel.GetDynamicPressure(body);
-            var surfVel = TargetVessel.GetAirRelativeVelocity(body);
-            if (surfVel.Magnitude > 1.0)
-            {
-                var localFlow = TargetVessel.Orientation.Inverse().Rotate(surfVel.Normalized);
-                float belly = (float)System.Math.Clamp(localFlow.Dot(-Vector3d.Right), 0.0, 1.0);
-                float qAuthority = Mathf.SmoothStep(0f, 1f,
-                    (float)System.Math.Clamp((q - 250.0) / 4_000.0, 0.0, 1.0));
-                aeroDeployment = belly * qAuthority;
-            }
-        }
-
-        return Mathf.Max(aeroDeployment, 0.28f);
-    }
-
-    private void UpdateFlaps(
-        double delta,
-        float aeroDeployment,
-        FlapActuatorState actuators)
-    {
-        if (_flapRigs.Count == 0 || TargetVessel == null) return;
-
-        float response = 1f - Mathf.Exp(-(float)delta * 3.8f);
-        float pitch = (float)actuators.Pitch;
-        float roll = (float)actuators.Roll;
-
-        foreach (var flap in _flapRigs)
-        {
-            float baseDeg = (flap.Forward ? 28f : 42f) * aeroDeployment;
-            float pitchMix = pitch * (flap.Forward ? 8f : -10f) * aeroDeployment;
-            float rollMix  = roll * flap.Side * 11f * aeroDeployment;
-            float signedDeg = flap.Side * Mathf.Clamp(baseDeg + pitchMix + rollMix, 0f, 52f);
-            var target = flap.Neutral * new Quaternion(Vector3.Up, Mathf.DegToRad(signedDeg));
-            flap.Blade.Quaternion = flap.Blade.Quaternion.Slerp(target, response);
-        }
-    }
-
-    private void ReportVisualFlapTelemetry(
-        float deployment,
-        FlapActuatorState actuators)
-    {
-        if (!float.IsNaN(_lastVisualFlapDeployment)
-            && Mathf.Abs(deployment - _lastVisualFlapDeployment) < 0.01f
-            && System.Math.Abs(actuators.Pitch - _lastVisualFlapActuators.Pitch) < 0.01
-            && System.Math.Abs(actuators.Yaw - _lastVisualFlapActuators.Yaw) < 0.01
-            && System.Math.Abs(actuators.Roll - _lastVisualFlapActuators.Roll) < 0.01)
-            return;
-
-        _lastVisualFlapDeployment = deployment;
-        _lastVisualFlapActuators = actuators;
-        GD.Print($"VISUAL_FLAPS vessel={TargetVessel?.Id ?? "none"} "
-            + $"deployment={deployment:F3} pitch={actuators.Pitch:F3} "
-            + $"yaw={actuators.Yaw:F3} roll={actuators.Roll:F3}");
-    }
-
     // ── Heat-shield tile charring ─────────────────────────────────────────
     // Each tile zone chars from its owning part (command → nose/fwd flaps, tank →
     // belly/aft flaps) and scales with attitude misalignment via WindwardFactor.
@@ -1799,7 +1187,8 @@ public partial class VesselRenderer : Node3D
         const float physicalRingM = 4.20f;
         const float physicalLengthM = 7.50f;
         float ring = physicalRingM / MetresPerUnit;
-        float length = physicalLengthM / MetresPerUnit;
+        // The feet reach the simulated contact points, which are measured from the vessel datum.
+        float length = physicalLengthM / MetresPerUnit + (_hasSuperHeavy ? 0f : skirtDatumY);
 
         for (int i = 0; i < count; i++)
         {
@@ -1874,19 +1263,6 @@ public partial class VesselRenderer : Node3D
         }
     }
 
-    // Everyday Astronaut IFT-3: four elongated triangular chines near the aft
-    // hold COPVs. Visual fairings only — not a mass/aero model.
-    private void AddSHChines(Material mat)
-    {
-        float y = ShBodyBot + 3.4f;
-        float h = 6.2f;
-        for (int i = 0; i < 4; i++)
-        {
-            float a = i * Mathf.Pi * 0.5f + Mathf.Pi * 0.25f;
-            AddSurfaceBox($"SHChine{i}", a, y, h, 0.55f, 0.22f, mat, BodyR + 0.09f);
-        }
-    }
-
     private void AttachVehicleLights(float engineY, bool superHeavy)
     {
         _vehicleLightsSuperHeavy = superHeavy;
@@ -1895,7 +1271,7 @@ public partial class VesselRenderer : Node3D
         _skyFillLight?.QueueFree();
 
         float skirtY = engineY + (superHeavy ? 1.8f : 1.15f);
-        float midY = superHeavy ? ShBodyBot + ShBodyH * 0.45f : engineY + 8.0f;
+        float midY = superHeavy ? M(Booster.TopM) * 0.45f : engineY + 8.0f;
 
         _engineBayLight = new OmniLight3D
         {
@@ -2488,7 +1864,7 @@ public partial class VesselRenderer : Node3D
         if (loxVolume + methaneVolume <= 0.0) return;
         float span = bodyTop - bodyBottom;
         float loxHeight = span * (float)(loxVolume / (loxVolume + methaneVolume));
-        const float tpsArc = 3.49f; // the windward heat-shield sector (~200°)
+        float tpsArc = 2f * Mathf.DegToRad((float)StarshipAirframe.BarrelTileLineDeg);
         Mesh Sector() => leewardOnly
             ? BuildCylindricalSectorMesh(BodyR + 0.012f, 1f, Mathf.Pi + tpsArc * 0.5f, Mathf.Tau - tpsArc)
             : BuildCylindricalSectorMesh(BodyR + 0.012f, 1f, 0f, Mathf.Tau, radialSegments: 64);
@@ -2563,175 +1939,6 @@ public partial class VesselRenderer : Node3D
         AddChild(box);
     }
 
-    private static float ShipRelY(float o, float legacyRelFromSkirt)
-    {
-        const float legacyShipSpan = 21.25f;
-        float span = ShipSkirtH + ShipBodyH + ShipNoseH;
-        return o + ShipSkirtBase + legacyRelFromSkirt * (span / legacyShipSpan);
-    }
-
-    private void AddPayloadDoorOutline(float o, Material mat)
-    {
-        const float a = 0f;
-        float r = BodyR + 0.052f;
-        AddSurfaceBox("PayloadDoorLeft",  a - 0.17f, ShipRelY(o, 12.0f), 7.0f, 0.030f, 0.12f, mat, r);
-        AddSurfaceBox("PayloadDoorRight", a + 0.17f, ShipRelY(o, 12.0f), 7.0f, 0.030f, 0.12f, mat, r);
-        AddSurfaceBox("PayloadDoorTop",   a, ShipRelY(o, 15.5f), 0.04f, 0.56f, 0.12f, mat, r);
-        AddSurfaceBox("PayloadDoorBottom",a, ShipRelY(o, 8.5f), 0.04f, 0.56f, 0.12f, mat, r);
-    }
-
-    private void AddShipCloseupCues(float o)
-    {
-        var panelMat = Mat(new Color(0.30f, 0.30f, 0.33f), 0.86f, 0.46f);
-        var darkMark = Mat(new Color(0.055f, 0.055f, 0.062f), 0.20f, 0.82f);
-        var paleMark = Mat(new Color(0.72f, 0.73f, 0.75f), 0.35f, 0.66f);
-
-        AddSurfaceBox("ShipNoseAccessPanel", 0.20f, ShipRelY(o, 17.6f), 1.15f, 0.030f, 0.11f, panelMat, BodyR + 0.050f);
-        AddSurfaceBox("ShipUpperAccessPanel", -0.24f, ShipRelY(o, 13.0f), 1.55f, 0.032f, 0.11f, panelMat, BodyR + 0.050f);
-        AddSurfaceBox("ShipAftAccessPanel", 0.32f, ShipRelY(o, 5.1f), 1.15f, 0.030f, 0.11f, panelMat, BodyR + 0.050f);
-
-        foreach (float rel in new[] { 14.2f, 11.3f, 7.0f })
-        {
-            float y = ShipRelY(o, rel);
-            AddSurfaceBox($"ShipVentPort{(int)(y * 10)}A", 0.43f, y, 0.20f, 0.055f, 0.12f, darkMark, BodyR + 0.060f);
-            AddSurfaceBox($"ShipVentPort{(int)(y * 10)}B", 0.51f, y - 0.24f, 0.16f, 0.050f, 0.12f, darkMark, BodyR + 0.060f);
-        }
-
-        float a = -0.46f;
-        float r = BodyR + 0.063f;
-        AddSurfaceBox("ShipSerialStem", a, ShipRelY(o, 10.6f), 1.25f, 0.035f, 0.12f, darkMark, r);
-        AddSurfaceBox("ShipSerialTop", a, ShipRelY(o, 11.2f), 0.035f, 0.42f, 0.12f, darkMark, r);
-        AddSurfaceBox("ShipSerialMid", a, ShipRelY(o, 10.6f), 0.035f, 0.34f, 0.12f, darkMark, r);
-        AddSurfaceBox("ShipSerialBot", a, ShipRelY(o, 10.0f), 0.035f, 0.42f, 0.12f, darkMark, r);
-        AddSurfaceBox("ShipSerialTick0", a - 0.09f, ShipRelY(o, 11.05f), 0.42f, 0.030f, 0.12f, paleMark, r);
-        AddSurfaceBox("ShipSerialTick1", a - 0.15f, ShipRelY(o, 10.18f), 0.42f, 0.030f, 0.12f, paleMark, r);
-    }
-
-    private void AddHeatShieldBorder(float yBottom, float yTop, float radius)
-    {
-        var border = Mat(new Color(0.018f, 0.018f, 0.022f), 0.0f, 0.96f);
-        const float arc = 3.49f;
-        foreach (float a in new[] { Mathf.Pi - arc * 0.5f, Mathf.Pi + arc * 0.5f })
-        {
-            float yMid = (yBottom + yTop) * 0.5f;
-            var strip = new MeshInstance3D
-            {
-                Name = "HeatShieldEdge",
-                Mesh = new BoxMesh { Size = new Vector3(0.055f, yTop - yBottom, 0.13f) },
-                Position = new Vector3(radius * Mathf.Cos(a), yMid, radius * Mathf.Sin(a)),
-                RotationDegrees = new Vector3(0f, -Mathf.RadToDeg(a) + 90f, 0f),
-            };
-            strip.SetSurfaceOverrideMaterial(0, border);
-            AddChild(strip);
-        }
-    }
-
-    private void AddAftShieldSkirt(float o, Material mat)
-    {
-        // Dark aft heat/soot blankets around the Ship engine bay. This makes the
-        // Starship-to-engine transition read closer to the real vehicle.
-        AddSurfaceBox("ShipAftBlackWrapL", Mathf.Pi - 0.72f, ShipRelY(o, 2.2f), 1.5f, 0.30f, 0.15f, mat, BodyR + 0.055f);
-        AddSurfaceBox("ShipAftBlackWrapC", Mathf.Pi,         ShipRelY(o, 2.0f), 1.7f, 0.38f, 0.15f, mat, BodyR + 0.055f);
-        AddSurfaceBox("ShipAftBlackWrapR", Mathf.Pi + 0.72f, ShipRelY(o, 2.2f), 1.5f, 0.30f, 0.15f, mat, BodyR + 0.055f);
-    }
-
-    // Black heat-shield tile coverage over the windward (-X) half of a body
-    // section. One curved sector replaces the old set of flat overlapping staves;
-    // the shader owns anti-aliased tile joints, while geometry owns the silhouette.
-    private void AddTileBand(float yBottom, float yTop, TileCharZone zone,
-        float topRadius = BodyR + 0.015f, float botRadius = BodyR + 0.015f)
-    {
-        var tiles = TileMat(tileScale: 15.0f);
-        RegisterTileMat(zone, tiles);
-        float yMid = (yBottom + yTop) * 0.5f;
-        float h    = yTop - yBottom;
-
-        // Windward arc centred on -X (angle = π), spanning ~200°.
-        const float arc    = 3.49f;            // ~200°
-        float radius = (topRadius + botRadius) * 0.5f;
-        AddMesh("ShipHeatShield",
-            BuildCylindricalSectorMesh(radius, h, Mathf.Pi - arc * 0.5f, arc),
-            tiles, new Vector3(0f, yMid, 0f));
-    }
-
-    // A Starship aerodynamic flap: a tile-covered slab plus a steel root, both
-    // mounted on the windward (-X) side and offset around the body by `angOff`
-    // radians from the -X axis.
-    private void AddFlap(string name, float y, float length, float chord, float angOff,
-        Material bladeMat, Material rootMat, float tipSpanFraction)
-    {
-        float a   = Mathf.Pi + angOff;
-        float cos = Mathf.Cos(a);
-        float sin = Mathf.Sin(a);
-        float deg = -Mathf.RadToDeg(a) + 90f;
-
-        // Flap blade, projecting radially outward (offset rides the 9 m hull).
-        var blade = new MeshInstance3D
-        {
-            Name            = name,
-            Mesh            = BuildStarshipFlapMesh(length, chord, 0.16f, tipSpanFraction),
-            // Keep the complete planform outside the barrel. The previous fixed offset
-            // buried up to half of the mesh inside the hull, so its apparent chord and
-            // root shape changed unpredictably with camera angle.
-            Position        = new Vector3(
-                (BodyR + chord * 0.5f + 0.06f) * cos,
-                y,
-                (BodyR + chord * 0.5f + 0.06f) * sin),
-            RotationDegrees = new Vector3(0, deg, 0),
-        };
-        // Surface 0 is the leeward face plus exposed edge; surface 1 is the +Z
-        // windward face. The base orientation maps +Z toward vehicle -X for both
-        // left and right flaps, so one material ordering stays physically coherent.
-        blade.SetSurfaceOverrideMaterial(0, rootMat);
-        blade.SetSurfaceOverrideMaterial(1, bladeMat);
-        AddChild(blade);
-        blade.SetMeta("flap_id", name);
-        blade.AddToGroup(StarshipFlapBladeGroup);
-        _flapRigs.Add(new FlapRig
-        {
-            Blade = blade,
-            Neutral = blade.Quaternion,
-            Side = name.EndsWith("L", StringComparison.Ordinal) ? -1f : 1f,
-            Forward = name.StartsWith("Fwd", StringComparison.Ordinal),
-        });
-
-        // The fixed root blends the longitudinal hinge into the cylindrical hull.
-        // A tapered extruded fairing replaces the box that read as a structural brick
-        // in broadside captures. It deliberately protrudes beyond the 0.16-unit blade
-        // thickness so overlapping faces cannot become coplanar and flicker.
-        var root = new MeshInstance3D
-        {
-            Name            = name + "Root",
-            Mesh            = BuildStarshipFlapRootFairingMesh(
-                length * 0.82f, radialWidth: 0.68f, thickness: 0.24f),
-            Position        = new Vector3((BodyR + 0.03f) * cos, y, (BodyR + 0.03f) * sin),
-            RotationDegrees = new Vector3(0, deg, 0),
-        };
-        root.SetSurfaceOverrideMaterial(0, rootMat);
-        AddChild(root);
-        root.SetMeta("flap_id", name);
-        root.AddToGroup(StarshipFlapRootGroup);
-
-        var hingeMat = Mat(new Color(0.18f, 0.18f, 0.20f), 0.80f, 0.40f);
-        var hinge = new MeshInstance3D
-        {
-            Name = name + "Hinge",
-            Mesh = new CylinderMesh
-            {
-                TopRadius = 0.072f,
-                BottomRadius = 0.072f,
-                Height = length * 0.76f,
-                RadialSegments = 18,
-            },
-            Position = new Vector3(-0.22f, 0f, -0.14f),
-            RotationDegrees = new Vector3(0f, 0f, 0f),
-        };
-        hinge.SetSurfaceOverrideMaterial(0, hingeMat);
-        root.AddChild(hinge);
-        hinge.SetMeta("flap_id", name);
-        hinge.AddToGroup(StarshipFlapHingeGroup);
-    }
-
     private static ArrayMesh BuildCylindricalSectorMesh(float radius, float height,
         float startAngle, float arc, int radialSegments = 40, int axialSegments = 12)
     {
@@ -2771,108 +1978,6 @@ public partial class VesselRenderer : Node3D
             surface.AddIndex(i11);
         }
         return surface.Commit()!;
-    }
-
-    private static ArrayMesh BuildStarshipFlapMesh(float length, float chord,
-        float thickness, float tipSpanFraction)
-    {
-        float tip = Mathf.Clamp(tipSpanFraction, 0.5f, 0.9f);
-        float[] chordStations = { 0f, 0.10f, 0.28f, 0.55f, 0.78f, 0.94f, 1f };
-        float[] spanFractions = { 0.82f, 0.96f, 1f, 0.90f, 0.76f, tip + 0.025f, tip * 0.94f };
-        var outline = new List<Vector2>(chordStations.Length * 2);
-        for (int i = 0; i < chordStations.Length; i++)
-        {
-            float x = Mathf.Lerp(-chord * 0.5f, chord * 0.5f, chordStations[i]);
-            outline.Add(new Vector2(x, -length * 0.5f * spanFractions[i]));
-        }
-        for (int i = chordStations.Length - 1; i >= 0; i--)
-        {
-            float x = Mathf.Lerp(-chord * 0.5f, chord * 0.5f, chordStations[i]);
-            outline.Add(new Vector2(x, length * 0.5f * spanFractions[i]));
-        }
-        return BuildExtrudedPlanformMesh(outline, thickness, splitTopSurface: true);
-    }
-
-    private static ArrayMesh BuildStarshipFlapRootFairingMesh(
-        float length, float radialWidth, float thickness)
-    {
-        float x0 = -radialWidth * 0.5f;
-        float x1 = radialWidth * 0.5f;
-        float half = length * 0.5f;
-        var outline = new List<Vector2>
-        {
-            new(x0, -half * 0.68f),
-            new(Mathf.Lerp(x0, x1, 0.26f), -half),
-            new(Mathf.Lerp(x0, x1, 0.70f), -half * 0.84f),
-            new(x1, -half * 0.56f),
-            new(x1, half * 0.56f),
-            new(Mathf.Lerp(x0, x1, 0.70f), half * 0.84f),
-            new(Mathf.Lerp(x0, x1, 0.26f), half),
-            new(x0, half * 0.68f),
-        };
-        return BuildExtrudedPlanformMesh(outline, thickness);
-    }
-
-    private static ArrayMesh BuildExtrudedPlanformMesh(
-        IReadOnlyList<Vector2> outline, float thickness, bool splitTopSurface = false)
-    {
-        float z0 = -thickness * 0.5f;
-        float z1 = thickness * 0.5f;
-        float minX = outline.Min(point => point.X);
-        float maxX = outline.Max(point => point.X);
-        float minY = outline.Min(point => point.Y);
-        float maxY = outline.Max(point => point.Y);
-        float invX = 1f / Mathf.Max(maxX - minX, 0.001f);
-        float invY = 1f / Mathf.Max(maxY - minY, 0.001f);
-        var baseSurface = new SurfaceTool();
-        baseSurface.Begin(Mesh.PrimitiveType.Triangles);
-
-        Vector2 Uv(Vector2 point) => new(
-            (point.X - minX) * invX,
-            1f - (point.Y - minY) * invY);
-        void Vertex(SurfaceTool surface, Vector2 point, float z)
-        {
-            surface.SetUV(Uv(point));
-            surface.AddVertex(new Vector3(point.X, point.Y, z));
-        }
-
-        for (int i = 1; i < outline.Count - 1; i++)
-        {
-            Vertex(baseSurface, outline[0], z0);
-            Vertex(baseSurface, outline[i], z0);
-            Vertex(baseSurface, outline[i + 1], z0);
-            if (!splitTopSurface)
-            {
-                Vertex(baseSurface, outline[i + 1], z1);
-                Vertex(baseSurface, outline[i], z1);
-                Vertex(baseSurface, outline[0], z1);
-            }
-        }
-        for (int i = 0; i < outline.Count; i++)
-        {
-            int next = (i + 1) % outline.Count;
-            Vertex(baseSurface, outline[i], z0);
-            Vertex(baseSurface, outline[next], z0);
-            Vertex(baseSurface, outline[next], z1);
-            Vertex(baseSurface, outline[i], z0);
-            Vertex(baseSurface, outline[next], z1);
-            Vertex(baseSurface, outline[i], z1);
-        }
-        baseSurface.GenerateNormals();
-        var mesh = baseSurface.Commit()!;
-        if (!splitTopSurface) return mesh;
-
-        var topSurface = new SurfaceTool();
-        topSurface.Begin(Mesh.PrimitiveType.Triangles);
-        for (int i = 1; i < outline.Count - 1; i++)
-        {
-            Vertex(topSurface, outline[i + 1], z1);
-            Vertex(topSurface, outline[i], z1);
-            Vertex(topSurface, outline[0], z1);
-        }
-        topSurface.GenerateNormals();
-        topSurface.Commit(mesh);
-        return mesh;
     }
 
     // ── Raptor engine ─────────────────────────────────────────────────────
@@ -3008,7 +2113,6 @@ public partial class VesselRenderer : Node3D
         _thermalVisualTimer = 0.0;
         _landingGearStateTimer = 0.0;
         _parachuteStateTimer = 0.0;
-        _flapInputTimer = 0.0;
         _lastGlow = float.NaN;
         _lastVisualHotStage = null;
         _lastVisualSuperHeavyThrottle = float.NaN;
