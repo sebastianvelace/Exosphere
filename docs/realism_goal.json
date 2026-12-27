@@ -1,0 +1,1010 @@
+{
+  "intro": [
+    "Realistic means that a number, a sequence, a picture or a sound of the simulator agrees with published data, footage",
+    "or a documented procedure of the real thing, within a stated tolerance. The criteria come from an audit of every front",
+    "on 2026-12-26 and 2026-12-27.",
+    "",
+    "A criterion ends in one of two ways: `met`, with evidence kept in this repository, or `blocked`, naming what only the",
+    "owner can give, such as a dataset, a licensed recording or a decision. Rules: no tolerance is widened to pass, no",
+    "result is forced, and a value without a source is marked as an estimate. A criterion that turns out to be wrong is",
+    "corrected with its source, never dropped in silence. If a later change breaks a met criterion, it goes back to `open`."
+  ],
+  "fronts": [
+    {
+      "id": "ascent",
+      "title": "Ascent",
+      "criteria": [
+        {
+          "id": "ascent-1",
+          "name": "Saturn V boost: Mach 1, max-Q and S-IC cutoff state",
+          "reality": "AS-506: Mach 1 at 66.3 s; max q 735.17 psf (35.2 kPa) at 83.0 s and 13.57 km; S-IC outboard cutoff (OECO) 66.1 km, 2,764 m/s space-fixed. AS-503: Mach 1 at 61.5 s; max q 776.9 psf (37.2 kPa) at 78.9 s; OECO 65.75 km, 2,713 m/s.",
+          "source": "NASA SP-4029, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-20_Ascent_Data.htm , Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm in the same folder",
+          "tolerance": "q within 5 %, times within 5 s, cutoff altitude within 5 %, cutoff speed within 2 %",
+          "now": "Headless flight of the game's guidance. AS-506: Mach 1 at 66.6 s, max q 33.6 kPa at 78.1 s and 11.0 km, OECO 68.9 km and 2,781 m/s. AS-503: Mach 1 at 62.2 s, max q 36.1 kPa at 74.8 s, OECO 57.9 km and 2,544 m/s.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "ascent-2",
+          "name": "Saturn V S-II cutoff time and speed",
+          "reality": "AS-506: 548.22 s, 6,916 m/s, 187.3 km. AS-503: 524.04 s, 6,821 m/s, 191.5 km.",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm",
+          "tolerance": "5 s, 1 % speed, 5 km",
+          "now": "AS-506: 525.5 s, 6,811 m/s, 191.7 km. AS-503: 512.8 s, 6,594 m/s, 190.7 km.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "ascent-3",
+          "name": "Friendship 7 insertion orbit and ascent loads",
+          "reality": "SECO about 301 s; 100 x 162.2 statute miles (161 x 261 km); max q 982 psf (47.0 kPa)",
+          "source": "https://www.nasa.gov/missions/mercury/mercury-atlas-6/",
+          "tolerance": "10 km on each apsis, 10 % on q",
+          "now": "Game flight: SECO on time, orbit 111.7 x 398.4 km. Max q in the headless flights is 36.9 to 37.1 kPa.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "ascent-4",
+          "name": "Freedom 7 apogee, range and landing point",
+          "reality": "Apogee 187.5 km, range 487 km, landing 27.23 N 75.88 W, max q 580 psf (27.8 kPa)",
+          "source": "https://nasa.gov/mission/mercury-redstone-3-freedom-7/ and https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+          "tolerance": "10 km apogee, 30 km landing point, 10 % on q",
+          "now": "Game capsule at 2.45 km under parachute is at 29.62 N 76.09 W: 455 km from the pad on bearing 72 deg, 267 km from the real point. Headless apogee 180 to 186 km, max q 23.5 kPa.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "ascent-5",
+          "name": "Payload fairing leaves on time and only the upper stage reaches orbit",
+          "reality": "Falcon 9 PACE: fairing off at T+4:15, about 1 min 45 s after second-stage start. New Glenn NG-2 plan: T+3:50.",
+          "source": "https://science.nasa.gov/blogs/pace/2024/02/08/key-milestones-for-launch-of-tonights-pace-mission-from-florida and https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade",
+          "tolerance": "fairing off within 30 s of the reference; payload intact in orbit",
+          "now": "No code releases a fairing. In the game Falcon 9 loses its fairing to heating before T+195 s and is destroyed. New Glenn reaches orbit with fairing and interstage still attached.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "ascent-6",
+          "name": "First-stage cutoff, separation and upper-stage start in the real order",
+          "reality": "New Glenn: cutoff 3:05, separation 3:09, upper stage start 3:17. Falcon 9 PACE: 2:19, 2:23, 2:30.",
+          "source": "Same two NASA milestone pages",
+          "tolerance": "separation within 10 s of cutoff, no booster relight before separation",
+          "now": "Falcon 9 separates at 150.3 s and lights at 150.9 s. New Glenn shuts down at 148 s, coasts 121 s attached, relights its booster and separates at 274 s.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "ascent-7",
+          "name": "Starship Flight 14 main ascent events",
+          "reality": "Planned: booster cutoff 140 s, hot stage 142 s, ship cutoff 491 s",
+          "source": "Repo profile data/flight_profiles/starship_flight14_2026.json (plannedEvents), which holds the published timeline",
+          "tolerance": "5 s",
+          "now": "Headless run of the repo launch controller: 140.0, 142.0 and 494.7 s",
+          "status": "met",
+          "evidence": [
+            "docs/audits/flight14_continuous_launch_2026-10-01.md",
+            "data/flight_profiles/starship_flight14_2026.json"
+          ]
+        },
+        {
+          "id": "ascent-8",
+          "name": "Max-Q is announced when dynamic pressure peaks",
+          "reality": "The peak differs per vehicle: Freedom 7 27.8 kPa, Apollo 11 35.2 kPa, Friendship 7 47.0 kPa",
+          "source": "NASA SP-4029 ascent data and the two NASA Mercury pages above",
+          "tolerance": "announced within 3 s of the flown peak on every vehicle",
+          "now": "The game uses a fixed threshold, q > 30 kPa above 8 km. It never fired for Freedom 7 or Falcon 9, and fired at 8.0 km on Friendship 7 and New Glenn.",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "orbit",
+      "title": "Orbit and the Moon",
+      "criteria": [
+        {
+          "id": "orbit-1",
+          "name": "The same coast gives the same trajectory at any time warp",
+          "reality": "Time warp is not physical, so the path cannot depend on it. For a coast from the published Apollo 11 TLI state, the game's own x1 force model (Earth J2, Moon, Sun and planets) is the reference.",
+          "source": "SP-4029 TLI state vectors: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-24_Translunar_Injection.htm",
+          "tolerance": "10 m after 30 min; 5 km and 60 s at closest approach",
+          "now": "Headless probe, dated Apollo 11 environment. Over 30 min, x1 and x100 differ by 186.5 m at GET 30 h and 991.2 m at GET 55 h. From the published TLI state, closest approach to the Moon is 655 n mi at GET 75.26 h with x1 forces, and 1,552 n mi at 76.01 h with the game at x1000.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-2",
+          "name": "Earth orbit planes precess with J2",
+          "reality": "First-order J2 theory: 420 km/51.64 deg gives -4.947 deg/day; 1,200 km/51.6 deg gives -3.385 deg/day.",
+          "source": "Standard J2 secular formula evaluated with the game's own J2 (data/bodies/earth.json:8). Analytic check, no page opened.",
+          "tolerance": "2 % of the analytic rate at every altitude and warp",
+          "now": "Probe at x1000 for one day: 420 km gives -4.961 deg (0.3 % off). 1,200 km gives 0.000 deg, because above 1,000 km the craft goes on Kepler rails.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-3",
+          "name": "The Moon keeps its near side towards Earth, unmirrored, with the correct Sun on it",
+          "reality": "The sub-Earth point stays within about 8 deg of longitude and 7 deg of latitude of 0,0. DE440 gives -7.2 to +5.5 deg longitude in the Apollo 11 window. The Sun was 10.8 deg high at Tranquility at landing.",
+          "source": "DE440 lunar principal axes shipped in data/environment (evaluated in the probe); SP-4029 Apollo 11 summary: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "tolerance": "0.1 deg against DE440 in the simulation, 0.5 deg between simulation and rendered globe, right-handed map",
+          "now": "Simulation: longitude 121 to 134 E faces Earth. Renderer: a fixed attitude that never turns, so the texture point facing Earth moves from -130.7 to 148.1 deg over 21 days. The globe is also mirrored and has its texture north pole at the south.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-4",
+          "name": "A low lunar orbit evolves as Apollo 11's did",
+          "reality": "66.1 x 54.5 n mi after LOI-2 (GET 80:12) became 63.7 x 56.0 at 100:40 and 62.7 x 54.0 at 130:30.",
+          "source": "SP-4029 lunar orbit phase: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11g_Lunar_Orbit_Phase.htm",
+          "tolerance": "1.5 n mi on each apsis at 100:40",
+          "now": "The game keeps 66.1 x 54.5 through GET 130.5 h at x1 and x1000. The GRGM1200A field already shipped, at degree 60 and x1 forces, gives 63.1 x 56.7 at 100.7 h. Longitude and radial branch at circularization are my estimate.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-5",
+          "name": "Apollo 8 translunar correction and lunar orbit insertion",
+          "reality": "MCC 20.4 ft/s (6.2 m/s). LOI 246.9 s to 168.5 x 60.0 n mi (312 x 111 km).",
+          "source": "SP-4029 Apollo 8 pages, base https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/ (Apollo_08f to 08h)",
+          "tolerance": "LOI burn 5 %, apsides 10 km, MCC below 10 m/s",
+          "now": "Existing translunar test: MCC 2.71 m/s, trim 0.11 m/s, LOI 251.1 s to 102 x 312 km.",
+          "status": "met",
+          "evidence": [
+            "ExosphereSimulation.Tests/TranslunarInjectionScenarioTests.cs"
+          ]
+        },
+        {
+          "id": "orbit-6",
+          "name": "Eagle lands at Tranquility Base, on time and in daylight",
+          "reality": "0.67408 N 23.47297 E at GET 102:45:39.9, Sun 10.8 deg (allowed 5 to 14 deg). Undocking 100:12:00, DOI 101:36:14.",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm and Apollo_11g_Lunar_Orbit_Phase.htm",
+          "tolerance": "10 km, 5 min, 1 deg of Sun elevation",
+          "now": "The game's schedule and descent law replayed headless from the flown lunar orbit: DOI at GET 80.7 h, landing at 81.84 h near 123 W, 0.6 S, Sun 33.5 deg below the horizon.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-7",
+          "name": "Powered descent follows the LM's guidance phases and engine limits",
+          "reality": "DPS throttled only between 10 and 60 % or held at 92.5 to 95.5 % of 10,500 lbf. Fixed throttle position at +0:26, throttle recovery 6:24, high gate 7,515 ft at 8:26, low gate 512 ft at 10:06.",
+          "source": "NASA TN D-6846, Apollo Experience Report, LM descent and ascent: https://ibiblio.org/apollo/Documents/19720018205.pdf",
+          "tolerance": "30 s on each phase time, 10 % on gate altitudes, 0 s commanded inside the forbidden band",
+          "now": "Replay: constant 85 % throttle for 547 to 549 s down to the low gate, no approach phase, 65 deg tilt and 370 m/s at 2.2 km, 61 deg tilt near 200 m, DOI at 15 % for 45 to 55 s.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-8",
+          "name": "Return from the Moon: TEI, coast, entry",
+          "reality": "Apollo 8: TEI 203.7 s and 3,519.0 ft/s (1,072.6 m/s), 57.4 h to entry interface, one 1.5 m/s correction, entry -6.50 deg, 6.84 g, splash 8.10 N 165.00 W. Apollo 11: TEI 3,279 ft/s, splash 13.30 N 169.15 W.",
+          "source": "SP-4029 Apollo 8 lunar and transearth pages and entry table: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-40_Entry_Splashdown_and_Recovery.htm",
+          "tolerance": "TEI 3 %, coast 3 h, total corrections below 10 m/s, entry 0.3 deg, splash 500 km",
+          "now": "Dated Apollo 8 probe: TEI 869 m/s in 169.0 s, planned coast 86.1 h, first correction 107.8 m/s, entry -6.68 deg, 7.4 g, splash 5.44 N 142.31 E. Entry angle and load are close; the transfer is not. Apollo 11 has no return at all.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "orbit-9",
+          "name": "Gemini 8 orbit, rendezvous and docking timeline",
+          "reality": "Insertion 159.9 x 271.9 km at T+337.5 s, rendezvous complete at 21,480 s and docking at 23,596 s (constants recorded in the repo). Agena launched 1 h 41 min earlier, rendezvous planned for the fourth revolution, about 35 min of station-keeping before docking.",
+          "source": "https://www.nasa.gov/missions/gemini/gemini-viii/geminis-first-docking-turns-to-wild-ride-in-orbit/ ; ExosphereSimulation/Flight/Gemini8FlightProfile.cs for the insertion and epochs",
+          "tolerance": "5 km on apsides, 10 s on insertion, 10 min on rendezvous and docking",
+          "now": "Existing tests: insertion 144 x 154 km at T+347 s; one 65.2 m/s intercept about 103 min after insertion plus 63.1 m/s of braking. The Agena is placed above the pad at liftoff.",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "title": "Entry and landing",
+      "criteria": [
+        {
+          "id": "entry-1",
+          "name": "Lunar-return entry load (Apollo 8 and 11)",
+          "reality": "Peak 6.84 g on Apollo 8 and 6.56 g on Apollo 11",
+          "source": "SP-4029 entry table, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-40_Entry_Splashdown_and_Recovery.htm",
+          "tolerance": "0.7 g",
+          "now": "Bench entry from each mission's published interface state, game library and CapsuleEntryGuidance: Apollo 8 6.78 g, Apollo 11 13.04 g",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-2",
+          "name": "Radio blackout duration",
+          "reality": "Apollo 8: 146:46:37 to 146:51:42, 305 s. Friendship 7: about 4 min 20 s. The Apollo 11 forecast was 214 s, so published Apollo values differ.",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_08i_Timeline.htm ; https://www.nasa.gov/history/60-years-ago-john-glenn-the-first-american-to-orbit-the-earth-aboard-friendship-7/ ; https://apollojournals.org/afj/ap11fj/27day9-entry.html",
+          "tolerance": "15 % of the flown duration",
+          "now": "Apollo 8 216 s (starts 26 s after interface, flight 24 s; ends 87 s early). Friendship 7 208 s. The end is the fixed 4,000 m/s limit in PlasmaBlackout.cs",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-3",
+          "name": "Stagnation heating, Apollo 8",
+          "reality": "Maximum 296 BTU/ft2/s, total 26,140 BTU/ft2",
+          "source": "SP-4029 entry table, same page as the first criterion",
+          "tolerance": "10 %",
+          "now": "230 BTU/ft2/s and 21,969 BTU/ft2 in the same bench run (-22 % and -16 %). Convective flux only, with the nose radius taken as half the capsule diameter; no ablation",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-4",
+          "name": "Drogue phase, Apollo",
+          "reality": "Two 16.5 ft drogues opened near 24,000 ft; 51 s from drogue to main deployment on Apollo 8; drogues slow the capsule to about 125 mph (56 m/s)",
+          "source": "https://www.nasa.gov/history/60-years-ago-apollo-parachute-development-and-testing/ ; SP-4029 Apollo 8 timeline ; https://en.wikipedia.org/wiki/Apollo_command_and_service_module",
+          "tolerance": "8 s, 6 m/s",
+          "now": "115 s from drogue to main, 32.6 m/s at main deployment",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-5",
+          "name": "Main parachute phase, Apollo",
+          "reality": "Mains reefed 10 s and then fully open; 303 s from main deployment to splash on Apollo 8; about 22 mph (9.8 m/s) at splash, or 8.5 m/s in the Apollo 11 journal",
+          "source": "https://apollojournals.org/afj/ap11fj/27day9-entry.html ; SP-4029 Apollo 8 timeline ; NASA parachute history page above",
+          "tolerance": "Opening within 5 s, splash speed 8.5 to 9.8 m/s",
+          "now": "303 s and 8.3 m/s, but the canopy takes 71 s to open. The time agrees only because slow opening offsets slow descent",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-6",
+          "name": "Parachutes visible and correct at each stage",
+          "reality": "Apollo: two drogues, then three 83.5 ft mains. Mercury: a small drogue, then one 63 ft main. Gemini: one 84.2 ft main",
+          "source": "NASA parachute history page and NASA Friendship 7 page above; https://www.airandspace.si.edu/es/collection-objects/parachute-ringsail-mercury/nasm_A19720466000 ; Gemini main diameter from a NASA paper found only through search results",
+          "tolerance": "Right count and stage, diameter within 5 %, lines attached",
+          "now": "Apollo has no parachute model; Mercury shows its open main during the drogue phase, with lines that never reach the capsule; Gemini has one canopy built with no lines",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-7",
+          "name": "Splashdown and flotation",
+          "reality": "The capsule floats. Apollo 8 turned apex-down at once and its bags righted it 6 to 7 min later. The Mercury landing bag held impact to about 15 g.",
+          "source": "SP-4029 Apollo 8 timeline and summary ; https://www.collectspace.com/ubb/Forum29/HTML/002062.html quoting NTRS 19700028978",
+          "tolerance": "Continuous motion, correct draught, impact load within 30 %",
+          "now": "The capsule is placed 1 m above the surface at zero speed in one step. With attitude hold on it lifts off and drops again 132 times a minute.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "entry-8",
+          "name": "Recovery of a reusable first stage other than Starship",
+          "reality": "Falcon 9 first stages fly boostback, entry and landing burns and land on four legs",
+          "source": "https://www.nasa.gov/blogs/spacestation/2026/10/01/falcon-9-first-stage-lands-second-stage-engine-shuts-down/ ; https://en.wikipedia.org/wiki/SpaceX_reusable_launch_system_development_program",
+          "tolerance": "Upright landing on the declared zone",
+          "now": "The return controller ignores every detached stage that is not Starship family; there are no Falcon legs",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "title": "Spacecraft systems",
+      "criteria": [
+        {
+          "id": "systems-1",
+          "name": "Crew consumption per person",
+          "reality": "0.895 kg O2 used, 1.085 kg CO2 made, 3.98 kg water and 1.56 kg food (0.80 solids + 0.76 water in food) per person per day",
+          "source": "NASA BVAD, NASA/TP-2015-218570 Rev2, Table 3-31, https://ntrs.nasa.gov/citations/20210024855",
+          "tolerance": "+/-20 %",
+          "now": "72.0 kg O2, 60.0 kg CO2, 24.0 kg water, 7.2 kg food per person per day: 80x, 55x, 6x and 4.6x (unit probe)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-2",
+          "name": "Crew survives a mission of real length",
+          "reality": "Three people lived 147 h (Apollo 8) and 195 h (Apollo 11) on board",
+          "source": "NASA SP-4029 timelines, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm",
+          "tolerance": "No death or CO2 alert in the nominal mission duration",
+          "now": "Systems model declares a crew of 3 dead at 9.37 h, of 4 at 6.38 h, of 2 at 17.6 h",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-3",
+          "name": "Cabin temperature in orbit",
+          "reality": "75 +/-5 F (about 21 to 27 C) in the Apollo command module",
+          "source": "NASA SP-368, section 6 chapter 5, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch5.htm",
+          "tolerance": "18 to 30 C with power on",
+          "now": "-29.4 C in sunlight, down to -182.9 C in eclipse; cold alert after 129 s. Saved Gemini 8 flight: -29.4 C at retrofire",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-4",
+          "name": "Power source and capacity match the vehicle",
+          "reality": "Apollo CSM: three 1.4 kW fuel cells fed by tanked O2/H2, plus three 40 Ah batteries. Mercury: about 13,500 Wh of batteries, 7,080 Wh used in three orbits. Neither had solar panels",
+          "source": "https://en.wikipedia.org/wiki/Apollo_command_and_service_module ; https://www.nasa.gov/wp-content/uploads/static/history/SP-4201/ch14-2.htm",
+          "tolerance": "Correct source type; capacity +/-15 %",
+          "now": "Every vehicle has a 50 kWh battery, 15.8 kW from a hidden 40 m2 solar array and a 5 kW base load (PowerSystem.cs)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-5",
+          "name": "Radio contact in Earth orbit follows the ground network of the date",
+          "reality": "Before relay satellites, stations saw a low-orbit craft about 15 % of the time; Mercury had 18 ground stations and two ships",
+          "source": "https://www.nasa.gov/communicating-with-missions/history-of-the-networks",
+          "tolerance": "Contact fraction within +/-10 points of the station geometry",
+          "now": "100 % of 31,734 s over six orbits. CommsSystem skips Earth as a blocker and has no stations",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-6",
+          "name": "Losing Earth's signal behind the Moon does not disable the spacecraft",
+          "reality": "Apollo 8 made its lunar orbit insertion and return burns out of contact with Earth; about 45 min of each two-hour orbit is silent",
+          "source": "https://www.nasa.gov/history/50-years-ago-apollo-8-in-lunar-orbit/",
+          "tolerance": "An armed far-side burn completes",
+          "now": "Silence behind the Moon is modelled, but the armed burn is cancelled and attitude hold is switched off on every frame without signal",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-7",
+          "name": "Entry radio blackout by vehicle and link",
+          "reality": "Capsules lose contact for minutes (Friendship 7 about 4 min 20 s). Starship Flight 3 sent video through the plasma over Starlink",
+          "source": "https://www.nasa.gov/history/60-years-ago-john-glenn-the-first-american-to-orbit-the-earth-aboard-friendship-7/ ; https://spaceflightnow.com/2024/06/06/live-coverage-spacex-to-launch-its-starship-rocket-on-its-fourth-test-flight/",
+          "tolerance": "+/-25 % for capsules; relay link kept for Starship",
+          "now": "Friendship 7: 316 s against 260 s in a saved flight. The model takes no vehicle, antenna or relay input, so Starship gets the capsule rule",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-8",
+          "name": "Engine start and stop times equal the documented transient",
+          "reality": "AS-506 F-1: start command -8.9 s, first ignition -6.4 s, all engines thrust OK -1.6 s; centre first, then two opposite pairs",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm ; https://apollojournals.org/afj/ap11fj/01launch.html",
+          "tolerance": "+/-0.5 s per event, correct order",
+          "now": "Five F-1s light together at 0.46 s and pass 90 % at 0.90 s after the command. Ten engine parts fly the default 0.5/0.2 s and not their own engine file",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "systems-9",
+          "name": "Launch escape works",
+          "reality": "147,000 lbf (654 kN) escape motor on Apollo 8 and 11; abort modes from the pad to tower jettison",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-13_Launch_Vehicle-Spacecraft_Key_Facts.htm ; https://apollojournals.org/afj/ap11fj/01launch.html",
+          "tolerance": "Thrust +/-5 %; capsule separates and lands under parachutes from the pad",
+          "now": "The four towers are inert structure with no motor; no abort command exists",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "vehicles",
+      "title": "Vehicles",
+      "criteria": [
+        {
+          "id": "vehicles-1",
+          "name": "Overall height of each launchable vehicle",
+          "reality": "Saturn V 110.6 m; Mercury-Atlas 29.06 m; Gemini-Titan 33 m; Falcon 9 about 70 m; New Glenn 98 m; Starship V3 124.4 m (booster 72.3 + ship 52.1); Starship Block 2 123.1 m",
+          "source": "https://en.wikipedia.org/wiki/SpaceX_Starship ; https://github.com/spacecraft-models/starship/blob/main/dimensions.md ; https://en.wikipedia.org/wiki/Falcon_9_Block_5 ; https://en.wikipedia.org/wiki/New_Glenn ; https://en.wikipedia.org/wiki/Atlas_LV-3B",
+          "tolerance": "1 %",
+          "now": "Rendered mesh bounds (veh.gd, ALL line, real GPU): Saturn 110.71, MA-6 29.03, GT-8 33.31, MR-3 25.30, Falcon 9 80.30, New Glenn 98.0 (only because a 3 m payload cylinder stands on the closed fairing), Starship 121.08 m for both Flight 7 and Flight 12",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-2",
+          "name": "Stage split and stack order",
+          "reality": "Payload inside the fairing and upper-stage engine inside the interstage. Falcon 9 stage 1 + interstage 47.7 m, fairing 13.1 m. New Glenn first stage 57.5 m (58.3 m measured in a photo), fairing 21.9 m. Saturn S-IC 42.1 m, S-II 24.8 m",
+          "source": "https://www.wevolver.com/specs/falcon-9-v12-or-full-thrust-block-5 ; https://en.wikipedia.org/wiki/New_Glenn ; NASA SP-4029 key facts",
+          "tolerance": "0.5 m per stage; no part outside its cover",
+          "now": "Falcon 9: MVac exposed between y 48.60 and 51.60, payload at 77.30-80.30 above the fairing tip. New Glenn: first stage + interstage 51 m, fairing 17 m, payload at 95-98 m. Saturn stage lengths match",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-3",
+          "name": "No holes or see-through gaps in the airframe",
+          "reality": "Continuous skins at every joint on the pad",
+          "source": "AS-506 liftoff photo GPN-2000-000630, https://en.wikipedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg",
+          "tolerance": "0 gaps at any joint before staging",
+          "now": "Saturn V: 0.90 m open ring between the interstage top (71.70 m) and the S-IVB skirt (72.60 m), J-2 and sky visible. Falcon 9 and New Glenn: open band around the upper engines",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-4",
+          "name": "Nozzle size and exposure",
+          "reality": "Merlin 1D 0.92 m, MVac 3.3 m, Raptor 1.3 m, F-1 about 3.76 m; Raptor outer pitch circle 4.4 m",
+          "source": "https://en.wikipedia.org/wiki/SpaceX_Merlin ; https://en.wikipedia.org/wiki/SpaceX_Raptor ; https://github.com/spacecraft-models/starship/blob/main/dimensions.md",
+          "tolerance": "5 % on diameter, 0.1 m on pitch radius",
+          "now": "Merlin 3.45, MVac 5.02, BE-4 4.76, BE-3U 4.76 m; Raptor 1.19/1.31/1.53 m at radii 4.07/2.66/1.17 m; F-1 3.80 m, LR-87 1.15 m",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-5",
+          "name": "Control surfaces: count, station, azimuth and attitude",
+          "reality": "Starship V3: forward flaps at 42.4-48.6 m on the nose at 98/262 deg from the windward line, aft flaps up to 15 m at 90/270 deg, about 17 m tip to tip; 3 horizontal grid fins at 90/90/180 deg. Falcon 9: 4 folded fins and 4 legs",
+          "source": "https://github.com/spacecraft-models/starship/blob/main/dimensions.md and docs/research/starship_aero/data/v3_ship_geometry_photogrammetry.json",
+          "tolerance": "0.6 m, 5 deg",
+          "now": "Flaps drawn at 33 and 27.5 deg from the windward line, forward pair at 31.2-36.9 m; fins drawn as vertical plates 8.2 m tall at 120 deg; Falcon 9 without legs and with fins extended at launch",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-6",
+          "name": "Paint pattern and markings match the dated vehicle",
+          "reality": "AS-506: black IU ring, white intertank, black interstage panels, red UNITED STATES on the S-II, red USA on the S-IC. GT-8: bare metal stages, continuous black ring and 4 long bars on lower stage 1",
+          "source": "Commons photos Apollo_11_Launch_-_GPN-2000-000630.jpg and Gemini_8_launch.jpg",
+          "tolerance": "Same panels, colours and lettering per stage as the photo",
+          "now": "AS-503 and AS-506: light IU, black/white intertank, white interstages, black UNITED STATES on the S-IC, no USA. GT-8: all white with four checker rows",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-7",
+          "name": "Silhouette width at stations",
+          "reality": "Atlas tapers from 3.05 to 1.78 m over about 4.3 m and is 4.65-4.9 m wide at the booster section; Saturn fin span 19.2 m",
+          "source": "https://en.wikipedia.org/wiki/Atlas_LV-3B ; Commons photo Launch_of_Friendship_7_-_GPN-2000-000686.jpg ; https://apollo11space.com/what-are-saturn-v-dimensions (search excerpt)",
+          "tolerance": "5 % at each station",
+          "now": "Atlas 3.0-3.08 m constant for 17.98 m, then a 0.69 m shoulder; booster section 3.58 m; Saturn fins 16.5 m",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-8",
+          "name": "Frost on cryogenic tanks",
+          "reality": "White frost over the LOX tanks of Atlas, Saturn V S-IC and Falcon 9 before and at launch",
+          "source": "Commons photos GPN-2000-000686, GPN-2000-000630 and Bangabandhu_Satellite-1_Mission_(42025498972).jpg",
+          "tolerance": "Every loaded LOX tank shows it; it fades as the tank empties",
+          "now": "AddFrostBands (scripts/VesselRenderer.cs:2482) is called only at lines 283 and 532, for Super Heavy and Ship",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "vehicles-9",
+          "name": "Drawn geometry equals the simulated geometry",
+          "reality": "One vehicle: the drawn flaps, pins and length are those that receive the forces",
+          "source": "Vessel.BodyFlapDeflectionsRad and data/parts/starship_v3_command_flight12.json, starship_v3_tank_flight12.json",
+          "tolerance": "0.3 m, 2 deg",
+          "now": "V3 forward flap centre: 46.8 m simulated, 34.0 m drawn. Ship 54.0 m simulated, 50.0 m drawn. Drawn flap angle ignores BodyFlapDeflectionsRad. Booster catch pins at 64.5 m, drawn fins centred at 57.8 m",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "pads",
+      "title": "Launch sites",
+      "criteria": [
+        {
+          "id": "pads-1",
+          "name": "Aerial photograph lies under the right coordinates at every US pad",
+          "reality": "The pixel under the pad is the pad's own latitude and longitude; the coast appears once",
+          "source": "USDA NAIP rasters with the bounds in data/launch_sites/kennedy_terrain.json (https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer)",
+          "tolerance": "15 m (about one pixel of the wide raster)",
+          "now": "Wide Cape photograph drawn 4890 m off in longitude at LC-14, LC-19 and LC-36 (computed from the shader formula, matched by top-down captures). The same constant offset applies to LC-5 and to LC-39A beyond 5 km. Starbase and the 10 km LC-39A tile are centred correctly.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-2",
+          "name": "Launch tower and platform have the documented size for each pad",
+          "reality": "LC-39 mobile launcher: 48.9 x 41.1 m base, tower 380 ft above it, 445 ft from ground. LC-14 umbilical mast 84 ft 6 in, LC-19 umbilical tower 102 ft, LC-5 service tower 140 ft. LC-36: two 633 ft towers",
+          "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm ; https://ccspacemuseum.org/facilities/launch-complex-14/ ; NPS landmark nomination https://npgallery.nps.gov/NRHP/GetAsset/NHLS/84003872_text ; https://acppubs.com/DXC/article/83BC0945-s-r-enterprises-erects-two-633-foot-tall-steel-towers-and-massive-hydraulic-pit-at-blue-origin-s-launch-complex-36",
+          "tolerance": "5 % on published heights and footprints",
+          "now": "One shared 75 m box tower on a 4 m round deck for LC-5, LC-14, LC-19, LC-39A and Baikonur; 110 m tower on a 5.5 m deck for LC-36 (mesh dumps and LaunchPadController.cs)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-3",
+          "name": "Pad hardware moves out of the way at launch",
+          "reality": "Saturn V: nine service arms retract between ignition and liftoff. Atlas: service tower stands about 300 ft away on rails. Titan: erector lies down",
+          "source": "https://apolloexplorer.co.uk/books/sp-4204/ch13-3.html ; NPS nomination above",
+          "tolerance": "No pad mesh inside the vehicle or its rising path at liftoff",
+          "now": "One static arm ends on the vehicle axis; no code moves it (only references: LaunchPadController.cs:420 and PadNightLighting.cs:38)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-4",
+          "name": "Starbase mapped structures coincide with the photograph",
+          "reality": "Tank farm runs down toward the south-east; bunkers stand north of the pad beside Highway 4",
+          "source": "OpenStreetMap extract data/launch_sites/starbase_openmap.json (https://www.openstreetmap.org/copyright) over the NAIP photograph",
+          "tolerance": "15 m",
+          "now": "North and south are swapped for all mapped features; Control Center drawn 160.6 m from its place",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-5",
+          "name": "Launch point lies on the real pad",
+          "reality": "Mapped Integration Tower 1 is 221 m east-south-east of the game's Pad 1 point; Tower 2 is 98 m west-south-west of the game's Pad 2 point. The mount stands a few tens of metres from its tower",
+          "source": "OpenStreetMap features 968227813 and 1207227015 in data/launch_sites/starbase_openmap.json",
+          "tolerance": "15 m",
+          "now": "starbase.json 25.9972, -97.1566 falls on open ground between both towers. The record for Pad 2 already declares about 100 m uncertainty. The game puts the tower 35 m from the vehicle.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-6",
+          "name": "Pad 1 and Pad 2 look like themselves",
+          "reality": "Pad 2: square mount over a flame trench with shorter arms. Pad 1: ring-shaped stand over a flat plate",
+          "source": "https://spaceexplored.com/2025/07/28/the-key-differences-between-starships-pad-a-and-b/",
+          "tolerance": "Mount shape, trench and arm length differ as documented",
+          "now": "Both sites build the same 24-segment ring on legs, tower and arms; only the surroundings are shifted",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-7",
+          "name": "Night pad: lit vehicle, darker countryside",
+          "reality": "Searchlights and spotlights illuminate the vehicle on Pad 39A",
+          "source": "https://science.nasa.gov/resource/prelaunch-apollo-17-rollout/",
+          "tolerance": "Vehicle brighter than the unlit ground; night ground at most 25 % of its day value (proposed visual gate, not a published number)",
+          "now": "Saturn V linear screen luminance 0.00008 at night against 0.706 by day; ground 0.618 at night against 0.265 by day (default camera)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "pads-8",
+          "name": "LC-39A relief: raised hardstand and flame trench",
+          "reality": "Hardstand 390 x 325 ft, 48 ft above sea level; flame trench 58 ft wide and 42 ft deep (length given as 450 or 490 ft)",
+          "source": "NASA Launch Complex 39 fact sheet https://www3.nasa.gov/centers/kennedy/pdf/168440main_LC39-06.pdf",
+          "tolerance": "0.5 m in height, 5 % in plan",
+          "now": "kennedy.json altitude 3 m and a flat yard; the trench is a solid slab 10 x 95 m whose top is 1.45 m above the yard",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "space",
+      "title": "Earth, Moon, planets and sky",
+      "criteria": [
+        {
+          "id": "space-1",
+          "name": "The whole Earth is drawn from any distance",
+          "reality": "Apollo 17 crossing to the Moon photographed almost all of Africa's coastline, Arabia and the Antarctic ice cap. From the Moon, Earth is a disc of 1.8 to 2 degrees.",
+          "source": "https://science.nasa.gov/resource/the-blue-marble/ ; https://en.wikipedia.org/wiki/Extraterrestrial_sky",
+          "tolerance": "Continents recognisable at every distance. Disc diameter within 2 % of 2 asin(R/d).",
+          "now": "Captures at 5,000 km, 35,786 km and 150,000 km over 25 N 78 W show a plain blue ball with no land. From lunar orbit, aimed at Earth, every pixel is 0.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-2",
+          "name": "The sky of an airless body is black in daylight",
+          "reality": "The Moon has no air to scatter sunlight, so its daytime sky is black.",
+          "source": "https://www.astronomy.com/observing/how-is-it-that-in-space-despite-the-suns-presence-the-surroundings-look-black-apollo-photos-show-a-black-sky-even-with-strong-sunlight-on-the-surface/",
+          "tolerance": "Every sky pixel away from the Sun, Earth and stars at or below 2 of 255",
+          "now": "Pixel colour is (157,203,246) at 21.9 km in the lunar landing drill and (222,244,255) on the surface.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-3",
+          "name": "Day and night follow the orbit",
+          "reality": "The station circles Earth in 92 minutes, with 15 or 16 sunrises and as many sunsets a day.",
+          "source": "https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/SunrisetoSunsetaboardtheSpaceStation.htm",
+          "tolerance": "Drawn Sun within 0.1 degree of the simulated Sun once the vehicle has left the pad",
+          "now": "With default settings the drawn Sun is 27.9 to 28.0 degrees up at orbit phases 0 and 120, and also 28.0 degrees at the Moon. The 'real Sun' setting does show sunset and shadow correctly.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-4",
+          "name": "The daytime sky darkens with altitude",
+          "reality": "The light scattered overhead is roughly proportional to the air above. Pressure is 5.4 % of sea level at 20 km, 0.86 % at 32 km and 0.11 % at 47 km.",
+          "source": "https://en.wikipedia.org/wiki/U.S._Standard_Atmosphere (proportionality is my estimate for a thin Rayleigh sky)",
+          "tolerance": "Within a factor of 2 of the pressure ratio from 20 to 60 km",
+          "now": "Linear zenith luminance, Sun at 42 degrees, relative to the ground: 97 % at 16.7 km, 85 % at 36.7 km, 61 % at 56.7 km, 34 % at 76.7 km, 12 % at 96.7 km.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-5",
+          "name": "Stars are where the catalogue puts them",
+          "reality": "Polaris is 0.7 degrees from the north celestial pole. Canopus is at declination -52.7 degrees.",
+          "source": "J2000 star positions used, compared with the texture; galactic frame from https://en.wikipedia.org/wiki/Galactic_coordinate_system",
+          "tolerance": "0.1 degree for 18 bright stars, handedness +1",
+          "now": "18 bright stars are 88 to 150 degrees from their place (median 96), and the sky is a mirror image.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-6",
+          "name": "The Sun's size and eclipses",
+          "reality": "The Sun spans about 0.53 degrees at 1 AU and is hidden by a body in front of it.",
+          "source": "docs/audits/PHYSICAL_SOLAR_DISC_AND_ECLIPSES.md; https://en.wikipedia.org/wiki/Angular_diameter",
+          "tolerance": "2 % in diameter",
+          "now": "The angular radius comes from asin(Rsun/distance) on every update. With the real Sun, visibility is 1 with the Sun 8 degrees below the local horizontal at 393 km and 0 at 24 degrees below, as the geometry requires.",
+          "status": "met",
+          "evidence": [
+            "docs/audits/PHYSICAL_SOLAR_DISC_AND_ECLIPSES.md"
+          ]
+        },
+        {
+          "id": "space-7",
+          "name": "The Moon's ground has craters down to human size",
+          "reality": "Orbital photographs at about 0.5 m per pixel show many small craters and boulders. West crater, 190 m wide, lies about 550 m from Eagle.",
+          "source": "https://www.lroc.asu.edu/images/65 ; https://en.wikipedia.org/wiki/West_(lunar_crater)",
+          "tolerance": "Relief and albedo detail at 1 m or finer within 1 km of the vehicle, with shadows of the right length",
+          "now": "The only surface is a smooth sphere with a 4096-pixel map, 2.7 km per pixel at the equator. Captures at 3 m and 300 m show blurred grey.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-8",
+          "name": "The Martian sky is dust-coloured by day and blue near the setting Sun",
+          "reality": "By day the rusty dust colour dominates. At sunset the area near the Sun turns blue and the rest is yellow to orange.",
+          "source": "https://www.jpl.nasa.gov/news/nasas-curiosity-rover-views-serene-sundown-on-mars/",
+          "tolerance": "Daytime red above blue by at least 20 % away from the Sun. At sunset, blue above red within 10 degrees of the Sun only.",
+          "now": "Midday sky is (159,198,240), an Earth blue. The sky is grey-blue at sunset too.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "space-9",
+          "name": "The night side is dark apart from city lights",
+          "reality": "Full moonlight is 0.25 lux against about 120,000 lux of direct sun, two millionths of daylight.",
+          "source": "https://en.wikipedia.org/wiki/Daylight",
+          "tolerance": "Unlit ground at or below 1 % of day radiance before exposure",
+          "now": "The Earth shader gives unlit ground a floor of 0.12 of its colour against 1.15 in direct sun, about a tenth of daylight (scripts/PlanetMaterials.cs:63-65). In a capture looking down at night the Sahara is orange and vegetation green under a Sun 36 degrees below the horizon.",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "effects",
+      "title": "Plumes and effects",
+      "criteria": [
+        {
+          "id": "effects-1",
+          "name": "Capsule bow shock sits on the capsule",
+          "reality": "Apollo 4 stagnation-point shock stand-off stayed between 12 and 27 cm during entry; nothing glows away from the vehicle and its wake",
+          "source": "NASA TM X-58091, Fig. 9 (NTRS 19720017314), https://ntrs.nasa.gov/citations/19720017314",
+          "tolerance": "Stand-off 0.1 to 0.3 m on capsules of up to 3.9 m diameter; zero visible glow nodes outside 1.5 capsule diameters, wake excepted",
+          "now": "Freedom 7 flown headless to entry: ReentryShock centre 4.95 m from the capsule datum; Starship nose, belly and flap glows visible 46.2, 23.6, 36.5 and 10.9 m away (/home/sebasvelace/exosphere-runs/fleet/out/effects/entry_h/log)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-2",
+          "name": "Plume look depends on the propellant",
+          "reality": "RP-1 gives an opaque yellow flame from hot carbon; LOX/LH2 and N2O4/hydrazine plumes are nearly transparent even at launch; solids are very luminous",
+          "source": "https://yarchive.net/space/rocket/exhaust_color.html and TIME, 30 Mar 1962, https://content.time.com/time/subscriber/article/0,33009,895987-2,00.html",
+          "tolerance": "RP-1, LH2, CH4, hypergolic, alcohol and solid each resolve to a distinct profile chosen from data/engines fuel and oxidizer",
+          "now": "All non-Starship engines get one shader and one blue-white core colour; only the vacuum flag changes it (PlumeSystem.cs:156-173). Captures of F-1, Merlin, A-7 and LR87 all show the same thin pale string",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-3",
+          "name": "Plume starts at the real nozzle exit",
+          "reality": "F-1 exit wall radius is 69 in, or 3.5 m diameter",
+          "source": "Deere et al., AIAA 2011-1055, NTRS 20110004015, https://ntrs.nasa.gov/citations/20110004015",
+          "tolerance": "Plume mouth diameter within 10 % of the drawn bell for every engine at sea level",
+          "now": "Mouth radius is clamped to 0.62 m (1.24 m diameter) for multi-engine stages (VesselRenderer.cs:2060-2065), while the game's own F-1 bell is 3.76 m wide (HistoricalVehicleMeshes.cs:1563)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-4",
+          "name": "S-IC plume brightness against altitude",
+          "reality": "Highly luminous to 25-28 km, graying from 28 to 40 km, totally gray and virtually indistinguishable from 40 km to S-IC cutoff",
+          "source": "Boeing D5-15796-1, sec. 4.1 and Fig. 4-2 (NTRS 20160013592), https://ntrs.nasa.gov/citations/20160013592",
+          "tolerance": "S-IC visible luminance at 28 km at least 80 % of sea level, and at 45 km at most 15 %",
+          "now": "PlumeBloom depends on ambient pressure only and is full from about 35 to 80 km for every vehicle (PlumeSystem.cs:390, 430; docs/audits/high_altitude_plume_bloom_2026-10-31.md). Read from code; the Saturn capture at 60 km did not finish",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-5",
+          "name": "Shock-cell spacing",
+          "reality": "Spacing is about 1.25*sqrt(Mj^2-1)*Dj and only varies somewhat along the jet; about 5.6 m for a Raptor at 300 bar (derived here with gamma 1.2, expansion ratio 34, 1.3 m exit)",
+          "source": "Kandula, NTRS 20130012974, citing Harper-Bourne and Fisher 1973, https://ntrs.nasa.gov/citations/20130012974",
+          "tolerance": "First five gaps equal within 20 % and mean within 20 % of 1.25*beta*Dj",
+          "now": "Computed from raptor_plume.gdshader:196-198 for a 35.3 m Ship plume: gaps of 1.1, 2.3, 3.4, 4.5 and 5.6 m, growing linearly and independent of chamber pressure",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-6",
+          "name": "Transonic vapour cone touches the hull",
+          "reality": "Apollo 11 photo caption KSC-69PC-397 places the condensation cloud aft of the first/second stage transition, about 0.4 of the vehicle length (fraction derived here from stage heights)",
+          "source": "Apollo Flight Journal, https://apollojournals.org/afj/ap11fj/01launch.html",
+          "tolerance": "Front radius within 10 % of the local hull radius; Saturn V station between 0.35 and 0.50 of length",
+          "now": "Front fixed at 0.84 of length with 0.53 of maximum diameter (VaporConeController.cs:18, 61-64); it floats as two detached wings by the spacecraft adapter at 66 s and below the Falcon 9 fairing at 60 s",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-7",
+          "name": "Separation and ullage motors at Saturn staging",
+          "reality": "Eight S-IC retro-rockets fire about 0.7 s after shutdown; four solid ullage motors on the S-II interstage fire about 0.5 s after shutdown; two ullage motors on the S-IVB aft skirt",
+          "source": "Apollo Flight Journal, https://apollojournals.org/afj/ap11fj/01launch.html",
+          "tolerance": "8 + 4 + 2 motors present, ignition within 0.2 s of the published sequence",
+          "now": "No such motor in data/parts, scripts or the simulation library; the only solid separation or retro hardware is the Mercury/Gemini retro pack. Hot-stage effects run for the Starship family only (HotStageFlashController.cs:195-221)",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-8",
+          "name": "Launch cloud scales with the rocket and follows the flame trench",
+          "reality": "S-IC put 5.46e5 kg of exhaust below 2 km in a two-lobed cloud that rose to about 2 km; a Scout cloud held 1592 kg, was a single symmetric cloud and stabilised near 417 m with a 400 m diameter",
+          "source": "NASA TM X-2935, Tables I and IX, NTRS 19730024594, https://ntrs.nasa.gov/citations/19730024594",
+          "tolerance": "Cloud volume ordered by exhaust mass flow plus water flow; long axis within 10 degrees of the pad's trench",
+          "now": "Same 12 lobes, 45 to 129 m tall, for every launcher (PadSteamCloud.cs:40-46); weight is throttle 0 to 1 only. The 78,000 lbf class Redstone is buried in the same cloud as the Saturn V",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "effects-9",
+          "name": "Lunar descent dust",
+          "reality": "Apollo 12 erosion began at about 40 m altitude and ejected about 2600 kg; dust leaves in a sheet 1 to 3 degrees above the surface",
+          "source": "Lane and Metzger, https://arxiv.org/abs/1503.00154 ; Immer et al., https://arxiv.org/abs/2104.07669",
+          "tolerance": "Onset between 30 and 50 m, sheet elevation 1 to 3 degrees, none after engine stop",
+          "now": "No effect exists: LaunchEffectsController.cs:170 returns unless the body is earth, and PlumeSystem.cs:409-416 needs a launch pad within 120 units",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "Sound",
+      "criteria": [
+        {
+          "id": "audio-1",
+          "name": "The flight is audible at a usable level without clipping",
+          "reality": "Any playable output: peak below 0 dBFS, loudest continuous sound well above the -96 dB floor of 16-bit audio. The code's own comment states the intent: players at 0 dB.",
+          "source": "scripts/AudioManager.cs:253-254 (comment) and :200 (VolumeDb = -80f), read-only copy at fbd07ed",
+          "tolerance": "Liftoff -20 to -9 dBFS rms on Master, clipped samples < 0.01 %",
+          "now": "Recorded the game's Master bus with AudioEffectRecord: Starship at full throttle -85.97 dBFS rms, pad idle -101.4 dBFS. All 5 players report volume_db=-80.0 at run time. With players forced to 0 dB, 9 to 12 % of samples clip.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-2",
+          "name": "Level follows radiated power (thrust x exhaust speed) and engine count",
+          "reality": "Acoustic power is about 0.33 % of plume mechanical power (SLS, 202.4 dB re 1 pW). Falcon 9 measured 12.9 dB below Starship (LZ,max, 10 km), SLS 5.1 dB below. By the same efficiency Redstone is about 25 dB below Starship.",
+          "source": "Kellison and Gee 2023, https://par.nsf.gov/servlets/purl/10500729 ; Gee et al. 2024, https://aipp.silverchair-cdn.com/article-minimal/3320807",
+          "tolerance": "Relative level between vehicles within 3 dB before any documented loudness compression",
+          "now": "Unity-gain recording: Starship -5.25 dBFS, Mercury-Redstone -5.13 dBFS. Level is 0.85 x throttle command for both (sl=0.8500 in both traces).",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-3",
+          "name": "Level falls with distance to the listener",
+          "reality": "Spherical spreading: 145.4 dB at 1 km, 139.4 at 2 km, 131.4 at 5 km on the Starship station map; A-weighted level falls faster because air absorbs the highs.",
+          "source": "Hart et al. 2025, https://physics.byu.edu/docs/publication/12231 ; Gee et al. 2024, https://aipp.silverchair-cdn.com/article-minimal/3320807",
+          "tolerance": "6 dB per doubling, within 1 dB, before compression",
+          "now": "Chase camera at 186 m: -5.25 dBFS. At 9,804 m: -5.24 dBFS. Real difference 34 dB. AudioManager.cs has no reference to a camera, listener or distance.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-4",
+          "name": "Ground camera hears the vehicle late and Doppler shifted",
+          "reality": "About 5.5 s delay at 1.9 km (sound speed about 343-345 m/s) and pitch lowered by 1/(1+M) while the vehicle climbs away.",
+          "source": "Hart et al. 2025 locate Starship at stations 1.7 and 1.9 km from the pad only after allowing for propagation delay, https://physics.byu.edu/docs/publication/12231",
+          "tolerance": "Delay within 0.1 s of r/c; Doppler ratio within 3 %",
+          "now": "Ground view at 4,176 m: engine level already 0.85 x the same sample's throttle (thr 0.828, sl 0.7038). Real delay there is about 12 s. Pitch depends only on throttle (+15 %).",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-5",
+          "name": "Roar spectrum and crackle",
+          "reality": "One-third-octave peak at 10-20 Hz for SLS and Saturn V, Strouhal number about 0.02, 10 dB/decade roll-off above. Crackle is perceived at derivative skewness above 3 and is intense above 9.",
+          "source": "https://par.nsf.gov/servlets/purl/10585019 (SLS, AIAA 2024-3033); https://par.nsf.gov/servlets/purl/10500729 ; https://physics.byu.edu/docs/publication/3657 (GEM 63 firings)",
+          "tolerance": "Source peak within 1.5 one-third-octave bands of 0.02 U/D; derivative skewness > 3 at liftoff",
+          "now": "Unity-gain recording: broadband bands rise from -21 dB at 100 Hz to a maximum at 500-1000 Hz, plus a pure tone at 43.1 Hz. Derivative skewness 0.00 for every engine recording.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-6",
+          "name": "Medium: silence outside in vacuum, structure-borne sound and machinery in the cabin",
+          "reality": "No sound propagates in vacuum. Early lunar modules measured 70-82 dBA inside, Shuttle flight deck 63 dBA. Apollo 11 crew: loud until tower clear (about 12 s), quieter after; entry quiet.",
+          "source": "Allen, NTRS 20170008857, https://ntrs.nasa.gov/citations/20170008857 ; Apollo 11 crew debriefing, https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11tcdb.html",
+          "tolerance": "Outside in vacuum exactly 0; cabin never 0 while powered",
+          "now": "A wind and pad rumble plays in lunar orbit over the airless Moon (amb=0.217, -19.2 dBFS at unity gain). An engine burn there is as loud outside (-12.5) as in the cabin (-12.1). The cabin in low Earth orbit is digital silence.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-7",
+          "name": "Sonic booms on return",
+          "reality": "Super Heavy return: 7.1 psf (0.34 kPa) at 10.5 km, over 10 psf at 10 km; FAA draft up to 21 psf near the pad. The ship is supersonic until just below 22.9 km.",
+          "source": "Gee et al. 2024, https://aipp.silverchair-cdn.com/article-minimal/3320807 ; docs/research/starship_aero/data/faa_lc39a_noise_eis_2025.json ; https://wccftech.com/spacex-stresses-starship-sonic-booms-arent-dangerous-after-faa-draft-shares-concerns/",
+          "tolerance": "Arrival within 1 s of the ray time; peak overpressure within a factor of 2 of the measured value",
+          "now": "No boom code: a search for sonic boom in scripts, scenes and ExosphereSimulation returns nothing.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "audio-8",
+          "name": "Discrete events are real sounds",
+          "reality": "Apollo 11 crew could hear most explosive devices fire, a bang at ascent-stage liftoff, a low bump at docking and noise from command module thrusters.",
+          "source": "Apollo 11 crew debriefing sections 19.4, 12.1, 12.36, 14.42, https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11tcdb.html",
+          "tolerance": "Every separation, docking contact and RCS firing makes a cabin sound; no tone that has no physical source",
+          "now": "Events are sine beeps started by the mission phase: ENTRY 165 Hz, LIFTOFF 70 Hz, LANDED 55 Hz, countdown 440 and 880 Hz. RCS, docking, undocking and most pyros have no sound.",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "crew",
+      "title": "Crew, displays and operations",
+      "criteria": [
+        {
+          "id": "crew-1",
+          "name": "Seat position and cabin type match the spacecraft",
+          "reality": "Apollo crews sat in the command module with five windows. Shepard had two small round portholes and a periscope. A Falcon 9 with a payload fairing has no cabin.",
+          "source": "Apollo CM windows 1-5: NASA TN D-7439, https://www.nasa.gov/wp-content/uploads/static/history/alsj/tnD7439Windows.pdf (read through search excerpt only); MR-3: https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+          "tolerance": "Eye inside the crewed part, within 0.5 m of the couch head position; window count and type exact; no cabin view on uncrewed vehicles",
+          "now": "The same glass cabin with three screens and one wide window appears in Apollo 11, Freedom 7 and Falcon 9 (cab_a11, cab_mr3, cab_f9 pad_i.png). The eye sits at 72 % of vehicle length: about 81.3 m on Apollo 11, inside the S-IVB tank (74.2-84.9 m). The command module is at 99.4-102.8 m.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "crew-2",
+          "name": "Terminal countdown events and times",
+          "reality": "AS-506: guidance release T-16.97 s, S-IC start command T-8.9 s, first engine ignition T-6.4 s, all engines thrust OK T-1.6 s. Falcon 9 (CRS-29): engine chill T-7 min, launch go T-45 s, ignition sequence T-3 s.",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm ; https://www.nasa.gov/blogs/commercialresupply/2023/11/09/nasas-spacex-crs-29-countdown-and-ascent-milestones-2/",
+          "tolerance": "Each published event within 0.5 s inside the last minute, within 5 s earlier",
+          "now": "Same 10 s script on the five vehicles logged. ENGINE CHILL shows at T-7 s and thrust starts at T-3 s (a11h, mr3h, ma6h, g8h, f9h logs).",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "crew-3",
+          "name": "Ascent events shown at their real times",
+          "reality": "Apollo 11: max-Q 83.0 s, centre engine cutoff 135.2 s, S-IC cutoff 161.63 s, staging 162.3 s, interstage 192.3 s, escape tower 197.9 s, S-II centre cutoff 460.62 s, S-IVB ignition 552.2 s.",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm",
+          "tolerance": "Max-Q label within 2 s of the simulated peak; historical events within 2 s of the flight evaluation",
+          "now": "Staging is shown at 161 s, which is right. Max-Q is shown at 69 s although the game's own peak is at 76.3 s. The other events do not appear on the display.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "crew-4",
+          "name": "Vehicle and stage names belong to the vehicle being flown",
+          "reality": "Saturn V: S-IC, S-II, S-IVB. Mercury-Redstone: one booster stage. Super Heavy and Ship are Starship names only.",
+          "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm",
+          "tolerance": "Zero names from another vehicle",
+          "now": "ASCENT / SUPER HEAVY appears on Saturn V, Redstone, Atlas, Titan II, Falcon 9 and New Glenn. SHIP IGNITION appears at staging, and on Freedom 7 with no engine lit.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "crew-5",
+          "name": "Warnings stay quiet on a nominal flight",
+          "reality": "Shepard's nominal boost peaked near 6.3 g and his entry near 11.6 g. Every launch is suborbital until insertion.",
+          "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+          "tolerance": "Zero caution or critical alerts on a nominal profile; alarms still fire on injected faults",
+          "now": "Nominal flights of Freedom 7, Friendship 7, Gemini 8 and Apollo 11 raise cautions or criticals. Freedom 7 shows four different alarms before entry.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "crew-6",
+          "name": "Crew and ground voice procedure",
+          "reality": "The Apollo 11 transcript has a call about every 10-60 s from clock start to orbit.",
+          "source": "https://apollojournals.org/afj/ap11fj/01launch.html",
+          "tolerance": "The main published calls present, each within 3 s of the real time or of its simulated trigger",
+          "now": "No call-outs exist. A search of scripts, missions, training and profiles for CapCom, roll program, Mode One, skirt sep and inboard finds none shown to the player.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "crew-7",
+          "name": "A new player can fly each catalogue vehicle to orbit with the default launch key",
+          "reality": "Falcon 9 drops its fairing once aerodynamic heating is below 1,135 W/m2, and its second stage then burns to cutoff at about 8.5 min (CRS-29: 8:33).",
+          "source": "Falcon User's Guide, https://www.spacex.com/media/falcon-users-guide-2025-05-09.pdf (threshold read through search excerpt); https://www.nasa.gov/blogs/commercialresupply/2023/11/09/nasas-spacex-crs-29-countdown-and-ascent-milestones-2/",
+          "tolerance": "Every catalogue vehicle reaches a stable orbit, or its real suborbital profile, with [L] and no other input",
+          "now": "Falcon 9 standard: thrust lost at about T+187 s, VEHICLE LOST at T+211 s. New Glenn and the four historical launches fly on.",
+          "status": "open",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "missions",
+      "title": "Mission history",
+      "criteria": [
+        {
+          "id": "missions-1",
+          "name": "Flight direction and landing point of the Cape missions",
+          "reality": "Freedom 7 landed at 27 deg 13.7 min N, 75 deg 53 min W: bearing 105.2 deg and 480 km from LC-5. Friendship 7 landed at 21.43 N 68.68 W. Gemini 8 orbit inclination 28.9 deg, splash near 25.2 N 136.0 E.",
+          "source": "NASA SP-4012 vol. II tables 2-30 and 2-32, https://www.nasa.gov/wp-content/uploads/2023/04/sp-4012v2.pdf ; https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-020A ; https://en.wikipedia.org/wiki/Gemini_8",
+          "tolerance": "Bearing within 1 deg, inclination within 0.2 deg, landing within 50 km (suborbital) or 150 km (orbital)",
+          "now": "Full automatic flights in the game, saves converted to latitude and longitude. Freedom 7: bearing 72.2 deg, 29.62 N 76.10 W, 266 km off. Friendship 7: 23.13 N 72.71 W, 455 km off. Gemini 8: inclination 33.18 deg, 32.62 N 138.14 E, 848 km off.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-2",
+          "name": "Orbit reached by each mission",
+          "reality": "MA-6 161 x 261 km at 32.5 deg. Gemini 8 159.9 x 271.9 km.",
+          "source": "NASA SP-4012 vol. II table 2-32; NSSDC 1966-020A",
+          "tolerance": "Perigee and apogee within 10 km",
+          "now": "MA-6 112 x 400 km at 32.49 deg just after separation (altitudes above the 6,371 km mean radius). Gemini 8 144 x 154 km, already in the orbit report.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-3",
+          "name": "Times of the main events, from liftoff",
+          "reality": "MR-3: cutoff 142 s, separation 152.5 s, splash 922 s. MA-6: BECO 129.6 s, splash 17,723 s. Gemini 8: docking about 23,600 s, retrofire 36,287 s, splash 38,486 s.",
+          "source": "NASA SP-4012 vol. II; SP-4002 chronology https://www.nasa.gov/history/SP-4002/p3b.htm",
+          "tolerance": "60 s for ascent, retrofire and splash; 10 min for docking",
+          "now": "MR-3: 141, 152, 911 s. MA-6: 129 and 17,672 s. Gemini 8: docking 8,258 s, retrofire 36,286 s, splash 38,581 s. Read from the game log.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-4",
+          "name": "Order of the Mercury events and what comes back",
+          "reality": "Freedom 7: tower off, then capsule separation, 34 deg retro attitude, three retros at 5:15, retro pack off at 6:15, splash without it. Friendship 7 kept the pack because of a false signal.",
+          "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3 ; https://www.nasa.gov/wp-content/uploads/static/history/SP-4201/ch13-4.htm",
+          "tolerance": "Same order; each event within 5 s",
+          "now": "Freedom 7 separates at 152.5 s with the tower on and drops it at 154 s. Retros run from 284 to 294 s with the nose along the velocity. It splashes with the retro pack and separation ring attached.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-5",
+          "name": "Mercury spacecraft weight and retrofire",
+          "reality": "MA-6: 4,265 lb at launch with tower, 2,986 lb (1,354 kg) in orbit, 2,815 lb after retrofire. Retrofire removes about 550 ft/s (168 m/s).",
+          "source": "https://citizendium.org/wiki/Project_Mercury (read through a search result; direct page returned 403); https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1962-003A (1,352 kg); https://en.wikipedia.org/wiki/Mercury-Atlas_6",
+          "tolerance": "Mass within 2 %, retrofire within 5 %",
+          "now": "1,935 kg in orbit plus a separate 460 kg tower. Retrofire takes 68 m/s (7,866.3 to 7,798.3 m/s in the saves).",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-6",
+          "name": "Historical problems happen to the player",
+          "reality": "MA-6: yaw thruster failure near 1 h 29 min, false heat shield signal, order to keep the retro pack. Gemini 8: thruster 8 stuck on.",
+          "source": "NASA SP-4201 ch. 13-4; SP-4002",
+          "tolerance": "Each listed anomaly occurs within 2 min of the flown time and changes what the player must do",
+          "now": "Gemini 8 thruster failure is a physical torque and fires at 25,227 s. The two MA-6 problems are only text in the mission file; no code uses them.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-7",
+          "name": "Success criteria measure the historical result",
+          "reality": "Atlantic or Pacific recovery area, range 487 km for MR-3",
+          "source": "NASA SP-4012 vol. II tables 2-30 and 2-32",
+          "tolerance": "Range within 1 km of the great-circle distance; landing area checked by coordinates",
+          "now": "Splashdown passes anywhere on Earth. The Freedom 7 debrief credits 821.9 km for a 455 km flight.",
+          "status": "open",
+          "evidence": []
+        },
+        {
+          "id": "missions-8",
+          "name": "Identity: date, launch time, crew, vehicle, pad",
+          "reality": "MR-3 14:34:13 UTC 5 May 1961, LC-5, Shepard. MA-6 14:47:39 UTC 20 Feb 1962, LC-14, Glenn. Gemini 8 16:41:02 UTC 16 Mar 1966, LC-19. Apollo 8 12:51 UTC and Apollo 11 13:32 UTC.",
+          "source": "SP-4012 vol. II for MR-3 and MA-6. The other times are the sources cited in the mission files, not checked again here.",
+          "tolerance": "1 minute, exact names",
+          "now": "data/missions files carry these values with their source, and the game loads the dated environment for them.",
+          "status": "met",
+          "evidence": [
+            "data/missions",
+            "ExosphereSimulation.Tests/Apollo8DataTests.cs"
+          ]
+        }
+      ]
+    }
+  ]
+}

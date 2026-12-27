@@ -191,7 +191,13 @@ Base tecnica cerrada en `main`:
   congelado en el marco heliocentrico mientras la Tierra se aleja, ni parece
   rebotar a ~30 km/s. El anclaje rotante persiste en `SaveGameV2` y bajo warp.
 
-## Objetivo Activo (2026-12-15): captura realista de la Starship del Flight 15
+## Objetivo Activo (2026-12-27): realismo medible en todos los frentes
+
+[`docs/realism_goal.md`](docs/realism_goal.md) lista cada criterio con su valor real, su fuente, su tolerancia y lo
+que mide hoy el simulador. Un criterio termina cumplido, con evidencia en el repositorio, o trabado por algo que solo
+puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regenera con `python3 tools/realism_goal.py`.
+
+## Objetivo cerrado (2026-12-15 a 2026-12-24): captura realista de la Starship del Flight 15
 
 **Goal:** the game catches the Flight 15 ship at the tower with the flown vehicle (148 t V3
 candidate, 28 % floor, ±15° gimbal) and the flown sequence. The catch must hold up across the

@@ -22,6 +22,7 @@ as provenance, but they are not the current product plan.
 | Plan: dated time/ephemerides, gravity, wind and the F6 close-out | [`physics/environment_and_recalibration_plan.md`](physics/environment_and_recalibration_plan.md) |
 | Performance audit, budgets and optimization units O1–O8 (2026-11-08) | [`audits/PERFORMANCE_AUDIT_2026-11-08.md`](audits/PERFORMANCE_AUDIT_2026-11-08.md) |
 | Starship/Super Heavy data baseline | [`starship_physics_baseline.md`](starship_physics_baseline.md) |
+| Realism goal: criteria, evidence and open work | [`realism_goal.md`](realism_goal.md) |
 | Visual and gameplay capture workflow | [`../PLAN_PLAYTEST.md`](../PLAN_PLAYTEST.md), [`../PLAN_VISUAL_REALISM.md`](../PLAN_VISUAL_REALISM.md) |
 | Flight 14 visual references and reconstruction limits | [`research/STARSHIP_FLIGHT14_VIDEO_FEASIBILITY_2026-09-30.md`](research/STARSHIP_FLIGHT14_VIDEO_FEASIBILITY_2026-09-30.md) |
 | Flight 14 orbital components, comparison evidence and remaining mission gates | [`audits/flight14_orbital_components_2026-10-01.md`](audits/flight14_orbital_components_2026-10-01.md) |
