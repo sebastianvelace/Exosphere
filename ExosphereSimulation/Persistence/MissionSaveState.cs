@@ -61,6 +61,7 @@ public sealed class PartSaveState
     public double Temperature { get; set; } = 290.0;
     public bool IsStagingActive { get; set; } = true;
     public double? StageClockS { get; set; }
+    public bool LowMixture { get; set; }
     public bool IsBroken { get; set; }
 }
 

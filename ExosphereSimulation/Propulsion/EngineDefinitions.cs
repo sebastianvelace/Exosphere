@@ -58,6 +58,15 @@ public sealed class EngineModelDefinition
     public string Fuel { get; set; } = "";
     public string Oxidizer { get; set; } = "";
     public double MixtureRatioOxidizerToFuel { get; set; }
+    /// <summary>Second setting of an engine whose propellant-utilization valve is stepped in flight. Requires provenance.</summary>
+    public EngineMixtureSetting? LowMixture { get; set; }
+
+    /// <summary>
+    /// Fraction by which thrust and propellant flow of an unregulated booster engine exceed the rating
+    /// once the air is gone (F-1). The rating is given at standard pump inlet pressure; in flight it
+    /// is exceeded, and ambient pressure measures how far the boost has gone. Requires provenance.
+    /// </summary>
+    public double? BoostFlowGain { get; set; }
     public double RatedThrustSeaLevelN { get; set; }
     public double RatedThrustVacuumN { get; set; }
     public double? PublishedThrustLowerN { get; set; }
@@ -89,6 +98,13 @@ public sealed class EngineModelDefinition
     public double GimbalRangeDeg { get; set; }
     public double GimbalRateDegPerS { get; set; }
     public double GimbalAccelerationDegPerS2 { get; set; }
+    /// <summary>
+    /// Measured position servo of the gimbal, β/βc = 1/(m₂p² + m₁p + 1): m₁ (s) and
+    /// <see cref="GimbalResponseM2S2"/> (s²). It replaces the acceleration limit; the rate limit stays.
+    /// Requires provenance.
+    /// </summary>
+    public double? GimbalResponseM1S { get; set; }
+    public double? GimbalResponseM2S2 { get; set; }
     public double StartupSeconds { get; set; }
     public double ShutdownSeconds { get; set; }
     public int RestartLimit { get; set; }
@@ -191,7 +207,10 @@ public sealed class EngineModelDefinition
             || GimbalRangeDeg < 0.0
             || GimbalRateDegPerS < 0.0
             || GimbalAccelerationDegPerS2 < 0.0
-            || RestartLimit < 0)
+            || RestartLimit < 0
+            || GimbalResponseM1S.HasValue != GimbalResponseM2S2.HasValue
+            || GimbalResponseM1S is { } m1 && (!double.IsFinite(m1) || m1 <= 0.0)
+            || GimbalResponseM2S2 is { } m2 && (!double.IsFinite(m2) || m2 <= 0.0))
             throw new InvalidDataException($"Engine model '{Id}' has invalid actuation limits.");
         if (!double.IsFinite(NominalOperatingTemperatureK)
             || !double.IsFinite(MaximumSafeTemperatureK)
@@ -264,6 +283,20 @@ public sealed class EngineModelDefinition
             provenance?.RequireFields(Id, "publicThrottleEnvelope");
         if (ThrottleableMaximum.HasValue)
             provenance?.RequireFields(Id, "throttleableMaximum");
+        if (BoostFlowGain is { } boostGain)
+        {
+            if (boostGain is not (> 0.0 and < 0.1))
+                throw new InvalidDataException($"Engine model '{Id}' has an invalid boost flow gain.");
+            provenance?.RequireFields(Id, "boostFlowGain");
+        }
+        if (LowMixture != null)
+        {
+            if (!LowMixture.IsValid || LowMixture.MixtureRatioOxidizerToFuel >= MixtureRatioOxidizerToFuel)
+                throw new InvalidDataException($"Engine model '{Id}' has an invalid low mixture setting.");
+            provenance?.RequireFields(Id, "lowMixture");
+        }
+        if (GimbalResponseM1S.HasValue)
+            provenance?.RequireFields(Id, "gimbalResponse");
         if (NozzleExitDiameterM is { } exitDiameter
             && (!double.IsFinite(exitDiameter) || exitDiameter <= 0.0))
             throw new InvalidDataException($"Engine model '{Id}' has an invalid nozzle exit diameter.");
@@ -290,6 +323,21 @@ public sealed class EngineModelDefinition
                         $"Engine model '{Id}' has invalid {field}.");
         }
     }
+}
+
+/// <summary>
+/// The leaner oxidizer setting of a propellant-utilization valve (J-2): its mixture ratio, and
+/// thrust and propellant flow as fractions of the engine's rated setting.
+/// </summary>
+public sealed class EngineMixtureSetting
+{
+    public double MixtureRatioOxidizerToFuel { get; set; }
+    public double ThrustFraction { get; set; }
+    public double FlowFraction { get; set; }
+
+    [JsonIgnore]
+    public bool IsValid => MixtureRatioOxidizerToFuel is > 0.0 and < 100.0
+        && ThrustFraction is > 0.0 and <= 1.0 && FlowFraction is > 0.0 and <= 1.0;
 }
 
 public sealed record EngineMountDefinition
@@ -466,6 +514,17 @@ public static class EnginePerformanceEvaluator
     private const double StandardGravity = 9.80665;
 
     public static EnginePerformanceSample Evaluate(
+        EngineModelDefinition model,
+        double ambientPressurePa,
+        double throttle)
+    {
+        var rated = EvaluateRated(model, ambientPressurePa, throttle);
+        if (model.BoostFlowGain is not { } gain) return rated;
+        double factor = 1.0 + gain * (1.0 - System.Math.Clamp(ambientPressurePa / 101_325.0, 0.0, 1.0));
+        return rated with { ThrustN = rated.ThrustN * factor, MassFlowKgS = rated.MassFlowKgS * factor };
+    }
+
+    private static EnginePerformanceSample EvaluateRated(
         EngineModelDefinition model,
         double ambientPressurePa,
         double throttle)

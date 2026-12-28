@@ -1969,7 +1969,7 @@ public partial class PartGraph
                             engine,
                             state.InstanceId,
                             performance.MassFlowKgS,
-                            def.MixtureRatio));
+                            engine.MixtureRatio));
                     }
                 }
                 else
@@ -1977,7 +1977,7 @@ public partial class PartGraph
                         engine,
                         engine.InstanceId,
                         engine.GetMassFlow(ambientPressure),
-                        def.MixtureRatio));
+                        engine.MixtureRatio));
             }
             else if (fuelType.Contains("solid", StringComparison.OrdinalIgnoreCase))
                 CollectSingleResourceDemand(engine, PropellantResourceKind.SolidFuel, ambientPressure);

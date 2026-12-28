@@ -120,6 +120,7 @@ public static class MissionSaveSerializer
                 Temperature     = part.Temperature,
                 IsStagingActive = part.IsStagingActive,
                 StageClockS = part.StageClockS,
+                LowMixture = part.LowMixture,
                 IsBroken        = part.IsBroken,
             });
         }
@@ -177,6 +178,7 @@ public static class MissionSaveSerializer
                 Temperature     = ps.Temperature,
                 IsStagingActive = ps.IsStagingActive,
                 StageClockS = ps.StageClockS,
+                LowMixture = ps.LowMixture,
                 IsBroken        = ps.IsBroken,
             };
             part.SetHeaderPropellant(ps.HeaderPropellantKg ?? (IReadOnlyList<double>)new double[part.Definition.HeaderTanks.Count]);

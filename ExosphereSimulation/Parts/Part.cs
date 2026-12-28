@@ -143,6 +143,17 @@ public class Part
     /// <see cref="PartDefinition.SeparationMotors"/>; null before it and once it has nothing left to do.
     /// </summary>
     public double? StageClockS { get; set; }
+
+    /// <summary>
+    /// Propellant-utilization valve stepped to the low mixture setting of the engine model. No
+    /// effect on an engine without that setting.
+    /// </summary>
+    public bool LowMixture { get; set; }
+
+    private EngineMixtureSetting? MixtureSetting => LowMixture ? Definition.ResolvedEngineModel?.LowMixture : null;
+
+    /// <summary>Oxidizer-to-fuel ratio the engine burns at its present setting.</summary>
+    public double MixtureRatio => MixtureSetting?.MixtureRatioOxidizerToFuel ?? Definition.MixtureRatio;
     public bool SeparationMotorsBurning => Definition.SeparationMotors is { } motors && StageClockS < motors.BurnS;
     public double ThermalRatio => Definition.HeatTolerance > 0.0
         ? Temperature / Definition.HeatTolerance
@@ -425,7 +436,7 @@ public class Part
                 performance.ThrustN,
                 performance.MassFlowKgS,
                 state.ChamberPressureFraction,
-                Definition.MixtureRatio,
+                MixtureRatio,
                 state.GimbalDeg,
                 state.TemperatureK,
                 ResolveEngineModel(state)?.MaximumSafeTemperatureK
@@ -487,6 +498,10 @@ public class Part
         if (ResolveEngineModel(state) is { } model)
         {
             var sample = EnginePerformanceEvaluator.Evaluate(model, ambientPressure, effectiveThrottle);
+            if (MixtureSetting is { } low)
+                sample = sample with { ThrustN = sample.ThrustN * low.ThrustFraction,
+                    MassFlowKgS = sample.MassFlowKgS * low.FlowFraction,
+                    SpecificImpulseS = sample.SpecificImpulseS * low.ThrustFraction / low.FlowFraction };
             return sample with { ThrustN = sample.ThrustN * FundingThrustScale,
                 MassFlowKgS = sample.MassFlowKgS * FundingThrustScale };
         }
@@ -539,6 +554,15 @@ public class Part
                 0.0,
                 System.Math.Clamp(commanded.Z, -1.0, 1.0) * range)
             : Vector3d.Zero;
+        if (model is { GimbalResponseM1S: { } m1, GimbalResponseM2S2: { } m2 } && dt > 0.0)
+        {
+            double limit = model.GimbalRateDegPerS > 0.0 ? model.GimbalRateDegPerS : double.PositiveInfinity;
+            var servoX = GimbalServo.Advance(state.GimbalDeg.X, state.GimbalVelocityDegPerS.X, target.X, m1, m2, limit, range, dt);
+            var servoZ = GimbalServo.Advance(state.GimbalDeg.Z, state.GimbalVelocityDegPerS.Z, target.Z, m1, m2, limit, range, dt);
+            state.GimbalDeg = new Vector3d(servoX.Position, 0.0, servoZ.Position);
+            state.GimbalVelocityDegPerS = new Vector3d(servoX.Rate, 0.0, servoZ.Rate);
+            return;
+        }
         if (model == null
             || model.GimbalRateDegPerS <= 0.0
             || model.GimbalAccelerationDegPerS2 <= 0.0)
@@ -887,7 +911,7 @@ public class Part
                 thrust += EnginePerformanceEvaluator.Evaluate(
                     model, ambientPressure, model.MaximumThrottle).ThrustN;
         }
-        return thrust;
+        return thrust * (MixtureSetting?.ThrustFraction ?? 1.0);
     }
 
     /// <summary>Pressure-corrected rated thrust of the complete represented cluster.</summary>
@@ -1255,8 +1279,8 @@ public class Part
             // Esto deja este camino coherente con PartGraph.ConsumePropellant, la ruta
             // autoritativa que invoca Vessel.Tick.
             double total  = LiquidFuel + Oxidizer;
-            double lfFrac = Definition.MixtureRatio > 0.0
-                ? 1.0 / (1.0 + Definition.MixtureRatio)
+            double lfFrac = MixtureRatio > 0.0
+                ? 1.0 / (1.0 + MixtureRatio)
                 : total > 1e-9 ? LiquidFuel / total : 0.45;
             double lfRate = massFlowRate * lfFrac;
             double oxRate = massFlowRate * (1.0 - lfFrac);
