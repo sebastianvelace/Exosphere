@@ -56,7 +56,7 @@ public partial class LaunchPadController
         {
             var map = SiteMap.Parse(json);
             var site = SimulationBridge.Instance?.LaunchSiteOrNull;
-            return site == null ? map : map.CentredOn(site.Latitude, site.Longitude);
+            return site == null ? map : map.CentredOn(site.MountLatitude, site.MountLongitude);
         }
         catch (Exception ex)
         {
@@ -79,6 +79,7 @@ public partial class LaunchPadController
         var support = Mat(new Color(0.34f, 0.33f, 0.31f), 0.92f, 0.0f);
         var tower = Mat(new Color(0.42f, 0.44f, 0.46f), 0.58f, 0.82f);
 
+        bool equipped = BuildStarbaseSiteModel(map);
         int roads = 0, polygons = 0, buildings = 0, tanks = 0;
         foreach (var feature in map.Features)
         {
@@ -99,11 +100,12 @@ public partial class LaunchPadController
                         GradeY + 0.105f * U, 0.05f);
                     break;
                 case "building":
-                    if (BuildGeospatialBuilding(feature, building, tower))
+                    if (equipped && BuildingsInSiteModel.Contains(feature.Name)
+                        || BuildGeospatialBuilding(feature, map, building, tower))
                         buildings++;
                     break;
                 case "tank":
-                    BuildGeospatialTank(feature, tank, support);
+                    if (!equipped) BuildGeospatialTank(feature, tank, support);
                     tanks++;
                     break;
             }
@@ -191,7 +193,7 @@ public partial class LaunchPadController
         return 1;
     }
 
-    private bool BuildGeospatialBuilding(SiteMapFeature feature, StandardMaterial3D material,
+    private bool BuildGeospatialBuilding(SiteMapFeature feature, SiteMap map, StandardMaterial3D material,
         StandardMaterial3D towerMaterial)
     {
         // The pad's own tower stands for this one, and its mount for whatever lies under it.
@@ -201,7 +203,7 @@ public partial class LaunchPadController
 
         if (feature.HeightM >= 100.0)
         {
-            BuildGeospatialTower(feature, towerMaterial);
+            if (!BuildNeighbourTower(feature, map)) BuildGeospatialTower(feature, towerMaterial);
             return true;
         }
 
@@ -306,7 +308,7 @@ public partial class LaunchPadController
             if (SimulationBridge.Instance?.LaunchSiteOrNull is { } site)
             {
                 var origin = root.GetProperty("origin");
-                centre += Plan(SiteMap.OriginSeenFrom(site.Latitude, site.Longitude,
+                centre += Plan(SiteMap.OriginSeenFrom(site.MountLatitude, site.MountLongitude,
                     origin.GetProperty("latitude").GetDouble(), origin.GetProperty("longitude").GetDouble()));
             }
             float halfColumns = (columns - 1) * 0.5f;

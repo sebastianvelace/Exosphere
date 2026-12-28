@@ -285,9 +285,10 @@ public partial class LaunchPadController : Node3D
 
         if (IsStarbaseSite)
         {
-            // Pale like the yard around it in the photograph.
+            // Pale like the yard around it in the photograph, and dissolving into it.
             ApplySurface("OrbitalPadApron", CreateLaunchSurfaceMaterial(
-                new Color(0.60f, 0.57f, 0.51f), 0.24f, 0.18f, 0.08f, 0.0f));
+                new Color(0.72f, 0.69f, 0.62f), 0.24f, 0.18f, 0.08f, 0.0f,
+                edgeFade: 1f, edgeHalfX: 63f * U, edgeHalfZ: 56f * U));
             ApplySurface("OlmFoundationMat", gravel);
         }
         else
@@ -515,10 +516,10 @@ public partial class LaunchPadController : Node3D
         for (int i = -2; i <= 2; i++)
         {
             Spawn($"ApronJointX{i}", new BoxMesh
-                { Size = new Vector3(0.18f * U, 0.04f * U, 108f * U) },
+                { Size = new Vector3(0.18f * U, 0.04f * U, 72f * U) },
                 joint, new Vector3(i * 20f * U, GradeY + 0.37f * U, 0));
             Spawn($"ApronJointZ{i}", new BoxMesh
-                { Size = new Vector3(122f * U, 0.04f * U, 0.18f * U) },
+                { Size = new Vector3(80f * U, 0.04f * U, 0.18f * U) },
                 joint, new Vector3(0, GradeY + 0.37f * U, i * 18f * U));
         }
 
@@ -1022,6 +1023,32 @@ public partial class LaunchPadController : Node3D
         const float towerZ     = 0f;
         const float halfW      = towerW * 0.5f;
 
+        if (!BuildTowerModel(new Vector3((float)Spec.OlitEast, 0f, 0f)))
+            BuildReconstructedTower(steel, darkSteel, new Vector3(towerX, baseY, towerZ), towerH, towerW);
+        float rodHeight = (float)Spec.LightningRodHeight * U;
+        Spawn("OlitLightningRod", new CylinderMesh
+            { TopRadius = 0.08f * U, BottomRadius = 0.28f * U,
+                Height = rodHeight, RadialSegments = 8 }, steel,
+            new Vector3(towerX, baseY + towerH + rodHeight * 0.5f, towerZ));
+
+        // ── Chopstick catch arms (two horizontal arms partway up) ─────────
+        // Built at the idle carriage height; SetCatchCarriageHeightM rides the assembly
+        // up to the catch height of the vehicle being caught. They point toward the OLM (+X).
+        int carriageFirstChild = GetChildCount();
+        BuildChopstickArms(towerX, towerZ, halfW, baseY, darkSteel, steel);
+        for (int i = carriageFirstChild; i < GetChildCount(); i++)
+            if (GetChild(i) is Node3D carriageNode)
+                _carriageNodes.Add((carriageNode, carriageNode.Position.Y));
+
+        BuildTowerServiceDetails(towerX, towerZ, halfW, baseY, towerH, steel, darkSteel);
+
+    }
+
+    /// <summary>Tower of boxes for a checkout without the third-party model.</summary>
+    private void BuildReconstructedTower(StandardMaterial3D steel, StandardMaterial3D darkSteel, Vector3 foot,
+        float towerH, float towerW)
+    {
+        float towerX = foot.X, baseY = foot.Y, towerZ = foot.Z, halfW = towerW * 0.5f;
         Vector3 center = new(towerX, baseY + towerH * 0.5f, towerZ);
 
         // Four vertical corner columns.
@@ -1112,23 +1139,6 @@ public partial class LaunchPadController : Node3D
         // Structural cap remains inside the FAA 480 ft tower envelope.
         Spawn("TowerCap", new BoxMesh { Size = new Vector3(towerW + 1.5f * U, 5f * U, towerW + 1.5f * U) },
             darkSteel, new Vector3(towerX, baseY + towerH - 2.5f * U, towerZ));
-        float rodHeight = (float)Spec.LightningRodHeight * U;
-        Spawn("OlitLightningRod", new CylinderMesh
-            { TopRadius = 0.08f * U, BottomRadius = 0.28f * U,
-                Height = rodHeight, RadialSegments = 8 }, steel,
-            new Vector3(towerX, baseY + towerH + rodHeight * 0.5f, towerZ));
-
-        // ── Chopstick catch arms (two horizontal arms partway up) ─────────
-        // Built at the idle carriage height; SetCatchCarriageHeightM rides the assembly
-        // up to the catch height of the vehicle being caught. They point toward the OLM (+X).
-        int carriageFirstChild = GetChildCount();
-        BuildChopstickArms(towerX, towerZ, halfW, baseY, darkSteel, steel);
-        for (int i = carriageFirstChild; i < GetChildCount(); i++)
-            if (GetChild(i) is Node3D carriageNode)
-                _carriageNodes.Add((carriageNode, carriageNode.Position.Y));
-
-        BuildTowerServiceDetails(towerX, towerZ, halfW, baseY, towerH, steel, darkSteel);
-
     }
 
     private void BuildChopstickArms(float towerX, float towerZ, float halfW, float baseY,
@@ -1229,6 +1239,8 @@ public partial class LaunchPadController : Node3D
             Spawn($"CarriageSheave{i}", new BoxMesh { Size = new Vector3(1.6f * U, 1.4f * U, 1.6f * U) },
                 steel, new Vector3(towerX + halfW + 0.9f * U, baseY + towerH * 0.86f, z));
         }
+
+        if (_pad2ShipArm != null) return;
 
         // Ship quick-disconnect arm at upper-stage height. It reaches toward the
         // leeward side of the Ship but stops short of the hull so it does not

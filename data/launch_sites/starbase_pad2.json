@@ -4,6 +4,8 @@
   "body": "earth",
   "latitude": 25.9976,
   "longitude": -97.1573,
+  "mount_latitude": 25.996782,
+  "mount_longitude": -97.158029,
   "altitude": 1.0,
   "heading": 90.0,
   "deluge_water_kg_s": 22700.0

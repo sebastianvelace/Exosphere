@@ -86,6 +86,46 @@
       "variant": "Starbase Pad 2, picture only",
       "conditions": "Upper limit of the swing of the drawn catch arms. They close while the pins of the ship come down from 19 m to 3 m over the rails, after the aft flaps have gone through. The simulated rails already close on the hull and do not read this value.",
       "uncertainty": "No published rate; the arms reach the hull at contact in the menu catch"
+    },
+    {
+      "dataId": "starbase",
+      "field": "geodeticLocation",
+      "status": "estimated",
+      "source": "OpenStreetMap features in data/launch_sites/starbase_openmap.json; USDA NAIP photograph assets/textures/starbase_naip_10km.jpg with the bounds of data/launch_sites/starbase_terrain.json",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 1, launch origin",
+      "conditions": "Orbital launch mount of Pad 1 at 25.996201, -97.154413. Read by eye in the photograph from the shadow of the mount and what stands on it: 33 m east and 9 m north of the mapped tower 1.",
+      "uncertainty": "+/-10 m; one pixel of the photograph is 2.4 m"
+    },
+    {
+      "dataId": "starbase_pad2",
+      "field": "mountLocation",
+      "status": "estimated",
+      "source": "Launch mount in the model of SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), LS_* objects of starbase/pad2_complex_assembly.blend; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase, picture only",
+      "conditions": "mount_latitude 25.996782, mount_longitude -97.158029: where the photograph, the map and the drawn site are centred. 29 m south of mapped tower 2. The flight still starts from latitude/longitude, 116 m away: the qualified Flight 15 catch was flown there, and a re-flight of its 900 cases at the mount left one of them outside the peak deceleration band (docs/audits/starbase_pads_2026-12-28.md).",
+      "uncertainty": "+/-15 m"
+    },
+    {
+      "dataId": "starbase-site-drawing",
+      "field": "equipment",
+      "status": "estimated",
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), LS_* objects of starbase/pad2_complex_assembly.blend; assets/third_party/spacex_blender/NOTICE.md; OpenStreetMap features in data/launch_sites/starbase_openmap.json; USDA NAIP photograph assets/textures/starbase_naip_10km.jpg with the bounds of data/launch_sites/starbase_terrain.json",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase, picture only",
+      "conditions": "Pump houses, pipe racks, vaporizers, vertical tanks, deluge tanks, bunkers, masts and Starhopper of the model, placed by tools/assets/pack_starbase_site.py. An affine fit over seven features known in both gives their positions. The 18 horizontal tanks and five buildings stand on their mapped positions, and the tanks have the mapped length and diameter.",
+      "uncertainty": "Fit error 2 to 12 m at the seven features; shapes are the author's reading; the state is the one of the map, not of each launch day"
+    },
+    {
+      "dataId": "starbase-site-drawing",
+      "field": "neighbourTower",
+      "status": "estimated",
+      "source": "OpenStreetMap features in data/launch_sites/starbase_openmap.json; USDA NAIP photograph assets/textures/starbase_naip_10km.jpg with the bounds of data/launch_sites/starbase_terrain.json",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase, picture only",
+      "conditions": "The other pad shows the same tower mesh on its mapped position, turned towards its own mount. Tower 1 has its arms parked at 34 m and tower 2 none.",
+      "uncertainty": "No record of the arms on a launch day"
     }
   ]
 }

@@ -66,11 +66,13 @@ public sealed class SiteMap
     private const double MetresPerDegreeLatitude = 111_132.92;
     private const double MetresPerDegreeEquator = 111_412.84;
 
-    private readonly double _sourceLatitude;
+    private readonly double _sourceLatitude, _sourceLongitude;
 
-    private SiteMap(double sourceLatitude, double latitude, double longitude, IReadOnlyList<SiteMapFeature> features)
+    private SiteMap(double sourceLatitude, double sourceLongitude, double latitude, double longitude,
+        IReadOnlyList<SiteMapFeature> features)
     {
         _sourceLatitude = sourceLatitude;
+        _sourceLongitude = sourceLongitude;
         Latitude = latitude;
         Longitude = longitude;
         Features = features;
@@ -80,6 +82,8 @@ public sealed class SiteMap
     public double Latitude { get; }
     public double Longitude { get; }
     public IReadOnlyList<SiteMapFeature> Features { get; }
+    /// <summary>Origin of the exported file: assets packed in its metres are placed here.</summary>
+    public SiteMapPoint SourceOrigin => ToLocal(_sourceLatitude, _sourceLongitude);
 
     private double MetresPerDegreeLongitude => MetresPerDegreeLongitudeAt(_sourceLatitude);
 
@@ -105,7 +109,7 @@ public sealed class SiteMap
     {
         var shift = ToLocal(latitude, longitude);
         SiteMapPoint Move(SiteMapPoint p) => new(p.EastM - shift.EastM, p.SouthM - shift.SouthM);
-        return new SiteMap(_sourceLatitude, latitude, longitude, Features
+        return new SiteMap(_sourceLatitude, _sourceLongitude, latitude, longitude, Features
             .Select(f => f with { Centre = Move(f.Centre), Points = f.Points.Select(Move).ToArray() })
             .ToArray());
     }
@@ -119,7 +123,7 @@ public sealed class SiteMap
         var origin = root.GetProperty("origin");
         double latitude = origin.GetProperty("latitude").GetDouble();
         double longitude = origin.GetProperty("longitude").GetDouble();
-        return new SiteMap(latitude, latitude, longitude,
+        return new SiteMap(latitude, longitude, latitude, longitude,
             root.GetProperty("features").EnumerateArray().Select(ReadFeature).ToArray());
     }
 

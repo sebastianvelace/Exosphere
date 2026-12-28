@@ -37,7 +37,7 @@ public static class LaunchTerrainImagery
             material.SetShaderParameter($"{name}_size_m", size);
             if (site != null)
             {
-                var (east, north) = raster.OffsetFromCentre(site.Latitude, site.Longitude);
+                var (east, north) = raster.OffsetFromCentre(site.MountLatitude, site.MountLongitude);
                 material.SetShaderParameter($"{name}_offset_m", new Vector2((float)east, (float)north));
             }
             return size;

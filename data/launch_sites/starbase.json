@@ -2,8 +2,8 @@
   "id": "starbase",
   "name": "SpaceX Starbase Orbital Launch Site",
   "body": "earth",
-  "latitude": 25.9972,
-  "longitude": -97.1566,
+  "latitude": 25.996201,
+  "longitude": -97.154413,
   "altitude": 1.0,
   "heading": 90.0,
   "deluge_water_kg_s": 22700.0

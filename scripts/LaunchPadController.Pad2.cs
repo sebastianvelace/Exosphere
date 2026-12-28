@@ -28,10 +28,14 @@ public partial class LaunchPadController
     private const float ShipArmStretch = 1.174f, ShipArmMatedDeg = 8.4f, ShipArmClearDeg = -48f;
     private const float ShipArmDegPerSecond = 9f, ArmDegPerSecond = 12f;
 
+    // The box of the tower mesh takes in its stair and its base; the work lights go up its columns.
+    private static readonly Aabb TowerLampBox = new(new Vector3(-7f, 12f, -7f), new Vector3(14f, 134f, 14f));
+
     private Node3D? _pad2ArmL, _pad2ArmR, _pad2ShipArm, _pad2Hoist;
     private readonly Node3D?[] _pad2Actuators = new Node3D?[4];
     private float _pad2RestHeightM = (float)Spec.VehicleInterfaceElevation;
-    private float _pad2ArmAngleL = float.NaN, _pad2ArmAngleR = float.NaN, _pad2ShipArmDeg = ShipArmMatedDeg;
+    private float _pad2ArmAngleL = float.NaN, _pad2ArmAngleR = float.NaN, _pad2ShipArmDeg;
+    private float _shipArmMatedDeg, _shipArmStretch = 1f;
 
     private bool IsPad2 => LaunchSiteId == "starbase_pad2";
 
@@ -44,16 +48,12 @@ public partial class LaunchPadController
 
         Vector3 ground = new(0f, Pad2SlabTopM, 0f);
         PlaceModel(model, "Slab", ground, paint);
-        BuildPad2Berm(CreateLaunchSurfaceMaterial(new Color(0.50f, 0.47f, 0.41f), 0.40f, 0.30f, 0.16f, 0.0f));
+        BuildPad2Berm(CreateLaunchSurfaceMaterial(new Color(0.66f, 0.63f, 0.56f), 0.40f, 0.30f, 0.16f, 0.0f));
         PlaceModel(model, "Mount", ground, paint)?.SetMeta(PadNightLighting.LampBoxMeta,
             new Aabb(new Vector3(-8f, 13f, -8f), new Vector3(16f, 4f, 16f)));
         PlaceModel(model, "TrenchFloor", ground, paint);
-        // The box of the tower takes in its stair and its base; the work lights go up its columns.
-        PlaceModel(model, "Tower", Pad2TowerM, paint)?.SetMeta(PadNightLighting.LampBoxMeta,
-            new Aabb(new Vector3(-7f, 12f, -7f), new Vector3(14f, 134f, 14f)));
-        Vector3 shipArm = Pad2TowerM + ModelShipArmHinge + Vector3.Up * ShipArmRaiseM;
-        PlaceModel(model, "ShipArmMount", shipArm, paint);
-        _pad2ShipArm = PlaceModel(model, "ShipArm", shipArm, paint);
+        PlaceModel(model, "Tower", Pad2TowerM, paint)?.SetMeta(PadNightLighting.LampBoxMeta, TowerLampBox);
+        PlaceShipArm(model, Pad2TowerM, paint);
         _pad2Hoist = PlaceModel(model, "HoistBelt", Pad2TowerM + new Vector3(7.5f, ModelHoistTopM, -6.5f), paint);
         // The exhaust leaves along the trench: LaunchEffectsController reads this direction.
         AddChild(new Node3D { Name = "FlameTrench", Position = new Vector3(0f, 0f, 31.5f * U) });
@@ -83,6 +83,22 @@ public partial class LaunchPadController
         PoseShipArm();
         PosePad2Arms(float.PositiveInfinity);
         return true;
+    }
+
+    /// <summary>
+    /// The ship arm hinges on the tower and is turned and stretched until its head meets the vehicle on the mount.
+    /// </summary>
+    private void PlaceShipArm(Node3D model, Vector3 towerM, Dictionary<string, Material> paint)
+    {
+        Vector3 hinge = towerM + ModelShipArmHinge + Vector3.Up * ShipArmRaiseM;
+        PlaceModel(model, "ShipArmMount", hinge, paint);
+        _pad2ShipArm = PlaceModel(model, "ShipArm", hinge, paint);
+        var fromPad2 = Pad2TowerM + ModelShipArmHinge;
+        _shipArmMatedDeg = ShipArmMatedDeg
+            + Mathf.RadToDeg(Mathf.Atan2(hinge.Z, -hinge.X) - Mathf.Atan2(fromPad2.Z, -fromPad2.X));
+        _shipArmStretch = ShipArmStretch * new Vector2(hinge.X, hinge.Z).Length() / new Vector2(fromPad2.X, fromPad2.Z).Length();
+        _pad2ShipArmDeg = _shipArmMatedDeg;
+        PoseShipArm();
     }
 
     /// <summary>Four masts at the corners of the slab: two on the vehicle, two on the tower and the ground.</summary>
@@ -162,18 +178,18 @@ public partial class LaunchPadController
 
     private void UpdatePad2(float delta)
     {
-        if (_pad2ArmL == null) return;
+        if (_pad2ShipArm == null) return;
 
         // The active vehicle is the render origin, so the pad sinks away from it at liftoff.
         float heightM = -Position.Dot(Basis.Y.Normalized()) / U;
         _pad2RestHeightM = Mathf.Min(_pad2RestHeightM, heightM);
-        float wanted = heightM - _pad2RestHeightM > 0.3f ? ShipArmClearDeg : ShipArmMatedDeg;
+        float wanted = heightM - _pad2RestHeightM > 0.3f ? ShipArmClearDeg : _shipArmMatedDeg;
         if (!Mathf.IsEqualApprox(_pad2ShipArmDeg, wanted))
         {
             _pad2ShipArmDeg = Mathf.MoveToward(_pad2ShipArmDeg, wanted, ShipArmDegPerSecond * delta);
             PoseShipArm();
         }
-        PosePad2Arms(ArmDegPerSecond * delta);
+        if (_pad2ArmL != null) PosePad2Arms(ArmDegPerSecond * delta);
     }
 
     /// <summary>Swings each arm towards the hull of the vehicle that comes down between them, at a limited rate.</summary>
@@ -223,7 +239,7 @@ public partial class LaunchPadController
     private void PoseShipArm()
     {
         if (_pad2ShipArm == null) return;
-        _pad2ShipArm.Scale = new Vector3(ShipArmStretch, 1f, 1f) * U;
+        _pad2ShipArm.Scale = new Vector3(_shipArmStretch, 1f, 1f) * U;
         _pad2ShipArm.RotationDegrees = new Vector3(0f, _pad2ShipArmDeg, 0f);
     }
 

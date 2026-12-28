@@ -39,6 +39,13 @@ public class LaunchSite
 
     /// <summary>Longitude, +E (degrees).</summary>
     public double Longitude { get; init; }
+    /// <summary>
+    /// Where the real launch mount stands, for the ground and the buildings drawn around the pad. The flight always
+    /// starts from <see cref="Latitude"/> and <see cref="Longitude"/>; a site without the two fields uses those.
+    /// </summary>
+    public double MountLatitude { get => _mountLatitude ?? Latitude; init => _mountLatitude = value; }
+    public double MountLongitude { get => _mountLongitude ?? Longitude; init => _mountLongitude = value; }
+    private readonly double? _mountLatitude, _mountLongitude;
 
     /// <summary>Pad height above the reference ellipsoid or mean sphere (m).</summary>
     public double Altitude  { get; init; }
@@ -117,6 +124,10 @@ public class LaunchSite
             BodyId    = root.GetProperty("body").GetString() ?? "",
             Latitude  = root.GetProperty("latitude").GetDouble(),
             Longitude = root.GetProperty("longitude").GetDouble(),
+            MountLatitude = root.TryGetProperty("mount_latitude", out var mountLatitude)
+                ? mountLatitude.GetDouble() : root.GetProperty("latitude").GetDouble(),
+            MountLongitude = root.TryGetProperty("mount_longitude", out var mountLongitude)
+                ? mountLongitude.GetDouble() : root.GetProperty("longitude").GetDouble(),
             Altitude  = root.TryGetProperty("altitude", out var alt) ? alt.GetDouble() : 0.0,
             Heading   = root.TryGetProperty("heading",  out var hdg) ? hdg.GetDouble() : 90.0,
             DelugeWaterKgS = root.TryGetProperty("deluge_water_kg_s", out var water) ? water.GetDouble() : 0.0,

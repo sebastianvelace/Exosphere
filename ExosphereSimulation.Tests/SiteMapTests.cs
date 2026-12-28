@@ -65,6 +65,30 @@ public sealed class SiteMapTests
         }
     }
 
+    [Theory]
+    [InlineData("starbase", "Starbase Integration Tower 1", 20.0, 40.0)]
+    [InlineData("starbase_pad2", "Starbase Integration Tower 2", 20.0, 40.0)]
+    public void EachMountStandsBesideItsMappedTower(string site, string tower, double nearestM, double farthestM)
+    {
+        var map = Map();
+        var pad = LaunchSite.LoadFromJson(Data("launch_sites", site + ".json"));
+        var mount = map.ToLocal(pad.MountLatitude, pad.MountLongitude);
+        var centre = map.Features.Single(f => f.Name == tower).Centre;
+        double distance = System.Math.Sqrt(System.Math.Pow(mount.EastM - centre.EastM, 2)
+            + System.Math.Pow(mount.NorthM - centre.NorthM, 2));
+        Assert.InRange(distance, nearestM, farthestM);
+    }
+
+    [Fact]
+    public void OnlyPadTwoLaunchesAwayFromTheMountItIsDrawnOn()
+    {
+        foreach (var site in LaunchSite.LoadAllFromDirectory(Data("launch_sites")).Values)
+        {
+            bool same = site.Latitude == site.MountLatitude && site.Longitude == site.MountLongitude;
+            Assert.Equal(site.Id != "starbase_pad2", same);
+        }
+    }
+
     [Fact]
     public void MappedTanksRunNorthNorthEastAndDoNotShareSpace()
     {
