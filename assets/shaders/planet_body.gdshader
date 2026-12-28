@@ -39,13 +39,6 @@ uniform float cloud_band_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float day_gain       : hint_range(0.0, 1.5) = 1.0;
 uniform float night_floor    : hint_range(0.0, 0.05) = 0.006;
 
-// Orbital rocky bodies need a separate, bounded earthshine/starlight proxy:
-// at orbital scale their illuminated disc can occupy very few pixels, making
-// the configured Mars floor (0.012) numerically finite but visually unreadable.
-// Keep this calibration local to mode 0; Venus clouds and gas giants retain
-// their material-provided floor. This never contributes to direct sunlight.
-const float ROCKY_ORBITAL_NIGHT_FLOOR = 0.024;
-
 // Optional real surface map (Mars, Moon, …). When tex_amount > 0 the equirect texture
 // replaces the procedural base colour; procedural micro-detail still modulates it.
 uniform sampler2D surface_tex : source_color, hint_default_white, filter_linear_mipmap;
@@ -171,8 +164,7 @@ void fragment() {
 	float ndl = dot(N, L);
 	float day = smoothstep(-0.12, 0.22, ndl);
 	float direct = day * day_gain * solar_visibility;
-	float mode_night_floor = mode == 0 ? max(night_floor, ROCKY_ORBITAL_NIGHT_FLOOR) : night_floor;
-	col *= mode_night_floor + direct;
+	col *= night_floor + direct;
 
 	// Faint atmospheric rim (Venus / gas giants set rim_strength > 0).
 	float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
@@ -181,7 +173,9 @@ void fragment() {
 	// 0.2 night-side rim term exactly, while reducing only the daylight portion;
 	// solar_visibility remains the authority for the illuminated contribution.
 	float rim_day_response = mode == 2 ? 0.55 : 0.9;
-	col += rim_color * fres * rim_strength * (0.2 + rim_day_response * rim_day);
+	// A rocky body has no glow of its own on the night side.
+	float rim_night = mode == 0 ? 0.0 : 0.2;
+	col += rim_color * fres * rim_strength * (rim_night + rim_day_response * rim_day);
 
 	ALBEDO = col;
 	ROUGHNESS = roughness_val;

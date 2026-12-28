@@ -48,7 +48,7 @@ public partial class MarsTerrainController : Node3D
             Shader = GD.Load<Shader>("res://assets/shaders/mars_terrain.gdshader")
         };
         _material.SetShaderParameter("solar_visibility", 1.0f);
-        _material.SetShaderParameter("night_floor", 0.006f);
+        _material.SetShaderParameter("night_floor", PlanetMaterials.StarlitFloor);
         _mesh.MaterialOverride = _material;
         AddChild(_mesh);
         _map = GD.Load<Texture2D>("res://assets/textures/mars.jpg").GetImage();

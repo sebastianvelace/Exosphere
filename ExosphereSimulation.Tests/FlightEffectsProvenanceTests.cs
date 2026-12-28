@@ -15,6 +15,11 @@ public class FlightEffectsProvenanceTests
         { "surface-dust", "grainSpeedMps", SurfaceDust.GrainSpeedMps },
         { "launch-cloud", "referenceFlowKgS", LaunchCloud.ReferenceFlowKgS },
         { "launch-cloud", "waterBoiledPerExhaustKg", LaunchCloud.WaterBoiledPerExhaustKg },
+        { "night-illumination", "DirectSunLux", NightIllumination.DirectSunLux },
+        { "night-illumination", "FullMoonLux", NightIllumination.FullMoonLux },
+        { "night-illumination", "MoonlessSkyLux", NightIllumination.MoonlessSkyLux },
+        { "night-illumination", "CityCentreLuminance", NightIllumination.CityCentreLuminance },
+        { "night-illumination", "NightGain", NightIllumination.NightGain },
     };
 
     [Theory]

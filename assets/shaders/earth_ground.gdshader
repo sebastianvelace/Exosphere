@@ -11,7 +11,7 @@
 // cross-fades the whole patch into the scaled-space backdrop on ascent.
 // ─────────────────────────────────────────────────────────────────────────────
 shader_type spatial;
-// The patch owns its physically bounded direct/earthshine response. Keeping it
+// The patch owns its physically bounded direct light and skylight. Keeping it
 // unshaded avoids the scene DirectionalLight multiplying the already attenuated
 // direct term and erasing the twilight/night floor on the real framebuffer.
 // Regional detail overlays an opaque geographic globe with physical depth.
@@ -58,20 +58,14 @@ uniform float coastal_grade : hint_range(0.0, 1.0) = 0.46;
 // regional/terrain variation to the local patch without pretending that a
 // procedural height field is measured topography.
 uniform float terrain_relief_strength : hint_range(0.0, 1.0) = 0.34;
-uniform float night_city_gain : hint_range(0.0, 1.0) = 0.34;
-// Bounded indirect sky/earthshine floor. This is intentionally small: it keeps
-// albedo readable at night without replacing the missing direct solar beam.
-uniform float night_floor : hint_range(0.0, 0.12) = 0.08;
-uniform vec3  night_floor_tint : source_color = vec3(0.72, 0.84, 1.0);
-// Display-referred multiplier for the bounded floor. It compensates for the
-// intentionally conservative pre-exposure earthshine coefficient while keeping
-// the direct solar term and its visibility gate unchanged.
-uniform float earthshine_gain : hint_range(1.0, 3.0) = 2.20;
-// Small reflectance floor used only by the bounded earthshine path. It prevents
-// dark water/terrain texels from quantizing to black during a sunless view.
-uniform float earthshine_min_reflectance : hint_range(0.0, 0.10) = 0.055;
-// Angular width of the local terminator transition, expressed as N·L.
-uniform float terminator_width : hint_range(0.02, 0.35) = 0.16;
+// Radiance of a city centre against a white surface in direct sunlight.
+uniform float night_city_gain : hint_range(0.0, 1.0) = 0.09;
+// Light of the whole daytime sky on the ground, as the display calibration left it. It ends with
+// the twilight: what is left at night comes from night_light.gdshaderinc.
+uniform float sky_fill : hint_range(0.0, 1.0) = 0.4872;
+uniform vec3  sky_fill_tint : source_color = vec3(0.72, 0.84, 1.0);
+// Small reflectance floor used only by the skylight.
+uniform float sky_fill_min_reflectance : hint_range(0.0, 0.10) = 0.055;
 // Amount of view-angle haze used to hide the tangent patch's grazing-angle seam.
 uniform float horizon_haze_strength : hint_range(0.0, 1.0) = 0.82;
 
@@ -199,7 +193,7 @@ void fragment() {
 	if (!precise_coverage_masks)
         macro_surface = mix(vec3(macro_luma), macro_surface, 0.82) * 0.90;
 	// NAIP is observed daylight reflectance. Desaturate it slightly before the
-	// same solar/earthshine model used by the fallback, retaining roads, lagoons,
+	// same solar and skylight model used by the fallback, retaining roads, lagoons,
 	// dunes and pad geometry without baking a second artificial geography layer.
 	float regional_luma = dot(regional_surface, vec3(0.299, 0.587, 0.114));
 	if (!precise_coverage_masks)
@@ -357,28 +351,16 @@ void fragment() {
 	float air_mass = 1.0 / max(ndl + 0.025 * exp(-11.0 * ndl), 0.025);
 	vec3 direct_transmittance = exp(-vertical_optical_depth * min(air_mass, 40.0));
 
-	// The floor represents weak sky/earthshine, not direct sunlight, so it remains
-	// bounded and is deliberately not multiplied by solar_visibility. The direct
-	// term below remains fully gated by solar_visibility for eclipses/occlusion.
-	float terminator = smoothstep(-terminator_width, terminator_width, sun_height);
-	float twilight_fill = mix(1.0, 1.45, terminator);
-	vec3 indirect_floor = night_floor_tint * night_floor * twilight_fill;
 	vec3 physical_ground = physical_camera_up * (physical_planet_radius_m + physical_camera_altitude_m)
         + normalize(v_world_pos - CAMERA_POSITION_WORLD) * surface_distance_m(normalize(v_world_pos - CAMERA_POSITION_WORLD));
     float cloud_shadow = cloud_enabled ? surface_cloud_shadow(physical_ground, L) : 1.0;
     vec3 direct = vec3(1.05 * ndl * solar_visibility) * direct_transmittance * cloud_shadow;
-	// ALBEDO is multiplied by Godot's scene lights. At sunrise (solar_visibility=0)
-	// and on the night side that multiplication can erase the bounded floor entirely.
-	// Keep the floor as a low-energy emission: it represents sky/earthshine and remains
-	// visible without inventing direct sunlight. The direct term stays in ALBEDO and is
-	// still fully controlled by solar_visibility.
 	vec3 lit = surface * direct;
-	vec3 earthshine_surface = max(surface, night_floor_tint * earthshine_min_reflectance);
-	vec3 indirect_emission = earthshine_surface * indirect_floor * earthshine_gain;
-    // A daytime cloud shadow removes direct irradiance, not the entire sky.
-    // Keep this bounded diffuse closure gated by daylight and solar visibility.
-    indirect_emission += surface * vec3(0.70, 0.85, 1.0) * 0.12
-        * smoothstep(-0.18, 0.30, sun_height) * solar_visibility;
+	// A daytime cloud shadow removes direct irradiance, not the entire sky.
+	float daylight = smoothstep(-0.18, 0.30, sun_height) * solar_visibility;
+	vec3 skylight = max(surface, sky_fill_tint * sky_fill_min_reflectance) * sky_fill_tint * sky_fill
+		+ surface * vec3(0.70, 0.85, 1.0) * 0.12;
+	vec3 indirect_emission = skylight * daylight + surface * 1.05 * night_share(N);
 	float city_luma = dot(night_map, vec3(0.299, 0.587, 0.114));
 	float city_mask = smoothstep(0.018, 0.12, city_luma);
 	float night_side = 1.0 - smoothstep(-0.16, 0.18, sun_height);
@@ -409,7 +391,7 @@ void fragment() {
 	float rim = 1.0 - smoothstep(horizon_m * 0.90, horizon_m * 1.14, length(v_patch));
 
 	// Unshaded materials do not receive the scene light a second time. Add the
-	// bounded earthshine to the manually computed radiance so it survives the
+	// light of the night to the manually computed radiance so it survives the
 	// zero-direct-light sunrise/night/eclipsed states.
 	ALBEDO    = ground_radiance;
 	EMISSION  = vec3(0.0);

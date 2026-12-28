@@ -2,6 +2,7 @@ namespace Exosphere.Game;
 
 using Godot;
 using Exosphere.Simulation;
+using Exosphere.Simulation.Visual;
 
 /// <summary>
 /// Factory for photorealistic, scale-independent planet materials.
@@ -21,9 +22,8 @@ public static class PlanetMaterials
     /// <summary>Default sun direction (world space) shared by all body shaders.</summary>
     public static readonly Vector3 DefaultSunDir = new Vector3(0.4f, 0.5f, 0.8f).Normalized();
 
-    /// <summary>Night fill of the globe for a dark-adapted eye.</summary>
-    public const float EarthNightFloor = 0.12f;
-    public const float EarthNightLights = 2.4f;
+    /// <summary>Night of a body without a large moon: starlight and airglow only.</summary>
+    public const float StarlitFloor = (float)NightIllumination.MoonlessSkyShare;
     private const string EarthShaderPath = "res://assets/shaders/earth_surface.gdshader";
     private const string EarthReliefPath = "res://assets/textures/earth_etopo2022_4k_height.png";
     private const string BodyShaderPath  = "res://assets/shaders/planet_body.gdshader";
@@ -63,9 +63,8 @@ public static class PlanetMaterials
             (float)opticalDepth.X, (float)opticalDepth.Y, (float)opticalDepth.Z));
         BindSurfaceOptics(mat, atmosphere.Optics, atmosphere.MaxAltitude);
         mat.SetShaderParameter("cloud_amount", 1.0f);
-        mat.SetShaderParameter("night_lights", EarthNightLights);
+        NightLight.Bind(mat, "night_lights");
         mat.SetShaderParameter("day_gain", 1.15f);
-        mat.SetShaderParameter("night_floor", EarthNightFloor);
         mat.SetShaderParameter("ocean_sky_fill_strength", 0.18f);
         if (LaunchTerrainImagery.AreaOf(launchSiteId) is { } prefix)
         {
@@ -198,10 +197,7 @@ public static class PlanetMaterials
                     detailScale: 4.0f, roughness: 0.97f,
                     rimColor: new Color(0.80f, 0.45f, 0.30f), rimStrength: 0.35f,
                     texturePath: "res://assets/textures/mars.jpg",
-                    // Orbital captures left 96.46% of the frame at black on the
-                    // nightside. A small earthshine proxy keeps the limb readable
-                    // without changing direct solar response or low-altitude terrain.
-                    dayGain: 0.92f, nightFloor: 0.012f);
+                    dayGain: 0.92f, nightFloor: StarlitFloor);
                 ((ShaderMaterial)mars).SetShaderParameter("true_depth", true);
                 return mars;
 

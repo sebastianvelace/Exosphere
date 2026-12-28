@@ -1,0 +1,60 @@
+{
+  "manifestId": "night-illumination-2026",
+  "records": [
+    {
+      "dataId": "night-illumination",
+      "field": "DirectSunLux",
+      "status": "published",
+      "value": 120000.0,
+      "source": "https://en.wikipedia.org/wiki/Daylight, table of illuminances: direct sunlight",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn night side of the Earth",
+      "conditions": "Denominator of every night share. Presentation only.",
+      "uncertainty": "Clear sky at noon; 100,000 to 130,000 lux are quoted."
+    },
+    {
+      "dataId": "night-illumination",
+      "field": "FullMoonLux",
+      "status": "published",
+      "value": 0.25,
+      "source": "https://en.wikipedia.org/wiki/Daylight, table of illuminances: full Moon, clear night",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn night side of the Earth",
+      "conditions": "Full Moon overhead; the phase follows Krisciunas and Schaefer (1991), eq. 20, https://doi.org/10.1086/132921 . Presentation only.",
+      "uncertainty": "0.05 to 0.3 lux with the height and distance of the Moon."
+    },
+    {
+      "dataId": "night-illumination",
+      "field": "MoonlessSkyLux",
+      "status": "published",
+      "value": 0.002,
+      "source": "https://en.wikipedia.org/wiki/Daylight, table of illuminances: starlight and airglow, clear moonless night",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn night side of the Earth",
+      "conditions": "A new-moon scene is about 100 times fainter than a full-moon one also in Miller et al. (2012), https://pmc.ncbi.nlm.nih.gov/articles/PMC3465370 . Presentation only.",
+      "uncertainty": "A factor of about two with the solar cycle."
+    },
+    {
+      "dataId": "night-illumination",
+      "field": "CityCentreLuminance",
+      "status": "estimated",
+      "value": 0.7,
+      "source": "No published value for the white of the NASA city-light picture was found. Streets at 10 to 20 lux over ground that reflects 15 % give 0.5 to 1 cd/m2.",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn night side of the Earth",
+      "conditions": "Luminance seen from above where assets/textures/earth_night.jpg is white. Presentation only.",
+      "uncertainty": "A factor of about three; the picture saturates over every large city."
+    },
+    {
+      "dataId": "night-illumination",
+      "field": "NightGain",
+      "status": "calibrated",
+      "value": 4800.0,
+      "source": "Chosen so that a full Moon overhead lights the ground with 1 % of direct sunlight before exposure, the limit of criterion space-9.",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn night side of the Earth",
+      "conditions": "Stands for the longer exposure of a night photograph and multiplies moonlight, airglow and city light alike. Presentation only.",
+      "uncertainty": "A choice of picture, not a measurement: it leaves the ratios between the night lights untouched."
+    }
+  ]
+}

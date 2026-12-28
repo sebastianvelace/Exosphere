@@ -37,12 +37,9 @@ uniform sampler2D night_tex : source_color, filter_linear_mipmap;
 
 uniform vec3 vertical_optical_depth = vec3(0.0615, 0.1420, 0.2714);
 uniform float cloud_amount : hint_range(0.0, 1.0) = 1.0;
-uniform float night_lights : hint_range(0.0, 4.0) = 2.4;
+// Radiance of a city centre against a white surface in direct sunlight.
+uniform float night_lights : hint_range(0.0, 1.0) = 0.09;
 uniform float day_gain     : hint_range(0.5, 2.0) = 1.15;
-// Bounded earthshine for the scaled-space night hemisphere. The actual city-light
-// texture remains additive; this floor only keeps land/ocean readable when the
-// physically direct beam is absent and exposure is driven by the star field.
-uniform float night_floor : hint_range(0.0, 0.16) = 0.12;
 // Bounded ocean response to the blue atmospheric sky. The term is derived from
 // the same vertical Rayleigh optical depth used by the atmosphere integrator,
 // rather than from an arbitrary global brightness multiplier.
@@ -196,8 +193,8 @@ void fragment() {
 	float diff = clamp(ndl, 0.0, 1.0);
 	float air_mass = 1.0 / max(diff + 0.025 * exp(-11.0 * diff), 0.025);
 	vec3 direct_transmittance = exp(-vertical_optical_depth * min(air_mass, 40.0));
-	float diffuse_fill = mix(night_floor, max(night_floor, 0.12 * solar_visibility), smoothstep(-0.18, 0.30, ndl));
-	vec3 lit = surface * (vec3(diffuse_fill)
+	float diffuse_fill = 0.12 * solar_visibility * smoothstep(-0.18, 0.30, ndl);
+	vec3 lit = surface * (vec3(diffuse_fill + day_gain * night_share(N))
 		+ day_gain * pow(diff, 0.8) * direct_transmittance * solar_visibility * cloud_shadow);
 	// The distant ocean is not a black Lambertian tile: it reflects a bounded
 	// blue atmospheric dome. Use optical depth for the sky colour and keep this

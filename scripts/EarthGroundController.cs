@@ -58,22 +58,13 @@ public partial class EarthGroundController : Node3D
     // Beyond this the vertical at the camera and at the vessel differ more than the globe allows for.
     private const double MaxCoverCameraOffsetM = 3_500.0;
 
-    // Local-ground calibration: a small blue-biased indirect floor keeps the
-    // surface readable at night/twilight without changing the direct solar path.
-    // The first .032 and .08 calibrations remained crushed in the real 1280x720
-    // sunrise/night framebuffer. .12 is the shader's bounded ceiling and is still
-    // earthshine only; direct sunlight remains visibility-gated in the shader.
-    private const float NightFloor = 0.12f;
-    private const float NightFloorTintR = 0.72f;
-    private const float NightFloorTintG = 0.84f;
-    private const float NightFloorTintB = 1.00f;
-    private const float EarthshineGain = 2.80f;
-    private const float EarthshineMinReflectance = 0.055f;
+    // Skylight of the local ground by day; at night only NightLight is left.
+    private const float SkyFill = 0.4872f;
+    private static readonly Vector3 SkyFillTint = new(0.72f, 0.84f, 1.00f);
+    private const float SkyFillMinReflectance = 0.055f;
     private const float DetailStrength = 0.18f;
     private const float CoastalGrade = 0.28f;
     private const float TerrainReliefStrength = 0.18f;
-    private const float NightCityGain = 0.34f;
-    private const float TerminatorWidth = 0.16f;
     // At a 2 km camera altitude the tangent ray crosses many vertical
     // atmospheric columns; keep the geometric limb nearly opaque instead of
     // exposing a darker ground sample at the first visible patch row.
@@ -91,7 +82,7 @@ public partial class EarthGroundController : Node3D
     private ShaderMaterial  _mat  = null!;
     private bool _groundShaderStateInitialized;
     private float _lastFade = float.NaN;
-    private float _lastCountrysideFactor = 1f;
+    private int _nightLightVersion = -1;
     private float _lastHorizonDistance = float.NaN;
     private float _lastEarthRadius = float.NaN;
     private Vector3 _lastSunDirection;
@@ -124,16 +115,12 @@ public partial class EarthGroundController : Node3D
             var opticalDepth = atmosphere.Optics.VerticalOpticalDepth(0.0);
             _mat.SetShaderParameter("vertical_optical_depth", new Vector3(
                 (float)opticalDepth.X, (float)opticalDepth.Y, (float)opticalDepth.Z));
-            _mat.SetShaderParameter("night_floor", NightFloor);
-            _mat.SetShaderParameter("night_floor_tint", new Vector3(
-                NightFloorTintR, NightFloorTintG, NightFloorTintB));
-            _mat.SetShaderParameter("earthshine_gain", EarthshineGain);
-            _mat.SetShaderParameter("earthshine_min_reflectance", EarthshineMinReflectance);
+            _mat.SetShaderParameter("sky_fill", SkyFill);
+            _mat.SetShaderParameter("sky_fill_tint", SkyFillTint);
+            _mat.SetShaderParameter("sky_fill_min_reflectance", SkyFillMinReflectance);
             _mat.SetShaderParameter("detail_strength", DetailStrength);
             _mat.SetShaderParameter("coastal_grade", CoastalGrade);
             _mat.SetShaderParameter("terrain_relief_strength", TerrainReliefStrength);
-            _mat.SetShaderParameter("night_city_gain", NightCityGain);
-            _mat.SetShaderParameter("terminator_width", TerminatorWidth);
             _mat.SetShaderParameter("horizon_haze_strength", HorizonHazeStrength);
             _mat.SetShaderParameter("site_profile", siteProfile);
             var dayTexture = GD.Load<Texture2D>("res://assets/textures/earth_day.jpg");
@@ -312,12 +299,10 @@ public partial class EarthGroundController : Node3D
                         earth, vessel.Position, physicalDirection)
                     : physicalDirection);
             }
-            float countryside = PadNightLighting.CountrysideNightFactor;
-            if (FloatDiffers(_lastCountrysideFactor, countryside))
+            if (_nightLightVersion != NightLight.Version)
             {
-                _mat.SetShaderParameter("night_floor", NightFloor * countryside);
-                _mat.SetShaderParameter("night_city_gain", NightCityGain * countryside);
-                _lastCountrysideFactor = countryside;
+                NightLight.Bind(_mat, "night_city_gain");
+                _nightLightVersion = NightLight.Version;
             }
             if (!_groundShaderStateInitialized || FloatDiffers(_lastFade, fade))
             {

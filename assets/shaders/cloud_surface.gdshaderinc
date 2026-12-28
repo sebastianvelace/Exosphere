@@ -1,4 +1,5 @@
 #include "res://assets/shaders/cloud_field.gdshaderinc"
+#include "res://assets/shaders/night_light.gdshaderinc"
 // Eclipse attenuation excludes the observing planet; each elevated sample
 // resolves its own planetary horizon in surface_cloud_solar.
 uniform float cloud_solar_visibility : hint_range(0.0, 1.0) = 1.0;
@@ -169,5 +170,7 @@ vec3 surface_weather_radiance(vec3 ground, vec3 ray, float distance_m, vec3 sun,
     vec4 clouds;
     if (cloud_layer_enabled && amount >= 1.0) clouds = cloud_layer_read(screen_uv);
     else clouds = surface_cloud_layer(ray, distance_m, sun, vertical_depth, visibility, amount, CLOUD_NO_DITHER);
-    return ground_radiance * (1.0 - clouds.a) + clouds.rgb;
+    vec3 point = physical_camera_up * (physical_planet_radius_m + physical_camera_altitude_m) + ray * distance_m;
+    return ground_radiance * (1.0 - clouds.a) + clouds.rgb
+        + clouds.a * NIGHT_CLOUD_REFLECTANCE * night_share(normalize(point));
 }

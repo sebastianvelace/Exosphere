@@ -33,10 +33,12 @@ has '_earthMat?.SetShaderParameter("sun_dir", sunDir);' "$sun" \
   "Earth sun_dir is not the visual world-space sun"
 has 'solar_visibility' "$shader" \
   "scaled Earth solar visibility gate is missing"
-has 'night_floor : hint_range(0.0, 0.16)' "$shader" \
-  "scaled Earth night floor is not bounded"
-has 'EarthNightFloor = 0.12f' "$materials" \
-  "scaled Earth night floor calibration is not explicit"
+has_not 'night_floor' "$shader" \
+  "unlit scaled Earth keeps a floor of its colour"
+has 'day_gain * night_share(N)' "$shader" \
+  "scaled Earth has no moonlight"
+has 'NightLight.Bind(mat, "night_lights")' "$materials" \
+  "scaled Earth does not take its city light and moonlight from NightLight"
 has 'uniform float ocean_sky_fill_strength' "$shader" \
   "scaled Earth ocean sky fill is not explicitly bounded"
 has 'vec3 rayleigh_sky = vec3(1.0) - exp(-vertical_optical_depth * 5.0);' "$shader" \

@@ -17,10 +17,9 @@ rg -q 'uniform float rim_strength' "$shader" \
   || fail "terrain shader has no bounded rim strength"
 rg -q 'uniform float rim_power' "$shader" \
   || fail "terrain shader has no bounded rim falloff"
-rg -q 'const float MIN_READABLE_FLOOR = 0\.012' "$shader" \
-  || fail "terrain shader lacks the minimum readable floor"
-rg -q 'float floor_term = max\(night_floor, MIN_READABLE_FLOOR\)' "$shader" \
-  || fail "night floor is not clamped to a finite lower bound"
+if rg -q 'MIN_READABLE_FLOOR' "$shader"; then fail "unlit Mars keeps a floor of its colour"; fi
+rg -q 'terrain_color \* \(night_floor \+ solar_term\)' "$shader" \
+  || fail "terrain is not lit by the Sun and starlight alone"
 rg -q 'float solar_term = day \* day_gain \* solar_visibility' "$shader" \
   || fail "direct terrain response is not gated by solar visibility"
 rg -q 'float grazing = pow\(1\.0 - abs\(dot\(N, V\)\), rim_power\)' "$shader" \

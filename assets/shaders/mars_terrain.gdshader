@@ -8,16 +8,10 @@ render_mode cull_back, unshaded;
 uniform vec3 sun_dir = vec3(0.4, 0.5, 0.8);
 uniform float solar_visibility : hint_range(0.0, 1.0) = 1.0;
 uniform float day_gain : hint_range(0.0, 1.5) = 0.92;
-uniform float night_floor : hint_range(0.0, 0.05) = 0.006;
+uniform float night_floor : hint_range(0.0, 0.01) = 0.0;
 uniform vec3 night_tint : source_color = vec3(0.58, 0.38, 0.30);
 uniform float rim_strength : hint_range(0.0, 0.08) = 0.045;
 uniform float rim_power : hint_range(1.0, 6.0) = 3.0;
-
-// The terrain controller intentionally keeps its legacy 0.006 value. Keep a
-// shader-side minimum so a nightside patch remains readable, while the direct
-// solar term stays fully gated by solar_visibility. This is an appearance
-// floor, not additional illumination in the simulation.
-const float MIN_READABLE_FLOOR = 0.012;
 
 varying vec3 v_local_position;
 
@@ -60,10 +54,9 @@ void fragment() {
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float ndl = dot(N, normalize(sun_dir));
 	float day = smoothstep(-0.12, 0.22, ndl);
-	float floor_term = max(night_floor, MIN_READABLE_FLOOR);
 	float solar_term = day * day_gain * solar_visibility;
 	float grazing = pow(1.0 - abs(dot(N, V)), rim_power);
-	float rim_visibility = mix(0.35, 1.0, solar_visibility);
+	float rim_visibility = day * solar_visibility;
 	vec3 rim = night_tint * grazing * rim_strength * rim_visibility;
 	// Vertex colour carries broad rust elevation. These world-locked scales add
 	// visible dust/dune breakup to the 10 km horizon without claiming measured
@@ -74,7 +67,7 @@ void fragment() {
 	terrain_color *= mix(vec3(0.78, 0.76, 0.72), vec3(1.18, 1.08, 0.94), macro);
 	terrain_color = mix(terrain_color, terrain_color * vec3(0.72, 0.68, 0.62),
 		smoothstep(0.55, 0.92, fines) * 0.22);
-	ALBEDO = terrain_color * (floor_term + solar_term) + rim;
+	ALBEDO = terrain_color * (night_floor + solar_term) + rim;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 }

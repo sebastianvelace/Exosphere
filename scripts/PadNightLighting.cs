@@ -30,14 +30,6 @@ public partial class PadNightLighting : Node3D
     /// </summary>
     public static double PracticalLuminanceFloor { get; private set; }
 
-    /// <summary>
-    /// Share of the land's night floor and town lights that is left while the eye is adapted to the pad lights.
-    /// Both belong to a dark-adapted eye: whole, they made the marsh brighter beside a lit pad than by day.
-    /// </summary>
-    public static float CountrysideNightFactor { get; private set; } = 1f;
-
-    // Still far above moonlight, which is hundreds of times weaker than pad lights: the coast must stay legible.
-    private const float LitPadCountryside = 0.06f;
     private const float U = 1f / 2.8f;
     // Presentation levels, not photometry: no published intensity or position of the real searchlights was found.
     private const float SearchlightLevel = 0.5f;
@@ -106,7 +98,6 @@ public partial class PadNightLighting : Node3D
     {
         NightGlowFloor = 0f;
         PracticalLuminanceFloor = 0.0;
-        CountrysideNightFactor = 1f;
     }
 
     public override void _Process(double delta)
@@ -119,7 +110,6 @@ public partial class PadNightLighting : Node3D
         bool lit = night && onPad;
         if (_lastNight != lit) ApplyNight(lit);
         AimSearchlights();
-        AdaptCountryside(lit, delta);
 
         if (lit && _beaconMaterial != null)
         {
@@ -145,21 +135,6 @@ public partial class PadNightLighting : Node3D
             vent.AlbedoColor = day ? new Color(0.95f, 0.96f, 1f) : new Color(0.62f, 0.60f, 0.58f);
         NightGlowFloor = lit ? 0.45f : 0f;
         PracticalLuminanceFloor = lit ? 0.1 : 0.0;
-    }
-
-    /// <summary>The land dims when the pad lights come on and returns as the eye recovers its night sensitivity.</summary>
-    private static void AdaptCountryside(bool lit, double delta)
-    {
-        // Until about -3 degrees the sky still lights the land as strongly as the pad lights do.
-        float dark = 1f - Mathf.SmoothStep(-12f, -3f, (float)SunController.SolarElevationDegrees);
-        float target = lit ? Mathf.Lerp(1f, LitPadCountryside, dark) : 1f;
-        float recovery = 1f - (float)System.Math.Exp(-delta / ExposureAdaptation.DarkAdaptationSeconds);
-        float factor = Mathf.Min(target, Mathf.Lerp(CountrysideNightFactor, target, recovery));
-        if (Mathf.Abs(factor - target) < 1e-3f) factor = target;
-        if (factor == CountrysideNightFactor) return;
-        CountrysideNightFactor = factor;
-        FloatingOrigin.EarthGlobeMaterial?.SetShaderParameter("night_floor", PlanetMaterials.EarthNightFloor * factor);
-        FloatingOrigin.EarthGlobeMaterial?.SetShaderParameter("night_lights", PlanetMaterials.EarthNightLights * factor);
     }
 
     private void BuildSearchlights()

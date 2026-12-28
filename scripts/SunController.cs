@@ -150,6 +150,7 @@ public partial class SunController : Node
     private ShaderMaterial?     _earthMat;
     private ShaderMaterial?     _earthAtmosphereMat;
     private int _planetNodeCount = -1;
+    private int _nightLightVersion = -1;
     private bool _solarGeometryReady;
     private bool _solarGeometryTelemetryPublished;
     private bool _earthMaterialTelemetryPublished;
@@ -243,6 +244,13 @@ public partial class SunController : Node
         }
         if (sunDirectionChanged || materialsNeedRefresh || _earthMat == null)
             FeedSunDir(renderDir);
+
+        NightLight.Update(universe, sun);
+        if (_earthMat != null && _nightLightVersion != NightLight.Version)
+        {
+            NightLight.Bind(_earthMat, "night_lights");
+            _nightLightVersion = NightLight.Version;
+        }
 
         string atmosphereBodyId = atmosphereBody?.Id ?? string.Empty;
         double sunDistance = (sun.Position - vessel.Position).Magnitude;

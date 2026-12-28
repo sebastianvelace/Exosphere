@@ -15,13 +15,10 @@ rg -q 'uniform float night_floor' "$shader" \
   || fail "generic planet shader has no bounded night floor"
 rg -q 'uniform float night_floor[[:space:]]+: hint_range\(0\.0, 0\.05\)' "$shader" \
   || fail "night floor is not explicitly bounded"
-rg -q 'const float ROCKY_ORBITAL_NIGHT_FLOOR = 0\.024;' "$shader" \
-  || fail "rocky orbital night calibration is missing or changed"
-rg -q 'float mode_night_floor = mode == 0 \? max\(night_floor, ROCKY_ORBITAL_NIGHT_FLOOR\) : night_floor;' "$shader" \
-  || fail "night-floor calibration is not isolated to rocky bodies"
+if rg -q 'ROCKY_ORBITAL_NIGHT_FLOOR' "$shader"; then fail "rocky bodies keep a night floor of their own"; fi
 rg -q 'float direct = day \* day_gain \* solar_visibility;' "$shader" \
   || fail "direct body lighting is not gated by solar visibility"
-rg -q 'col \*= mode_night_floor \+ direct;' "$shader" \
+rg -q 'col \*= night_floor \+ direct;' "$shader" \
   || fail "body shader does not use the bounded night/direct split"
 rg -q 'float rim_day = smoothstep\(-0\.3, 0\.4, ndl\) \* solar_visibility;' "$shader" \
   || fail "daylight rim is not gated by solar visibility"
@@ -35,7 +32,7 @@ rg -q 'float band = 0\.5 \+ 0\.5 \* sin' "$shader" \
   || fail "Venus cloud deck has no latitude-streak response"
 rg -q 'cloud_band_strength", 0\.55f' "$materials" \
   || fail "Venus cloud-band calibration is not wired"
-rg -q 'dayGain: 0\.92f, nightFloor: 0\.012f' "$materials" \
+rg -q 'dayGain: 0\.92f, nightFloor: StarlitFloor' "$materials" \
   || fail "Mars day/night calibration is not explicit"
 
 echo "planet_body_lighting_contract_test: PASS (planet shader solar split and Mars/Venus calibrations)"
