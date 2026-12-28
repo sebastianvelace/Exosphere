@@ -19,7 +19,20 @@ public sealed class PartCatalog
 
     public PartDefinition this[string id] => _parts[id];
 
-    public bool TryGet(string id, out PartDefinition definition) => _parts.TryGetValue(id, out definition!);
+    /// <summary>
+    /// Also answers for the halves of a fairing, which exist only in flight: they are not in
+    /// <see cref="Parts"/>, so the editor never offers them, but a save can name them.
+    /// </summary>
+    public bool TryGet(string id, out PartDefinition definition)
+    {
+        if (_parts.TryGetValue(id, out definition!)) return true;
+        if (!id.EndsWith(PartDefinition.FairingHalfSuffix, StringComparison.Ordinal)
+            || !_parts.TryGetValue(id[..^PartDefinition.FairingHalfSuffix.Length], out var fairing)
+            || fairing.Category != PartCategory.Fairing)
+            return false;
+        definition = fairing.CreateFairingHalf();
+        return true;
+    }
 
     public static PartCatalog LoadFromDirectory(string partsDirectory)
     {

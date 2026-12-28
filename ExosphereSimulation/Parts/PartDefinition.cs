@@ -454,6 +454,26 @@ public class PartDefinition
     public bool HasVehicleRole(string role) =>
         string.Equals(VehicleRole, role, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Ending of the id of one of the two halves a fairing splits into.</summary>
+    public const string FairingHalfSuffix = "_half";
+
+    /// <summary>
+    /// One of the two equal halves of this fairing: half the mass over the same length, with
+    /// nothing left to attach or deploy. Its centre of mass stays on the vehicle axis, where the
+    /// closed fairing had it.
+    /// </summary>
+    public PartDefinition CreateFairingHalf()
+    {
+        var half = (PartDefinition)MemberwiseClone();
+        half.Id = Id + FairingHalfSuffix;
+        half.Name = Name + " (half)";
+        half.MassDry = MassDry * 0.5;
+        half.Cost = Cost * 0.5;
+        half.Deployable = false;
+        half.AttachmentNodes = [];
+        return half;
+    }
+
     private static readonly JsonSerializerOptions _opts = new()
     {
         PropertyNameCaseInsensitive = true,

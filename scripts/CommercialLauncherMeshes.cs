@@ -41,16 +41,19 @@ public partial class VesselRenderer
         foreach (var (part, centre) in positions)
         {
             var definition = part.Definition;
-            Action<HistMeshKit>? shell = definition.Id switch
+            // In flight the fairing leaves as two halves with ids of their own.
+            bool half = definition.Id.EndsWith(PartDefinition.FairingHalfSuffix, StringComparison.Ordinal);
+            string id = half ? definition.Id[..^PartDefinition.FairingHalfSuffix.Length] : definition.Id;
+            Action<HistMeshKit>? shell = id switch
             {
                 "falcon9_first_stage_tank" => kit => FalconFirstStage(kit, definition),
                 "falcon9_interstage" => kit => FalconInterstage(kit, definition),
                 "falcon9_second_stage_tank" => kit => UpperStageTank(kit, definition, FalconWhite),
-                "falcon9_fairing_standard" or "falcon9_fairing_extended" => kit => FalconFairing(kit, definition),
+                "falcon9_fairing_standard" or "falcon9_fairing_extended" => kit => FalconFairing(kit, definition, half),
                 "newglenn_first_stage_tank" => kit => GlennFirstStage(kit, definition),
                 "newglenn_interstage" => kit => GlennInterstage(kit, definition),
                 "newglenn_second_stage_tank" => kit => UpperStageTank(kit, definition, GlennWhite),
-                "newglenn_fairing_7m" => kit => GlennFairing(kit, definition),
+                "newglenn_fairing_7m" => kit => GlennFairing(kit, definition, half),
                 _ when part.HasEngineRuntime => null, // skirt and bells: AddCommercialEngines
                 _ => kit => PlainPart(kit, definition),
             };
@@ -164,7 +167,7 @@ public partial class VesselRenderer
     /// Falcon fairing: boattail up from the stage, barrel, and the blunt half-ellipse nose of the
     /// photographs over the declared nose length.
     /// </summary>
-    private static void FalconFairing(HistMeshKit kit, PartDefinition definition)
+    private static void FalconFairing(HistMeshKit kit, PartDefinition definition, bool halfShell)
     {
         var (radius, half) = SizeOf(definition);
         const float stageRadius = 1.85f;
@@ -179,10 +182,10 @@ public partial class VesselRenderer
             float angle = Mathf.Pi * 0.5f * i / 20f;
             profile.Add(new Vector2(radius * Mathf.Cos(angle), half - nose + nose * Mathf.Sin(angle)));
         }
-        Clamshell(kit, profile);
+        Clamshell(kit, profile, halfShell);
     }
 
-    private static void GlennFairing(HistMeshKit kit, PartDefinition definition)
+    private static void GlennFairing(HistMeshKit kit, PartDefinition definition, bool halfShell)
     {
         var (radius, half) = SizeOf(definition);
         float nose = (float)definition.NoseLengthM;
@@ -199,17 +202,22 @@ public partial class VesselRenderer
                 : (float)VehicleVisualPhysics.TangentOgiveRadius((nose - below) / sharp, radius, sharp);
             profile.Add(new Vector2(around, half - below));
         }
-        Clamshell(kit, profile);
-        for (int i = 0; i < 24; i++)
+        Clamshell(kit, profile, halfShell);
+        for (int i = 0; i < (halfShell ? 12 : 24); i++)
             kit[LauncherBlack].SurfaceBox(Mathf.Tau * (i + 0.5f) / 24f, radius - 0.02f, -half + 0.9f, 0.28f, 0.28f, 0.03f);
     }
 
-    /// <summary>Two-piece fairing: outer skin, dark acoustic lining inside and both split lines.</summary>
-    private static void Clamshell(HistMeshKit kit, List<Vector2> profile)
+    /// <summary>
+    /// Two-piece fairing: outer skin, dark acoustic lining inside and both split lines. One half
+    /// is the side towards +Z, between the split lines.
+    /// </summary>
+    private static void Clamshell(HistMeshKit kit, List<Vector2> profile, bool halfShell)
     {
-        kit[FairingWhite].Lathe(profile, Around, smoothDeg: 50f);
+        int around = halfShell ? Around / 2 : Around;
+        float sweep = halfShell ? Mathf.Pi : Mathf.Tau;
+        kit[FairingWhite].Lathe(profile, around, 0f, sweep, smoothDeg: 50f);
         var lining = profile.Select(p => new Vector2(Mathf.Max(0f, p.X - 0.05f), p.Y - 0.02f)).Reverse().ToList();
-        kit[HDarkInterior].Lathe(lining, Around, smoothDeg: 50f);
+        kit[HDarkInterior].Lathe(lining, around, 0f, sweep, smoothDeg: 50f);
         // The seams stop short of the tip, which stays the highest point of the vehicle.
         var seam = profile.Where(p => p.X > 0.3f).Select(p => new Vector2(p.X + 0.008f, p.Y)).ToList();
         for (int side = 0; side < 2; side++)

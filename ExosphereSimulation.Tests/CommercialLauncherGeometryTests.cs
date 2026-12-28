@@ -178,6 +178,18 @@ public sealed class CommercialLauncherGeometryTests
     }
 
     /// <summary>A craft saved with the payload on the nose of the fairing opens with it inside.</summary>
+    /// <summary>A saved game can name a half; the editor never lists one.</summary>
+    [Fact]
+    public void FairingHalvesResolveInTheCatalogButAreNotOffered()
+    {
+        var catalog = LoadCatalog();
+
+        Assert.True(catalog.TryGet("newglenn_fairing_7m_half", out var half));
+        Assert.Equal(catalog["newglenn_fairing_7m"].MassDry * 0.5, half.MassDry);
+        Assert.False(catalog.TryGet("newglenn_interstage_half", out _));
+        Assert.DoesNotContain(catalog.Parts.Keys, id => id.EndsWith(PartDefinition.FairingHalfSuffix, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void CraftSavedWithThePayloadOnTheNoseOpensWithItInside()
     {
