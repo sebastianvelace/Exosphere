@@ -82,8 +82,8 @@ Dated missions also fly the Moon's GRGM1200A field to degree 60 (`MissionEnviron
 97.5% of the anomaly at 100 km). Only the degrees that still reach the vessel are summed
 (`SphericalHarmonicGravity.DegreeAt`), so the field costs about 0.1 ms per vessel and tick near the
 Moon and a few microseconds elsewhere. It draws Columbia's 66.1 × 54.5 n mi orbit to 63.1 × 56.7 by
-100:40 GET (flown 63.7 × 56.0, `LunarGravityFieldTests`). A vessel on rails under time warp follows
-a conic and does not feel it. Undated flights keep a point-mass Moon.
+100:40 GET (flown 63.7 × 56.0, `LunarGravityFieldTests`), in real time and on rails. Undated flights
+keep a point-mass Moon.
 
 `CelestialBody.GetRotatingBasis` is the single source of these axes: surface sites, lunar
 gravity and the drawn globes (`FloatingOrigin.TextureBasis`) all read it. East-positive
@@ -216,7 +216,7 @@ and [`variable_mass_resource_adapter.md`](variable_mass_resource_adapter.md).
 The production scheduler defaults to `Universe.Coupled6DofIntegrationEnabled = true`.
 The coupled solver handles off-rails physics and evolves Euler/tidal attitude along Kepler
 coasts. Setting the switch to false retains the legacy split solver and constant-world-rate
-coast as a diagnostic baseline. The centre-of-mass conic remains Keplerian in both modes.
+coast as a diagnostic baseline. The centre of mass follows the perturbed coast described under on-rails propagation in both modes.
 
 Both paths use fourth-order Runge–Kutta at the normal 20 ms physics step. The coupled evaluator
 is called at all four RK4 stages so attitude-dependent aerodynamics, thrust direction and
@@ -453,14 +453,17 @@ sees ~0.9 kW/m²; the earlier 500 W/m² gate capped every orbit below ~225 km at
 - Earth data can include first-order zonal \(J_2\) gravity in the body equatorial frame,
   using the equatorial radius rather than the mean radius.
 - Surface altitude/contact use the configured sphere or oblate WGS-style ellipsoid.
-- Celestial bodies and vessels outside active force-sensitive conditions may use Keplerian
-  on-rails propagation and patched-conic sphere-of-influence transitions.
+- Celestial bodies follow their ephemeris. A vessel outside active force-sensitive conditions coasts on rails and changes
+  its reference body at the spheres of influence.
 - On-rails vessels advance attitude using their inherited world-space angular velocity with
   a constant-axis spin approximation. Gravity-gradient torque and torque-free Euler
   precession are not modeled on rails; bodies with significant tumble require full propagation.
-- On-rails Kepler propagation intentionally ignores live \(J_2\) perturbations; active RK4
-  vessels feel `CelestialBody.GetGravityAt`. This is an explicit model boundary, not an
-  unreported contradiction.
+- On-rails coasts integrate the forces of real-time flight (`CoastTrajectory`, `CoastField`): every body, `GetGravityAt`
+  with \(J_2\) or the lunar field, and drag in perigee passes, at any warp. From the Apollo 11 TLI state x1000 passes the
+  Moon 10.3 m and 0.6 s from the x1 reference; the node of a 1,200 km orbit drifts at the analytic rate within 0.2 %.
+- Two limits remain. Real-time flight at 1969 epochs drifts from the coast by 28 mm/s at a 1/60 s frame and more at higher
+  frame rates. Transfers to Mars and Venus are planned and predicted on two-body conics that the coast no longer follows:
+  from 1 Gm, the conic predicts a pass 1,529 Mm from Mars and the flight passes at 18,031 Mm.
 
 ### Orbit and entry diagnostics
 
@@ -747,7 +750,7 @@ opt-in/open labels describe that historical checkpoint, not current activation s
 
 | Area | Current state | Confidence |
 |---|---|---|
-| Orbital gravity, SOI and Kepler rails | Implemented and regression-tested | High within patched-conic scope |
+| Orbital gravity, SOI and on-rails coasts | Implemented and regression-tested | High for Earth and Moon; planetary transfers are still planned on conics |
 | WGS-style surface and Earth `J2` | Implemented for active RK4 bodies | High; rails boundary documented |
 | Mass, CoM and inertia | Derived from `PartGraph` | High for current part primitives |
 | Coupled 6-DoF RK4 | Opt-in, with force/contact stages | Proven in isolated and powered Flight 7 fixture |

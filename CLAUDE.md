@@ -129,6 +129,10 @@ Important implemented systems:
   and fly it (`Campaign/MissionEnvironment`, applied by `SimulationBridge`); absolute epochs are
   then negative (1969 ≈ −9.6e8 s), so never treat t < 0 as invalid and compare epochs with
   `SimulationClock.SameEpoch`. Saves record `EphemerisId`. Plan: `docs/physics/environment_and_recalibration_plan.md`
+- `throttleableMaximum` in an engine JSON marks an engine that cannot run between its throttle range and full thrust (the LM
+  descent engine). `LunarPoweredDescent` flies the phases of NASA TN D-6846 to a ground point fixed at PDI; refit its two
+  calibrated targets if PDI altitude, range or thrust change. Dated missions fly the lunar field (`MissionEnvironment`).
+- [G] points Falcon 9 and New Glenn with `CommercialAscentProfile`; other vehicles keep the fixed gains
 - Hohmann planetary transfers, Earth–Moon Lambert/B-plane planning, encounter prediction, and patched-conic SOI transitions in `ExosphereSimulation/Navigation` and `Universe`
 
 ## Game Layer Rules
@@ -156,6 +160,19 @@ Important implemented systems:
   it through `surface_weather_radiance`. Compatibility keeps the in-material integral. See
   `docs/audits/cloud_layer_2026-12-25.md`.
 
+- Drawn vehicles follow measured data: `Visual/StarshipAirframe.cs` (metres; ship from the skirt edge, booster from the outer
+  engine exits, azimuth 0 = tiled -X side) for `VesselRenderer.Starship.cs`/`.SuperHeavy.cs`; `Visual/{SaturnV,Atlas,Titan}Exterior.cs`
+  for the historical paint; `scripts/CommercialLauncherMeshes.cs` for Falcon 9 and New Glenn. Nozzle exits to draw come from
+  `EngineModelDefinition.BellExitDiameterM`; `NozzleExitDiameterM` is read by the physics. Author tiled meshes in render units.
+- Frost comes from `CryogenicFrost.Spans(part)`; a new cryogenic tank needs a span there and a coverage record.
+- Flight audio is physical up to one curve. `ExosphereSimulation/Acoustics` gives sound pressure at the listener,
+  `AudioManager.Levels.cs` samples it at 20 Hz and `LaunchAcoustics.PlaybackDbFs` alone turns the total into signal: do not set
+  loudness on players or in the synthesis. The ground camera hears through `RetardedSource`; outside in vacuum everything is 0.
+  Fill voices into one buffer and push it whole.
+- `LaunchCloud` sizes the pad cloud from exhaust plus `deluge_water_kg_s` of the site (drawing only) and takes its axis from the
+  pad node named `FlameTrench`. `SurfaceDust` draws the dust under an engine on bodies without atmosphere.
+- Results, tests and limits of the realism rounds are in `docs/audits/realism_round*.md`; the goal is `docs/realism_goal.json`.
+
 `Exosphere.csproj` must exclude:
 
 ```xml
@@ -182,6 +199,10 @@ Attachment-node rules used by VAB V1:
 - stack nodes attach only to stack nodes of the same size
 - radial nodes attach only to radial nodes
 - `engine_bell` nodes are not attachable
+- `fairing` nodes attach only to `fairing` nodes of the same size: a fairing hangs from the stage that carries the payload, beside
+  the payload, so it can leave alone. In a vehicle JSON it follows its stage in `stackTopToBottom`. `PartGraph.IsEnclosedPayload`
+  is true for what a fairing closes over: mass, but no outer hull or drag.
+- An upper engine whose `bottom` node sits on its top plane is enclosed by the interstage (`detach_with_lower_stage`).
 
 The default Starship stack uses `decoupler_heavy`, not `decoupler_medium`, because the Starship stack uses size-3 nodes.
 
@@ -191,7 +212,8 @@ The default Starship stack uses `decoupler_heavy`, not `decoupler_medium`, becau
 - VAB 2.0 has filtered catalog, double-click auto-attach, Starter/Starship templates, undo/redo, launch validation, 3D picking, craft persistence, MainMenu entry, and VAB-to-launch flow. It still lacks drag/rotate gizmos. Catalog drag-ghost, symmetry, and part-rotation UX are not in the construction UI.
 - Reentry has physics basis and tests plus windward plasma, tile charring, survivable belly-flop EDL, thermal break-up VFX, per-piece structural breakup, and control-loss authority. Richer shock/plasma rendering vs IFT references is still pending.
 - Mission UX: usable save/load (C1), orbit→deorbit→ENTRY without teleport (C2), and EDL phase-track/cues (C3) are landed. LEO warp decay (B3), hot-stage thrust overlap (B2), structural breakup (B1) and `ControlAuthority` are landed. Visual oleada A is landed. Mechazilla Ship catch + booster return (R12 boostback → entry burn → catch via `BoosterReturnController`, HUD status line) are landed. R11 systems phase loads + ground command delay (`GroundCommandRelay`) are landed; crewed pad/LEO stick is onboard (`PilotCommandRouting`) so LOS does not dead-stick the player, `[G]` yields to WASD, and Minimal HUD is a broadcast band with catalog-derived stage/mount engine boards for all launchers, navball, observed-event timeline and telemetry; Clean retains only the navball and critical alerts. Apollo 11 flies TD&E on SM RCS (real capture, no teleport), docked LOI, crew transfer, undocking, DOI and powered descent (`LunarPoweredDescent`) to a soft lunar touchdown; LM ascent, rendezvous and the return are pending. Player guidance: `FlightPhaseObserver` recognises hand-flown milestones (MissionManager queues one phase per frame, forward only); `[K]` toggles the historical director mid-flight (`ToggleMissionControl`, flags realigned from the phase); mission JSON `procedure` steps drive the in-flight guide (`MissionGuide`); `MoonIndicator`/`LunarStatusReadout` and `TargetIndicator`/`DockingTargeting` (arrow keys = RCS translation, real capture) cover lunar and docking navigation. Pilot tools: SAS hold modes (`SasHold` + `SasModeController`, [Y]), node normal axis (Ctrl+wheel), warp to node ([N], `WarpSchedule`), lunar [B] presets (`CapturePlanner`, TEI via `TransearthInjectionPlanner`), hyperbolic `TimeToNode`, landing aids (`LandingReadout`/`LandingAidIndicator`). Practice: milestone checkpoints (`MissionCheckpoints`, [F6] — F8 stays retired with the engine-failure controls — debrief button) reload the flight scene from save — every scene singleton must clear `Instance` in `_ExitTree` for flight→flight reloads; director resume realigns its flags from the saved phase; `Vessel.InfinitePropellant` assist restores tank loads after each step. Night pads: `PadNightLighting` (child of `LaunchPadController`, built after the complex) places screen-size work lights/beacons by structure name, floodlight cones and CPU-particle venting (GPU particles did not draw on Compatibility here); it raises the glow floor and the exposure's practical-light floor while lit. Settings → pad light (`UserInterfaceSettings.PadLighting`). `ControlHintBar` shows the current phase's keys above the bottom band (hidden in Clean). Training drills live in `data/training/*.json` (`Training/TrainingDefinition`, `TrainingSeeder` sets the start once, `TrainingGoals`), launched with `LaunchIntent.Mode = "training"`; the docking drill's Agena holds prograde in its orbit frame, and docking readouts are relative to the target's orbit frame (co-orbiting craft read zero drift). `tools/visual_playtest.sh` has `--hotstage`, `--reentry-compare`, `--apollo8-mission`, `--gemini-mission` and `--apollo11-mission` (observe-only pad→lunar orbit; `--until-phase ORBIT|TLI|…` for segment checks, powered ascent fast-forwarded unless `--no-fast-forward`, periodic `TRACE_MISSION` evidence). Interrupting the harness (SIGINT/SIGTERM) now stops Godot and restores `project.godot` immediately. R5/R5b/R5c/R5d are landed.
-- Patched-conic SOI transitions are implemented for on-rails vessels (warp-resolution-independent); inside on-rails propagation use `BodyStateAt(body, t)` for body state at the epoch/crossing time, not the end-of-tick global position.
+- On-rails flight integrates the same forces as real-time flight (`Universe.Rails.cs`, `Integrators/CoastTrajectory`, `CoastField`): J2, lunar field, drag in perigee passes, SOI changes. The path does not depend on warp or tick length and stays valid while `Vessel.OrbitalState` is the object the coast published; assigning or clearing it starts a new coast. Osculating elements are not constant on rails: a test of a conserved quantity includes J2 or compares with `CoastReference`. Inside on-rails propagation use `BodyStateAt(body, t)` for body state at the epoch/crossing time, not the end-of-tick global position.
+- Predictions shown to the player or used as an aim come from `Navigation/CoastPrediction`. Lunar and return plans have two stages: the patched-conic `Compute`, then `CloseAim` on the flown coast; read `ArrivalTime` and `AimPosition` from the closed plan. Test planners from orbits the Saturn V really flew (`AFlownParkingOrbitClosesItsAimOnTheMoon`): ideal coplanar orbits hid a failure that only the game showed. Known: real-time flight at 1969 epochs drifts 28 mm/s from the coast at a 1/60 s frame.
 - Interplanetary planning has tested Hohmann planetary transfers, an ephemeris-targeted
   geocentric Moon route, patched-conic SOI transitions, encounter/perilunium prediction
   and TLI/LOI readouts. Apollo 8/11 now fly finite TLI, mid-course correction, LOI and

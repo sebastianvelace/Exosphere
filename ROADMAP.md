@@ -197,6 +197,13 @@ Base tecnica cerrada en `main`:
 que mide hoy el simulador. Un criterio termina cumplido, con evidencia en el repositorio, o trabado por algo que solo
 puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regenera con `python3 tools/realism_goal.py`.
 
+- **Ronda 1 (2026-12-27):** Luna y planetas sin espejar y con su polo real, viajes con las mismas fuerzas a cualquier
+  aceleración del tiempo, descenso del Eagle por fases, geometría real de Starship, Saturn V, Atlas, Gemini-Titan, Falcon 9 y
+  New Glenn, escarcha, onda de choque en cápsulas, polvo lunar, nube de despegue según el cohete y sonido físico. Medidas,
+  tests y límites en [`docs/audits/realism_round1_2026-12-27.md`](docs/audits/realism_round1_2026-12-27.md).
+- **Pendiente detectado en la ronda 1:** el vuelo en tiempo real de una misión con fecha deriva 28 mm/s respecto del viaje
+  sin motores; un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la altura del sitio).
+
 ## Objetivo cerrado (2026-12-15 a 2026-12-24): captura realista de la Starship del Flight 15
 
 **Goal:** the game catches the Flight 15 ship at the tower with the flown vehicle (148 t V3
