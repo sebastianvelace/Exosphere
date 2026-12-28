@@ -144,8 +144,8 @@ public partial class FloatingOrigin : Node
         {
             if (_vesselNodes.TryGetValue(vessel.Id, out var node))
             {
-                var relPos = vessel.Position - _currentOrigin;
-                node.Position = ToGodotV3(relPos);
+                // Vessels are drawn at true scale, so their separation takes the render scale too.
+                node.Position = ToGodotV3((vessel.Position - _currentOrigin) / MetresPerUnit);
 
                 // Aplicar orientación
                 node.Quaternion = ToGodotQ(vessel.Orientation);
