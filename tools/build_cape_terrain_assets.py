@@ -15,6 +15,7 @@ from build_starbase_context_assets import metric_size, rebuild_mask
 
 LAYERS = [("ortho", "elevation", "bbox_wgs84", 12), ("macro_ortho", "macro_elevation", "macro_bbox_wgs84", 24)]
 SEA_LEVEL_M = 0.45      # still water in the 3DEP rasters, with its waves and noise
+SEA_EDGE_M = 1000.0      # width over which a strip of photographed sea ends
 CHANNEL_M = 150.0       # inlets narrower than this do not turn the lagoons into sea
 
 
@@ -39,7 +40,8 @@ def open_sea(elevation: dict, root: Path, size_m: list[float]) -> np.ndarray:
     core = binary_erosion(water, iterations=radius)
     seed = np.zeros_like(core)
     seed[:, -1 - radius] = core[:, -1 - radius]
-    return binary_dilation(binary_propagation(seed, mask=core), iterations=radius) & water
+    # A square step reaches the corner that the erosion retired, or it would count as a shore.
+    return binary_dilation(binary_propagation(seed, mask=core), np.ones((3, 3)), iterations=radius) & water
 
 
 def main() -> None:
@@ -57,7 +59,7 @@ def main() -> None:
         sea = np.array(Image.fromarray(open_sea(manifest[elevation], root, entry["runtime_size_m"])).resize(size))
         entry["mask_preparation"] = rebuild_mask(
             root / entry["file"], root / entry["mask_file"], feather, entry["runtime_size_m"], sea,
-            border_fill(root / entry["file"]), tolerance=4)
+            border_fill(root / entry["file"]), tolerance=4, sea_edge_m=SEA_EDGE_M)
     note = "runtime_size_m is the raster georeference; runtime_extent_m is retained for compatibility only."
     if note not in manifest["notes"]:
         manifest["notes"].append(note)

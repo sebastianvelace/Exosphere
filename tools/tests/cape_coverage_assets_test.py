@@ -39,6 +39,12 @@ class CapeCoverageTests(unittest.TestCase):
         self.assertEqual(0, mask_around("macro_ortho", "macro_bbox_wgs84", 28.60, -80.45).max())
         self.assertEqual(255, mask_around("macro_ortho", "macro_bbox_wgs84", 28.52, -80.76).min())  # Indian River
 
+    def test_photographed_sea_ends_without_a_straight_edge(self):
+        mask = np.asarray(Image.open(ROOT / MANIFEST["ortho"]["mask_file"])).astype(int)
+        self.assertEqual(0, mask[-1, -1])
+        # South-east of the tile, where the photographs stop 1 km from the beach.
+        self.assertLessEqual(np.abs(np.diff(mask[3700:3900, 3600:], axis=1)).max(), 3)
+
     def test_rasters_keep_the_proportions_of_the_ground(self):
         for layer, bounds in (("ortho", "bbox_wgs84"), ("macro_ortho", "macro_bbox_wgs84")):
             self.assertEqual(metric_size(MANIFEST[bounds], MANIFEST["center"]["latitude"]),

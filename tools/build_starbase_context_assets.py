@@ -30,7 +30,7 @@ def metric_size(bounds: dict, latitude: float) -> list[float]:
 
 def rebuild_mask(image_path: Path, output: Path, width: int, size_m: list[float] | None = None,
                  water_context: np.ndarray | None = None, fill: np.ndarray | None = None,
-                 tolerance: float = 10) -> dict:
+                 tolerance: float = 10, sea_edge_m: float = 0.0) -> dict:
     rgb = np.array(Image.open(image_path).convert('RGB'))
     fill = (rgb[-1, -1] if fill is None else fill).astype(float)
     # Legacy JPEG void is a flat median fill, not alpha. Reconstruct its hard
@@ -56,6 +56,10 @@ def rebuild_mask(image_path: Path, output: Path, width: int, size_m: list[float]
         distance = distance_transform_edt(water | ~valid,
             sampling=(size_m[1] / rgb.shape[0], size_m[0] / rgb.shape[1]))
         shore_weight = np.clip((1250.0 - distance) / 1000.0, 0.0, 1.0)
+        if sea_edge_m > 0.0:
+            # A photographed strip that ends before the handoff does would leave its straight edge on the sea.
+            shore_weight *= np.minimum(distance_transform_edt(valid,
+                sampling=(size_m[1] / rgb.shape[0], size_m[0] / rgb.shape[1])) / sea_edge_m, 1.0)
         mask *= np.where(water, shore_weight, 1.0)
     Image.fromarray(np.round(mask * 255).astype('uint8')).save(output)
     return dict(method='distance inside observed footprint; legacy neutral JPEG fill rejected',
