@@ -79,7 +79,7 @@ has 'FadeCivilGroundBox' "$controller" "civil Ground/wetland cookie is not faded
 has 'LocalPatchOpacity' "$controller" "Earth ground does not expose compositor opacity"
 has 'OrbitalPadApron' "$controller" "orbital pad apron cookie is not faded with the civil ground"
 has 'float horizon_m = max(horizon_dist * metres_per_unit' "$shader" "Earth ground rim is not a circular geometric-horizon fade"
-has 'precise_coverage_masks ? raster_edge_weight(uv) * mask' "$ortho" "Starbase must preserve observed rectangular coverage, without a circular cutout"
+has 'precise_coverage_masks ? raster_edge_weight(uv, REGIONAL_FEATHER) * mask' "$ortho" "Starbase must preserve observed rectangular coverage, without a circular cutout"
 has 'surface = context_surface(surface, v_patch)' "$shader" "provider holes must expose geographic context"
 has 'LaunchTerrainImagery.Bind(_mat, launchSiteId)' "$controller" "local and orbital imagery must share the georeference"
 has 'smoothstep(0.62, 0.80, mask) * macro_no_data_factor(uv)' "$ortho" "macro provider feather tail can expose neutral JPEG fill"
