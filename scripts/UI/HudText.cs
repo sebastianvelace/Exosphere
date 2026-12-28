@@ -57,6 +57,7 @@ public static class HudText
         ["Review burn plan and reserve margin"] = "Revisar el plan de encendido y la reserva",
         ["Raise periapsis or prepare for entry"] = "Elevar el periapsis o preparar la reentrada",
         ["Verify guidance authority and remaining performance"] = "Verificar el guiado y el rendimiento restante",
+        ["NO INJECTION FROM THIS ORBIT: THE CREW IS FLYING"] = "SIN INYECCIÓN DESDE ESTA ÓRBITA: VUELA LA TRIPULACIÓN",
         ["NO GUIDANCE IN THIS SAVE: THE CREW IS FLYING"] = "PARTIDA SIN GUÍA GUARDADA: VUELA LA TRIPULACIÓN",
         // Flight 14 exploration
         ["SKIP TO ENTRY"] = "IR A LA REENTRADA", ["CANCEL SKIP"] = "CANCELAR AVANCE", ["PAYLOAD"] = "SATÉLITE",

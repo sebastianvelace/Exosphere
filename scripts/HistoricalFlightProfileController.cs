@@ -235,10 +235,10 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         }
         if (phase is MissionPhase.COUNTDOWN or MissionPhase.IGNITION) return true;
 
-        // The director's own liftoff clock when it launched this flight; the campaign clock
+        // The clock of this flight's own liftoff when it is known; the campaign clock
         // also counts the countdown, which put a resumed Freedom 7 ten seconds ahead.
-        double elapsed = _startTime > 0.0 && _startTime <= bridge.Universe.CurrentTime
-            ? bridge.Universe.CurrentTime - _startTime
+        double elapsed = mission?.LiftoffTime is { } liftoff
+            ? bridge.Universe.CurrentTime - liftoff
             : CampaignRuntime.Instance?.Director?.Evidence.ElapsedSeconds ?? 0.0;
         if (profileId == Apollo11FlightProfile.Id) ResumeApollo11(elapsed);
         else if (profileId == Apollo8FlightProfile.Id) ResumeApollo8(elapsed);
@@ -249,6 +249,15 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         return _active;
     }
 
+    private static bool IsOnItsWayToTheMoon()
+    {
+        var bridge = SimulationBridge.Instance!;
+        var earth = bridge.Universe.GetBody("earth")!;
+        var orbit = Osculating(bridge.ActiveVessel!, earth, bridge.Universe.CurrentTime);
+        return orbit.IsHyperbolic
+            || orbit.Apoapsis > 0.8 * (bridge.Universe.GetBody("moon")!.Position - earth.Position).Magnitude;
+    }
+
     /// <summary>The mission phase, not the historical clock, says which steps are done.</summary>
     private void AlignFlagsWithPhase(MissionPhase phase)
     {
@@ -257,7 +266,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         {
             double now = SimulationBridge.Instance!.Universe.CurrentTime;
             _apolloParkingOrbit = reached(MissionPhase.ORBIT);
-            _apolloTliComplete = _apolloTliStarted = reached(MissionPhase.TLI);
+            // The phase starts with the ignition: only the flown orbit says whether the injection is over.
+            _apolloTliComplete = _apolloTliStarted = phase == MissionPhase.TLI
+                ? IsOnItsWayToTheMoon() : reached(MissionPhase.TLI);
             _apolloLunarPlan = null;
             if (_apolloTliComplete && !_apolloCsmSeparated)
                 // Separate on the next step: the injection is already flown.
@@ -500,8 +511,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             elapsedSeconds >= Apollo8FlightProfile.ParkingOrbitInsertionSeconds;
         _apolloTliComplete =
             elapsedSeconds >= Apollo8FlightProfile.TliCutoffSeconds;
-        // A save taken mid-injection resumes by re-planning and re-igniting from the
-        // current state; the finite burn object is not persisted.
+        // Without the director's memory, a flight in mid-injection plans and ignites again from
+        // where it is.
         _apolloTliStarted = _apolloTliComplete;
         _apolloTliBurn = null;
         _apolloMidcourseBurn = null;
@@ -901,12 +912,14 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
 
         if (!_apolloTliStarted)
         {
-            _apolloLunarPlan ??= PlanApolloLunarTransfer(
-                universe,
-                vessel,
-                earth,
-                moon,
-                _startTime + Apollo8FlightProfile.TliIgnitionSeconds);
+            _apolloLunarPlan ??= TryPlanApolloLunarTransfer(universe, vessel, earth, moon);
+            if (_apolloLunarPlan == null)
+            {
+                // Resumed in the middle of a burn whose plan is lost: there may be no way on from here.
+                ToggleMissionControl();
+                HUDController.Instance?.PushToast(HudText.Get("NO INJECTION FROM THIS ORBIT: THE CREW IS FLYING"));
+                return;
+            }
             // Finite S-IVB burn centred on the planned impulse, steered in closed loop to the
             // planned lunar arrival (TranslunarInjection); the mid-course correction trims
             // the encounter.
