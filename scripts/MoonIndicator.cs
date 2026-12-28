@@ -59,7 +59,9 @@ public partial class MoonIndicator : Control
         if (_sinceRefresh >= RefreshIntervalSeconds)
         {
             _sinceRefresh = 0.0;
-            _lunar = LunarStatusReadout.Compute(vessel, bridge.Universe);
+            // The encounter search flies the coast ahead: only a flight that shows it pays for it.
+            _lunar = lunarMission && offPad || bridge.Universe.GetDominantBody(vessel.Position).Id == "moon"
+                ? LunarStatusReadout.Compute(vessel, bridge.Universe) : null;
             UpdateStatusText();
         }
         QueueRedraw();
