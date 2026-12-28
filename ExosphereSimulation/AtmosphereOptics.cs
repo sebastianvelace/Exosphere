@@ -39,6 +39,11 @@ public sealed record AtmosphereOptics
     /// </summary>
     public double AirglowDaylightFraction { get; init; } = 0.0;
     public double MieAnisotropy { get; init; } = 0.80;
+    /// <summary>
+    /// Two-lobe aerosol phase function per colour, for particles whose forward peak depends on
+    /// the wavelength. Without it every colour uses one lobe of <see cref="MieAnisotropy"/>.
+    /// </summary>
+    public MiePhaseLobes? MiePhase { get; init; }
     public double SunIlluminanceScale { get; init; } = 20.0;
     /// <summary>
     /// Surface refractivity (n − 1) at the reference pressure/temperature of the profile.
@@ -64,6 +69,41 @@ public sealed record AtmosphereOptics
     public double CloudExtinction { get; init; } = 0.0;
     public double CloudCoverage { get; init; } = 0.0;
     public double CloudWindRadiansPerSecond { get; init; } = 0.0;
+
+    /// <summary>True when the gas scatters more light than the aerosol over a vertical column, as
+    /// on Earth; false for a sky with the colours of its dust or haze.</summary>
+    public bool IsMolecularSky =>
+        RayleighScattering.Y * RayleighScaleHeight > MieScattering.Y * MieScaleHeight;
+
+    /// <summary>Aerosol phase function over the isotropic one, per colour.</summary>
+    public Vector3d MiePhaseGain(double scatteringCosine)
+    {
+        double mu = System.Math.Clamp(scatteringCosine, -1.0, 1.0);
+        if (MiePhase is not { } lobes)
+        {
+            double gain = HenyeyGreensteinGain(MieAnisotropy, mu);
+            return new Vector3d(gain, gain, gain);
+        }
+        double Mix(double forward, double wide, double fraction) =>
+            fraction * CornetteShanksGain(forward, mu)
+                + (1.0 - fraction) * CornetteShanksGain(wide, mu);
+        return new Vector3d(
+            Mix(lobes.ForwardAnisotropy.X, lobes.WideAnisotropy.X, lobes.ForwardFraction.X),
+            Mix(lobes.ForwardAnisotropy.Y, lobes.WideAnisotropy.Y, lobes.ForwardFraction.Y),
+            Mix(lobes.ForwardAnisotropy.Z, lobes.WideAnisotropy.Z, lobes.ForwardFraction.Z));
+    }
+
+    /// <summary>Lobe of <see cref="MiePhaseLobes"/> and of the sky shader.</summary>
+    internal static double CornetteShanksGain(double anisotropy, double mu) =>
+        HenyeyGreensteinGain(anisotropy, mu)
+            * 1.5 * (1.0 + mu * mu) / (2.0 + anisotropy * anisotropy);
+
+    private static double HenyeyGreensteinGain(double anisotropy, double mu)
+    {
+        double g = System.Math.Clamp(anisotropy, -0.98, 0.98);
+        return (1.0 - g * g)
+            / System.Math.Pow(System.Math.Max(1.0 + g * g - 2.0 * g * mu, 1e-6), 1.5);
+    }
 
     /// <summary>
     /// Approximate upward displacement of a geometric horizon ray in radians.  The expression
@@ -1231,3 +1271,10 @@ public sealed record AtmosphereOptics
                 -System.Math.Max(0.0, altitude) / RefractiveScaleHeight)
             : 1.0 + profile.Refractivity(altitude);
 }
+
+/// <summary>
+/// A narrow diffraction lobe and a wide one of Cornette and Shanks, per colour: <paramref name="ForwardFraction"/> of
+/// the light goes to the lobe of <paramref name="ForwardAnisotropy"/>.
+/// </summary>
+public sealed record MiePhaseLobes(
+    Vector3d ForwardAnisotropy, Vector3d WideAnisotropy, Vector3d ForwardFraction);

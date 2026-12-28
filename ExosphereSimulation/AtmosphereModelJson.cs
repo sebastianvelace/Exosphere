@@ -47,6 +47,12 @@ public partial class AtmosphereModel
                     opticalJson, "airglow_secondary_scale_height", 4_000.0),
                 AirglowDaylightFraction = ReadDouble(opticalJson, "airglow_daylight_fraction", 0.0),
                 MieAnisotropy = ReadDouble(opticalJson, "mie_anisotropy", 0.80),
+                MiePhase = opticalJson.TryGetProperty("mie_phase", out var phaseJson)
+                    ? new MiePhaseLobes(
+                        ReadVector(phaseJson, "forward_anisotropy"),
+                        ReadVector(phaseJson, "wide_anisotropy"),
+                        ReadVector(phaseJson, "forward_fraction"))
+                    : null,
                 SunIlluminanceScale = ReadDouble(opticalJson, "sun_illuminance_scale", 20.0),
                 SurfaceRefractivity = ReadDouble(opticalJson, "surface_refractivity", 2.77e-4),
                 RefractiveScaleHeight = ReadDouble(opticalJson, "refractive_scale_height", 8_000.0),

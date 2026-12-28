@@ -364,10 +364,7 @@ public sealed class SpectralAtmosphereOracle
 
             double phaseRayleigh = 3.0 / (16.0 * System.Math.PI)
                 * (1.0 + viewSunCosine * viewSunCosine);
-            double g = System.Math.Clamp(_optics.MieAnisotropy, -0.95, 0.95);
-            double phaseMie = (1.0 - g * g)
-                / (4.0 * System.Math.PI * System.Math.Pow(
-                    System.Math.Max(1.0 + g * g - 2.0 * g * viewSunCosine, 1e-6), 1.5));
+            var miePhase = _optics.MiePhaseGain(viewSunCosine);
 
             for (int band = 0; band < BandCount; band++)
             {
@@ -378,6 +375,8 @@ public sealed class SpectralAtmosphereOracle
                     + coefficient.OzoneAbsorption * density.Z;
                 double betaExtinction = betaRayleigh + betaMie + betaAbsorption;
                 double viewThroughput = System.Math.Exp(-viewTau[band]);
+                double phaseMie = ReconstructAt(miePhase, coefficient.WavelengthNm)
+                    / (4.0 * System.Math.PI);
                 double source = solar[band] * (betaRayleigh * phaseRayleigh + betaMie * phaseMie);
                 delta[band] = source * viewThroughput;
 

@@ -71,6 +71,8 @@ public partial class SkyController : Node
     private const int AngularScatteringSolarLayers = 8;
     private const int AngularScatteringViewLayers = 8;
     private const int AngularScatteringMuLayers = 8;
+    // Dust scatters most of the light within a few degrees, which eight angles draw too wide.
+    private const int DustAngularScatteringMuLayers = 16;
     private const int AngularScatteringOpticalDepthSamples = 12;
     private const int MaxCpuLutCacheEntries = 3;
     // Runtime-only shader quadrature quality. Offline LUT/reference sampling is
@@ -484,6 +486,9 @@ public partial class SkyController : Node
             _skyMat.SetShaderParameter("transmittance_lut_enabled", true);
             _skyMat.SetShaderParameter("multiple_scattering_lut", multipleScattering);
             _skyMat.SetShaderParameter("multiple_scattering_lut_enabled", true);
+            _skyMat.SetShaderParameter("multiple_scattering_mu_layers",
+                (float)(multipleScattering.GetHeight()
+                    / (AngularScatteringSolarLayers * AngularScatteringViewLayers)));
         }
 
         _skyMat.SetShaderParameter("rayleigh_scattering", ToGodot(optics!.RayleighScattering));
@@ -505,7 +510,15 @@ public partial class SkyController : Node
         _skyMat.SetShaderParameter("mie_scale_height", (float)optics.MieScaleHeight);
         _skyMat.SetShaderParameter("ozone_center_altitude", (float)optics.OzoneCenterAltitude);
         _skyMat.SetShaderParameter("ozone_half_width", (float)optics.OzoneHalfWidth);
-        _skyMat.SetShaderParameter("mie_g", (float)optics.MieAnisotropy);
+        var lobes = optics.MiePhase;
+        var singleLobe = Vector3.One * (float)optics.MieAnisotropy;
+        _skyMat.SetShaderParameter("mie_forward_g",
+            lobes != null ? ToGodot(lobes.ForwardAnisotropy) : singleLobe);
+        _skyMat.SetShaderParameter("mie_wide_g",
+            lobes != null ? ToGodot(lobes.WideAnisotropy) : singleLobe);
+        _skyMat.SetShaderParameter("mie_forward_fraction",
+            lobes != null ? ToGodot(lobes.ForwardFraction) : Vector3.One);
+        _skyMat.SetShaderParameter("clear_sky_gain", optics.IsMolecularSky ? 1.0f : 0.0f);
         _skyMat.SetShaderParameter("sun_illuminance",
             (float)(optics.SunIlluminanceScale * VisibleSolarRadianceScale));
         _skyMat.SetShaderParameter("surface_refractivity", (float)optics.SurfaceRefractivity);
@@ -723,7 +736,7 @@ public partial class SkyController : Node
         _workerStartedTimestamp = 0;
         _workerFinishedTimestamp = 0;
         Interlocked.Exchange(ref _workerEstimatedBytes, EstimateAtmosphereLutPeakBytes(
-            includeExperimentalOrderFive));
+            profile.Optics, includeExperimentalOrderFive));
         Interlocked.Exchange(ref _workerProducedBytes, 0);
         Interlocked.Exchange(ref _workerPhase, (int)AtmosphereLutWorkerPhase.None);
         Interlocked.Exchange(ref _workerState, (int)AtmosphereLutWorkerState.Queued);
@@ -982,13 +995,16 @@ public partial class SkyController : Node
         _ => "none",
     };
 
-    private static long EstimateAtmosphereLutPeakBytes(bool includeExperimentalOrderFive)
+    private static int MuLayers(AtmosphereOptics optics) =>
+        optics.MiePhase != null ? DustAngularScatteringMuLayers : AngularScatteringMuLayers;
+
+    private static long EstimateAtmosphereLutPeakBytes(AtmosphereOptics optics, bool includeExperimentalOrderFive)
     {
         long transmittance = EstimateVectorBytes(TransmittanceLutWidth * TransmittanceLutHeight);
         long global = EstimateVectorBytes(MultipleScatteringLutWidth * MultipleScatteringLutHeight);
         long angular = EstimateVectorBytes(
             AngularScatteringLutWidth * AngularScatteringSolarLayers
-            * AngularScatteringViewLayers * AngularScatteringMuLayers);
+            * AngularScatteringViewLayers * MuLayers(optics));
         long experimental = includeExperimentalOrderFive ? global : 0;
         return transmittance + global + angular + experimental;
     }
@@ -1022,7 +1038,7 @@ public partial class SkyController : Node
             .Append("|angular=").Append(AngularScatteringLutWidth).Append('x')
             .Append(AngularScatteringSolarLayers).Append('x')
             .Append(AngularScatteringViewLayers).Append('x')
-            .Append(AngularScatteringMuLayers).Append('x')
+            .Append(MuLayers(profile.Optics)).Append('x')
             .Append(AngularScatteringOpticalDepthSamples);
         AppendDouble(builder, planetRadius);
         AppendDouble(builder, atmosphereTopAltitude);
@@ -1059,6 +1075,9 @@ public partial class SkyController : Node
         AppendDouble(builder, optics.OzoneCenterAltitude);
         AppendDouble(builder, optics.OzoneHalfWidth);
         AppendDouble(builder, optics.MieAnisotropy);
+        AppendVector(builder, optics.MiePhase?.ForwardAnisotropy ?? Vector3d.Zero);
+        AppendVector(builder, optics.MiePhase?.WideAnisotropy ?? Vector3d.Zero);
+        AppendVector(builder, optics.MiePhase?.ForwardFraction ?? Vector3d.Zero);
         return builder.ToString();
     }
 
@@ -1151,7 +1170,7 @@ public partial class SkyController : Node
             AngularScatteringLutWidth,
             AngularScatteringSolarLayers,
             AngularScatteringViewLayers,
-            AngularScatteringMuLayers,
+            MuLayers(profile.Optics),
             AngularScatteringOpticalDepthSamples);
         cancellationToken.ThrowIfCancellationRequested();
         stopwatch.Stop();

@@ -18,6 +18,9 @@ uniform float observer_altitude = 2.0;
 // Height, in metres, of the body's air packed at its surface density: P0 / (rho0 g).
 // Zero where the body has no optical atmosphere, and then nothing below may add sky light.
 uniform float surface_air_column = 8434.5;
+// One where the sky is a clear molecular one like the pad sky that calibrates it, zero where dust
+// makes the sky and the scattering integral alone has its colours.
+uniform float clear_sky_gain : hint_range(0.0, 1.0) = 1.0;
 // CPU-built one-dimensional density profile.  The profile is packed into a one-row
 // texture because Godot's sky shader exposes sampled profiles as sampler2D; x is the
 // normalised altitude coordinate and the three channels are Rayleigh, Mie and ozone.
@@ -57,7 +60,11 @@ uniform vec3 airglow_secondary_emission = vec3(0.0);
 uniform float airglow_secondary_center_altitude = 87000.0;
 uniform float airglow_secondary_scale_height = 4000.0;
 uniform float airglow_daylight_fraction : hint_range(0.0, 1.0) = 0.0;
-uniform float mie_g = 0.80;
+// Aerosol phase function per colour: this fraction of the light goes to the forward lobe and the
+// rest to the wide one. Bodies with a single lobe leave the fraction at one.
+uniform vec3 mie_forward_g = vec3(0.80);
+uniform vec3 mie_wide_g = vec3(0.80);
+uniform vec3 mie_forward_fraction = vec3(1.0);
 uniform float sun_illuminance = 20.0;
 uniform float surface_refractivity = 0.000277;
 uniform float refractive_scale_height = 8000.0;
@@ -488,6 +495,12 @@ vec4 integrate_clouds(vec3 view_dir) {
 	return vec4(cloud_radiance, cloud_transmittance);
 }
 
+vec3 mie_lobe(vec3 g, float mu) {
+	vec3 g2 = g * g;
+	return 3.0 * (1.0 - g2) * (1.0 + mu * mu) / (8.0 * PI * (2.0 + g2)
+		* pow(max(1.0 + g2 - 2.0 * g * mu, vec3(1e-3)), vec3(1.5)));
+}
+
 vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 	vec3 up = normalize(local_up);
 	vec3 to_sun = normalize(sun_dir);
@@ -518,10 +531,8 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		float mu = dot(view_dir, to_sun);
 		float mu2 = mu * mu;
 		float rayleigh_phase = 3.0 * (1.0 + mu2) / (16.0 * PI);
-		float g2 = mie_g * mie_g;
-		float mie_phase = 3.0 * (1.0 - g2) * (1.0 + mu2)
-			/ (8.0 * PI * (2.0 + g2)
-			* pow(max(1.0 + g2 - 2.0 * mie_g * mu, 1e-3), 1.5));
+		vec3 mie_phase = mix(mie_lobe(mie_wide_g, mu), mie_lobe(mie_forward_g, mu),
+			mie_forward_fraction);
 
 		float view_steps = effective_step_count(
 			// Lighting is a low-frequency integral over six cubemap faces. Keep the
@@ -658,7 +669,7 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		vec3(0.60, 0.20, 0.055), twilight_warmth);
 	atmosphere += twilight_tint * (TWILIGHT_LUMINANCE_GAIN * twilight_depression
 		* twilight_band * twilight_horizon * sun_facing * twilight_column
-		* (hits_ground ? 0.0 : air))
+		* (hits_ground ? 0.0 : air * clear_sky_gain))
 		* atmospheric_solar_visibility * sun_illuminance;
 	// Clear daylight sky calibrated on the pad, where the finite integral under-fills the play
 	// camera. It is a function of the air ahead of the ray and of nothing else: a ray from any
@@ -676,7 +687,7 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		dome += vec3(sun_glare, sun_glare * 0.85, sun_glare * 0.55);
 		// Rays into the ground keep the horizon haze over the first degrees of the pad view.
 		dome *= hits_ground ? 1.0 : air;
-		float dome_weight = sun_up * atmospheric_solar_visibility
+		float dome_weight = clear_sky_gain * sun_up * atmospheric_solar_visibility
 			* (hits_ground ? smoothstep(-0.045, 0.050, dot(view_dir, up)) : 1.0);
 		// Low down, the limb starts at the radiance of the EarthGround horizon; the integral
 		// comes back over a finite elevation interval, and everywhere once that ground is gone.

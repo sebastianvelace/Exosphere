@@ -75,6 +75,14 @@ public sealed class AtmosphereAngularMultipleScatteringLut
         if (!double.IsFinite(atmosphereTopAltitude) || atmosphereTopAltitude <= 0.0)
             throw new ArgumentOutOfRangeException(nameof(atmosphereTopAltitude));
 
+        if (optics.MiePhase != null)
+            return new AtmosphereAngularMultipleScatteringLut(
+                width, solarHeight, viewHeight, muWidth, planetRadius, atmosphereTopAltitude,
+                AtmosphereDustScattering.Build(optics, altitude => optics.VerticalOpticalDepth(altitude),
+                    (altitude, cosine) => optics.OpticalDepthAlongRay(altitude, cosine,
+                        planetRadius, atmosphereTopAltitude, opticalDepthSamples),
+                    planetRadius, atmosphereTopAltitude, width, solarHeight, viewHeight, muWidth));
+
         var values = new Vector3d[width * solarHeight * viewHeight * muWidth];
         for (int x = 0; x < width; x++)
         {
@@ -147,6 +155,14 @@ public sealed class AtmosphereAngularMultipleScatteringLut
             throw new ArgumentOutOfRangeException(nameof(atmosphereTopAltitude));
 
         var optics = profile.Optics;
+        if (optics.MiePhase != null)
+            return new AtmosphereAngularMultipleScatteringLut(
+                width, solarHeight, viewHeight, muWidth, planetRadius, atmosphereTopAltitude,
+                AtmosphereDustScattering.Build(optics, altitude => profile.VerticalOpticalDepth(altitude),
+                    (altitude, cosine) => optics.OpticalDepthAlongRay(profile, altitude, cosine,
+                        planetRadius, atmosphereTopAltitude, opticalDepthSamples),
+                    planetRadius, atmosphereTopAltitude, width, solarHeight, viewHeight, muWidth));
+
         var values = new Vector3d[width * solarHeight * viewHeight * muWidth];
         for (int x = 0; x < width; x++)
         {
@@ -344,13 +360,11 @@ public sealed class AtmosphereAngularMultipleScatteringLut
         double mu)
     {
         double rayleigh = 0.75 * (1.0 + mu * mu);
-        double g = System.Math.Clamp(optics.MieAnisotropy, -0.95, 0.95);
-        double mie = (1.0 - g * g)
-            / System.Math.Pow(System.Math.Max(1.0 + g * g - 2.0 * g * mu, 1e-6), 1.5);
+        var mie = optics.MiePhaseGain(mu);
         return new Vector3d(
-            BandPhase(rayleighBeta.X, mieBeta.X, rayleigh, mie),
-            BandPhase(rayleighBeta.Y, mieBeta.Y, rayleigh, mie),
-            BandPhase(rayleighBeta.Z, mieBeta.Z, rayleigh, mie));
+            BandPhase(rayleighBeta.X, mieBeta.X, rayleigh, mie.X),
+            BandPhase(rayleighBeta.Y, mieBeta.Y, rayleigh, mie.Y),
+            BandPhase(rayleighBeta.Z, mieBeta.Z, rayleigh, mie.Z));
     }
 
     private static double BandPhase(double rayleigh, double mie, double rayleighPhase, double miePhase)

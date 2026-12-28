@@ -404,14 +404,19 @@ public partial class AtmosphereModel
         Optics = new AtmosphereOptics
         {
             RayleighScattering = new Math.Vector3d(0.116e-6, 0.271e-6, 0.662e-6),
-            MieScattering = new Math.Vector3d(20.0e-6, 18.0e-6, 14.0e-6),
-            MieAbsorption = new Math.Vector3d(2.0e-6, 4.0e-6, 8.0e-6),
+            // Dust of 1.6 um: see data/provenance/mars_dust_optics_2026.json.
+            MieScattering = new Math.Vector3d(57.3e-6, 48.1e-6, 39.0e-6),
+            MieAbsorption = new Math.Vector3d(1.8e-6, 9.6e-6, 17.4e-6),
             RayleighScaleHeight = 11_100.0,
             MieScaleHeight = 11_000.0,
             OzoneAbsorption = Math.Vector3d.Zero,
             OzoneHalfWidth = 0.0,
-            MieAnisotropy = 0.76,
-            SunIlluminanceScale = 14.0,
+            MieAnisotropy = 0.78,
+            MiePhase = new MiePhaseLobes(
+                new Math.Vector3d(0.925, 0.943, 0.956),
+                new Math.Vector3d(0.512, 0.533, 0.522),
+                new Math.Vector3d(0.561, 0.637, 0.742)),
+            SunIlluminanceScale = 8.6,
             // CO₂ at 636 Pa and 210 K; scaled from the visible STP refractivity.
             SurfaceRefractivity = 3.9e-6,
             RefractiveScaleHeight = 11_100.0,

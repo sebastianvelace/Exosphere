@@ -1,0 +1,47 @@
+{
+  "manifestId": "mars-dust-optics-2026",
+  "records": [
+    {
+      "dataId": "mars-dust-optics",
+      "field": "mie_phase",
+      "status": "derived",
+      "source": "Refractive index of Martian dust n = 1.52, k = 0.001, 0.006, 0.013 at 680, 550, 440 nm and particle radius 1.6 um: Ehlers et al. 2014 as tabulated in Costa et al. 2020, table 1, https://arxiv.org/abs/2010.03534; radius 1.6 +- 0.15 um: Tomasko et al. 1999, J. Geophys. Res. 104, 8987, https://repository.arizona.edu/handle/10150/289700",
+      "accessedDate": "2026-12-27",
+      "variant": "data/bodies/mars.json",
+      "conditions": "Lorenz-Mie phase function at each colour, sizes in a gamma distribution of effective variance 0.2, fitted from 0 to 150 degrees with two Cornette-Shanks lobes. Asymmetry of the computed function 0.724, 0.784, 0.847 for red, green, blue. The same code gives Q = 2.8820 for x = 10, m = 1.5",
+      "uncertainty": "the fit stays within -26 % and +24 % of the computed function from 2 to 90 degrees, +60 % at 0 and +44 % near 120 degrees; real dust grains are not spheres, which matters beyond about 60 degrees"
+    },
+    {
+      "dataId": "mars-dust-optics",
+      "field": "mie_single_scattering_albedo",
+      "status": "derived",
+      "source": "Refractive index of Martian dust n = 1.52, k = 0.001, 0.006, 0.013 at 680, 550, 440 nm and particle radius 1.6 um: Ehlers et al. 2014 as tabulated in Costa et al. 2020, table 1, https://arxiv.org/abs/2010.03534; radius 1.6 +- 0.15 um: Tomasko et al. 1999, J. Geophys. Res. 104, 8987, https://repository.arizona.edu/handle/10150/289700",
+      "accessedDate": "2026-12-27",
+      "variant": "data/bodies/mars.json",
+      "conditions": "mie_scattering / (mie_scattering + mie_absorption) = 0.970, 0.834, 0.692 for red, green, blue from the same Lorenz-Mie calculation; extinction efficiencies 2.393, 2.334, 2.283",
+      "uncertainty": "the imaginary index is the main unknown: +-0.05 in blue is my estimate"
+    },
+    {
+      "dataId": "mars-dust-optics",
+      "field": "mie_vertical_optical_depth",
+      "status": "derived",
+      "source": "Non-dusty season column optical depth of 0.2 to 0.3 (9.3 um absorption, 610 Pa): Montabone et al. 2015, Icarus 251, 65, https://arxiv.org/abs/1409.4841. The factor 2.6 from 9.3 um absorption to visible extinction is the one that climatology uses, quoted from memory and not checked again",
+      "accessedDate": "2026-12-27",
+      "variant": "data/bodies/mars.json",
+      "conditions": "0.25 x 2.6 = 0.65 in red with the dust scale height of 11 km of the file",
+      "uncertainty": "0.5 to 0.8 between the clear seasons, above 1 in dust storms",
+      "value": 0.65
+    },
+    {
+      "dataId": "mars-dust-optics",
+      "field": "sun_illuminance_scale",
+      "status": "derived",
+      "source": "Inverse square of the mean distance to the Sun, 1.5237 au: semi-major axis of data/bodies/mars.json, https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html (solar irradiance 586.2 W/m2 against 1361 W/m2 at the Earth, ratio 0.431)",
+      "accessedDate": "2026-12-28",
+      "variant": "data/bodies/mars.json",
+      "conditions": "20 / 1.5237^2 = 8.6, where 20 is the scale of data/bodies/earth.json",
+      "uncertainty": "0.36 at aphelion to 0.52 at perihelion of the irradiance at the Earth, which the drawing does not follow",
+      "value": 8.6
+    }
+  ]
+}
