@@ -440,6 +440,10 @@ public partial class SkyController : Node
         _skyMat.SetShaderParameter("density_lut_enabled", false);
         _skyMat.SetShaderParameter("atmosphere_height",
             enabled ? (float)atmosphere!.MaxAltitude : 1.0f);
+        _skyMat.SetShaderParameter("surface_air_column", enabled
+            ? (float)(atmosphere!.SeaLevelPressure
+                / (atmosphere.SeaLevelDensity * atmosphere.SurfaceGravity))
+            : 0.0f);
         _skyMat.SetShaderParameter("transmittance_lut_enabled", false);
         _skyMat.SetShaderParameter("multiple_scattering_lut_enabled", false);
 
@@ -574,8 +578,9 @@ public partial class SkyController : Node
         }
 
         // Earth: the tangent disc + scaled globe own the ground. Sky-sphere fill
-        // between 4–18 km was the grey soup around the civil cookie.
-        float groundFill = body.Id == "earth"
+        // between 4–18 km was the grey soup around the civil cookie. A body without
+        // air has no haze for the fill to stand for.
+        float groundFill = body.Id == "earth" || optics?.IsEnabled != true
             ? 0f
             : 1f;
         if (_skyMat != null

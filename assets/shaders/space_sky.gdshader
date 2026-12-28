@@ -15,6 +15,9 @@ uniform vec3 local_up = vec3(0.0, 1.0, 0.0);
 uniform float planet_radius = 6371000.0;
 uniform float atmosphere_height = 140000.0;
 uniform float observer_altitude = 2.0;
+// Height, in metres, of the body's air packed at its surface density: P0 / (rho0 g).
+// Zero where the body has no optical atmosphere, and then nothing below may add sky light.
+uniform float surface_air_column = 8434.5;
 // CPU-built one-dimensional density profile.  The profile is packed into a one-row
 // texture because Godot's sky shader exposes sampled profiles as sampler2D; x is the
 // normalised altitude coordinate and the three channels are Rayleigh, Mie and ozone.
@@ -656,7 +659,7 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		vec3(0.60, 0.20, 0.055), twilight_warmth);
 	atmosphere += twilight_tint * (TWILIGHT_LUMINANCE_GAIN * twilight_depression
 		* twilight_band * twilight_horizon * sun_facing * twilight_column
-		* (hits_ground ? 0.0 : 1.0))
+		* (hits_ground || surface_air_column <= 0.0 ? 0.0 : 1.0))
 		* atmospheric_solar_visibility * sun_illuminance;
 	// Closed-form daylight dome used as a luminance floor. The 28-step integral
 	// plus Incremental/Realtime cubemaps often under-fill the play camera, while
@@ -668,7 +671,7 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 	// can miss the opaque globe while still pointing below local horizontal. Those
 	// rays are the visible atmosphere limb, not ground, and must not fall through
 	// the above-horizon floor into a dark interpolation band.
-	{
+	if (surface_air_column > 0.0) {
 		float elev = dot(view_dir, up);
 		// The tangent ray remains inside the active shell even when its closest
 		// approach is already tens of kilometres above the surface. Use the full
@@ -745,7 +748,9 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 	// The sky is finally quantised by the framebuffer/tonemapper. A tiny deterministic
 	// blue-noise-like offset prevents 8-bit twilight gradients from forming horizontal
 	// contour bands; it is view-stable (unlike TIME noise) and far below visible radiance.
-	float output_dither = stable_jitter(view_dir * 4096.0 + up * 13.0) * 0.0015;
+	// A body without air has no gradient to break up, and its sky must stay black.
+	float output_dither = surface_air_column > 0.0
+		? stable_jitter(view_dir * 4096.0 + up * 13.0) * 0.0015 : 0.0;
 	return max(color + vec3(output_dither), vec3(0.0));
 }
 
