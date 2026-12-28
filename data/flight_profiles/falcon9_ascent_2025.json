@@ -1,0 +1,11 @@
+{
+  "id": "falcon9-ascent-2025",
+  "vehicle_family": "falcon9",
+  "gravity_turn_height_m": 80000.0,
+  "first_stage_reserve_fraction": 0.081,
+  "separation_delay_s": 3.0,
+  "second_stage_start_delay_s": 8.0,
+  "maximum_axial_load_g": 6.0,
+  "fairing_heating_limit_w_per_m2": 1135.0,
+  "fairing_half_speed_mps": 2.0
+}

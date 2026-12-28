@@ -1,0 +1,170 @@
+{
+  "manifestId": "commercial-ascent-2026",
+  "records": [
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "gravity_turn_height_m",
+      "status": "calibrated",
+      "source": "SpaceX, Falcon Payload User's Guide (May 2025), read in its HTML edition: https://spacex.relayto.com/e/spacex-falcon-user-s-guide-oc92qkoxzo1jf/ICRgCqyH38",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "Pitch program of the [G] ascent stretched so the fairing leaves near the 195 s of the guide's sample low Earth orbit timeline: 200 s. Heights of 64, 80, 100 and 120 km were flown and released it at 221, 200, 185 and 175 s.",
+      "uncertainty": "SpaceX publishes no pitch program. 10 km moves the release by about 9 s.",
+      "value": 80000.0
+    },
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "first_stage_reserve_fraction",
+      "status": "derived",
+      "source": "NASA, Key Milestones for Launch of PACE Mission from Florida (8 February 2024): https://science.nasa.gov/blogs/pace/2024/02/08/key-milestones-for-launch-of-tonights-pace-mission-from-florida",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "Entry burn of 25 s on three engines plus landing burn of 34 s on one engine, at the rated 306 kg/s of a Merlin 1D: 33 t of the 411 t load of this model. No boostback burn, so the booster lands downrange.",
+      "uncertainty": "The landing burn is throttled and the split of engines is not in the timeline: 25 %.",
+      "value": 0.081
+    },
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "separation_delay_s",
+      "status": "published",
+      "source": "SpaceX, Falcon Payload User's Guide (May 2025), read in its HTML edition: https://spacex.relayto.com/e/spacex-falcon-user-s-guide-oc92qkoxzo1jf/ICRgCqyH38",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "Sample low Earth orbit timeline: main engine cutoff at 145 s, stage separation at 148 s.",
+      "uncertainty": "1 s of the printed clock.",
+      "value": 3.0
+    },
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "second_stage_start_delay_s",
+      "status": "published",
+      "source": "SpaceX, Falcon Payload User's Guide (May 2025), read in its HTML edition: https://spacex.relayto.com/e/spacex-falcon-user-s-guide-oc92qkoxzo1jf/ICRgCqyH38",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "Sample low Earth orbit timeline: stage separation at 148 s, second engine start at 156 s.",
+      "uncertainty": "1 s of the printed clock.",
+      "value": 8.0
+    },
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "maximum_axial_load_g",
+      "status": "published",
+      "source": "SpaceX, Falcon Payload User's Guide (May 2025), read in its HTML edition: https://spacex.relayto.com/e/spacex-falcon-user-s-guide-oc92qkoxzo1jf/ICRgCqyH38",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "Payload design load factors, payloads above 1,814 kg: 6 g of axial compression. The engines may be throttled to hold it.",
+      "uncertainty": "Exact in the table; the stage structure may be limited lower.",
+      "value": 6.0
+    },
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "fairing_heating_limit_w_per_m2",
+      "status": "published",
+      "source": "SpaceX, Falcon Payload User's Guide (May 2025), read in its HTML edition: https://spacex.relayto.com/e/spacex-falcon-user-s-guide-oc92qkoxzo1jf/ICRgCqyH38",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "The fairing is nominally deployed when free molecular aero-thermal heating is below 1,135 W/m2.",
+      "uncertainty": "Nominal value; customers may ask for another.",
+      "value": 1135.0
+    },
+    {
+      "dataId": "falcon9-ascent-2025",
+      "field": "fairing_half_speed_mps",
+      "status": "estimated",
+      "source": "No published value found for the pneumatic pushers.",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 Block 5",
+      "conditions": "Speed each half leaves the vehicle with, across its axis. At 2 m/s the halves clear the 1.85 m radius of the stage in one second.",
+      "uncertainty": "A factor of two.",
+      "value": 2.0
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "gravity_turn_height_m",
+      "status": "estimated",
+      "source": "NASA, Important Launch Milestones for NASA's ESCAPADE (13 November 2025): https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "The pitch program every other [G] ascent uses.",
+      "uncertainty": "Blue Origin publishes no pitch program. The fairing leaves 53 s after first-stage cutoff against 45 s in the NG-2 plan.",
+      "value": 64000.0
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "first_stage_reserve_fraction",
+      "status": "derived",
+      "source": "NASA, Important Launch Milestones for NASA's ESCAPADE (13 November 2025): https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "Reentry burn of 30 s on three engines plus landing burn of 42 s on one, at the 805 kg/s of a BE-4 at the 2.45 MN rating flown then: 106 t of the 950 t load of this model.",
+      "uncertainty": "Burn throttles are not published and the load of the stage is an estimate: 30 %.",
+      "value": 0.112
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "separation_delay_s",
+      "status": "published",
+      "source": "NASA, Important Launch Milestones for NASA's ESCAPADE (13 November 2025): https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "NG-2 plan: first-stage cutoff at 3:05, separation at 3:09.",
+      "uncertainty": "1 s of the printed clock.",
+      "value": 4.0
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "second_stage_start_delay_s",
+      "status": "published",
+      "source": "NASA, Important Launch Milestones for NASA's ESCAPADE (13 November 2025): https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "NG-2 plan: separation at 3:09, second-stage start at 3:17.",
+      "uncertainty": "1 s of the printed clock.",
+      "value": 8.0
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "maximum_axial_load_g",
+      "status": "published",
+      "source": "New Glenn Payload User's Guide Rev C as reported by The Space Bucket: https://thespacebucket.com/a-closer-look-at-new-glenn-its-progress/",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "Axial flight loads of the payload between -2 and +6 g, held by throttling the engines.",
+      "uncertainty": "Read in a secondary source of the 2018 guide.",
+      "value": 6.0
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "fairing_heating_limit_w_per_m2",
+      "status": "estimated",
+      "source": "SpaceX, Falcon Payload User's Guide (May 2025), read in its HTML edition: https://spacex.relayto.com/e/spacex-falcon-user-s-guide-oc92qkoxzo1jf/ICRgCqyH38",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "Assumed equal to the limit SpaceX prints for Falcon. The New Glenn guide releases the fairing on a heat-flux limit too, but its value was not found.",
+      "uncertainty": "Industry limits sit near 1,135 W/m2; a factor of two moves the release by about 5 s.",
+      "value": 1135.0
+    },
+    {
+      "dataId": "newglenn-ascent-2026",
+      "field": "fairing_half_speed_mps",
+      "status": "estimated",
+      "source": "No published value found.",
+      "accessedDate": "2026-12-27",
+      "variant": "New Glenn 7x2, July 2026 public rating",
+      "conditions": "Speed each half leaves the vehicle with, across its axis.",
+      "uncertainty": "A factor of two.",
+      "value": 2.0
+    },
+    {
+      "dataId": "commercial-ascent",
+      "field": "alignmentPropellantFraction",
+      "status": "estimated",
+      "source": "Simulator control choice.",
+      "accessedDate": "2026-12-27",
+      "variant": "Falcon 9 and New Glenn",
+      "conditions": "Share of the first-stage load burned last with the nose on the velocity, about 7 s. Stages that parted at 6 degrees of angle of attack tumbled before the second engine lit.",
+      "uncertainty": "Any value from 3 to 8 % aligns the stack in time.",
+      "value": 0.05
+    }
+  ]
+}

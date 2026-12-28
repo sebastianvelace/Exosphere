@@ -46,6 +46,7 @@ public static class HudText
         ["ACK"] = "CONFIRMADA", ["F2\u00A0ACK"] = "F2\u00A0CONFIRMA",
         ["PLASMA BLACKOUT"] = "SILENCIO DE RADIO POR PLASMA", ["AUTOMATIC DESCENT"] = "Descenso automático",
         ["LEGS DOWN"] = "patas desplegadas", ["LANDING RESERVE"] = "reserva de aterrizaje", ["ACTION:"] = "ACCIÓN:",
+        ["RELEASE FAIRING [SPACE]"] = "LIBERAR LA COFIA [ESPACIO]", ["STAGING"] = "SEPARACIÓN DE ETAPAS",
         ["DEORBIT BURN"] = "ENCENDIDO DE SALIDA DE ÓRBITA",
         ["Reduce thrust or adjust the flight profile"] = "Reducir empuje o ajustar el perfil de vuelo",
         ["Throttle down until aerodynamic load decreases"] = "Reducir empuje hasta que baje la carga aerodinámica",

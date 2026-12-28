@@ -1370,7 +1370,7 @@ public partial class HUDController : Control
                 // encender/acelerar / bajar). Aquí solo van las acciones de pulsación única.
                 // [Z]/[X] are hold-throttle, polled in _Process; only one-shot actions here.
                 case Key.Space:
-                    bridge.TriggerStaging();
+                    bridge.StageOrReleaseFairing();
                     break;
                 case Key.T:
                     bridge.SetSAS(!(bridge.ActiveVessel?.SASEnabled ?? true));

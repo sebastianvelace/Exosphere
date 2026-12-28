@@ -387,7 +387,7 @@ public partial class MissionManager : Node
                 SetPhase(MissionPhase.ASCENT_SH);
                 break;
 
-            case MissionPhase.SEPARATION:
+            case MissionPhase.SEPARATION when AscentController.Instance?.IsCoastingBetweenStages != true:
                 // Auto-relight Starship engines after staging
                 if (vessel.HasActiveEngineParts)
                 {

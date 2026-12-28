@@ -55,20 +55,6 @@ public partial class AscentController : Control
     // not cut throttle or trigger MECO on fuel depletion.
     private bool _mecoStaged;
 
-    // Gravity-turn elevation angle (deg above the local horizon) as a function of altitude.
-    // Vertical off the pad, then an AGGRESSIVE pitch-over so horizontal velocity builds early
-    // instead of lofting to a high ballistic apoapsis: ~57° at 10 km, ~43° at 20 km, ~23° at
-    // 40 km, ~5° by ~65 km. (The old law was linear-in-altitude and stayed ~85° to Max-Q.)
-    private static double GravityTurnElevationDeg(double altMeters)
-    {
-        if (altMeters < 600.0) return 90.0;
-        double f = System.Math.Sqrt(System.Math.Clamp((altMeters - 600.0) / 64_000.0, 0.0, 1.0));
-        return System.Math.Clamp(90.0 - 85.0 * f, 5.0, 90.0);
-    }
-
-    // Engine spool-up: thrust ramps over this many seconds while the hold-downs stay clamped;
-    // the vehicle only releases once it can actually lift its own weight (TWR > 1).
-    private const double IgnitionTime = 3.0;
     private double _ignitionT;
     private double _twr, _q;   // live readout (thrust-to-weight, dynamic pressure)
 
@@ -125,14 +111,8 @@ public partial class AscentController : Control
         if (vessel == null || universe == null) return;
 
         var body = universe.GetDominantBody(vessel.Position);
-        double atmoTop = body.Atmosphere?.MaxAltitude ?? 0.0;
-        // Park just above the aerodynamically significant atmosphere, with a sane
-        // floor. Note: a residual thermosphere now gives this parking orbit a slow
-        // (RK4-only) decay rather than being eternal — acceptable for a low LEO hold.
-        _holdAlt   = System.Math.Max(atmoTop + 10_000.0, 80_000.0);
-        _apoTarget = _holdAlt + 2_000.0;
-        _peTarget  = _holdAlt - 7_000.0;
-        _bodyName  = body.Name;
+        SetTargets(body);
+        PrepareCommercial(bridge!, vessel, body);
 
         vessel.SASEnabled = false;
         _active = true;
@@ -143,7 +123,7 @@ public partial class AscentController : Control
         if (vessel.IsGroundHeld)
         {
             _phase = Phase.Ignition;
-            _ignitionT = System.Math.Clamp(vessel.Throttle, 0.0, 1.0) * IgnitionTime;
+            _ignitionT = System.Math.Clamp(vessel.Throttle, 0.0, 1.0) * AscentProgram.IgnitionSeconds;
             MissionManager.Instance?.EnterPhase(MissionPhase.IGNITION);
         }
         else
@@ -153,6 +133,18 @@ public partial class AscentController : Control
         }
         Visible = true;
         GD.Print($"[ASCENT-AP] engaged → target {_holdAlt/1000:F0} km circular over {_bodyName}");
+    }
+
+    private void SetTargets(CelestialBody body)
+    {
+        double atmoTop = body.Atmosphere?.MaxAltitude ?? 0.0;
+        // Park just above the aerodynamically significant atmosphere, with a sane
+        // floor. Note: a residual thermosphere now gives this parking orbit a slow
+        // (RK4-only) decay rather than being eternal — acceptable for a low LEO hold.
+        _holdAlt   = System.Math.Max(atmoTop + 10_000.0, 80_000.0);
+        _apoTarget = _holdAlt + 2_000.0;
+        _peTarget  = _holdAlt - 7_000.0;
+        _bodyName  = body.Name;
     }
 
     /// <summary>
@@ -186,6 +178,9 @@ public partial class AscentController : Control
 
         // Mutually exclusive with the full autopilot: turning on the assist drops [G].
         if (_active) Disengage();
+        var body = bridge.Universe.GetDominantBody(vessel.Position);
+        SetTargets(body);
+        PrepareCommercial(bridge, vessel, body);
         _assist = true;
         vessel.SASEnabled = false;   // SAS would fight the guidance torque
         Visible = true;
@@ -293,21 +288,13 @@ public partial class AscentController : Control
         if (_phase == Phase.Ignition)
         {
             _ignitionT += delta;
-            double ramp = System.Math.Clamp(_ignitionT / IgnitionTime, 0.0, 1.0);
-            vessel.Throttle = ramp;                              // engine spool-up
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation, Vector3d.Up, up, vessel.AngularVelocity);
+            bool release = AscentProgram.StepIgnition(vessel, body, _ignitionT, out _twr);
             if (universe.TimeScale > 1.0) universe.TimeScale = 1.0;
-
-            double rIgn   = rel.Magnitude;
-            double gLocal = body.GM / (rIgn * rIgn);
-            _q   = vessel.GetDynamicPressure(body);
-            _twr = vessel.ComputeThrust(body).Magnitude
-                 / System.Math.Max(vessel.TotalMass * gLocal, 1.0);
+            _q = vessel.GetDynamicPressure(body);
 
             if (vessel.IsGroundHeld)
             {
-                if (HoldDownReleasePolicy.CanRelease(_twr, vessel.Throttle))
+                if (release)
                 {
                     vessel.ReleaseGroundHold();
                     MissionManager.Instance?.NotifyHoldDownReleased();
@@ -326,6 +313,12 @@ public partial class AscentController : Control
         _apo = oe.Apoapsis  - body.Radius;
         _per = oe.Periapsis - body.Radius;
         _ecc = oe.Eccentricity;
+
+        if (_commercial != null && !vessel.StructuralControlLost)
+        {
+            StepCommercial(bridge!, vessel, body, universe);
+            return;
+        }
 
         Vector3d prograde = vel.Magnitude > 1e-3 ? vel.Normalized : east;
         Vector3d tang = prograde - up * prograde.Dot(up);
@@ -359,21 +352,14 @@ public partial class AscentController : Control
             // Realistic gravity turn: vertical off the pad, then pitch over by an
             // altitude-scheduled elevation angle (aggressive — builds horizontal velocity
             // early instead of lofting). dir = horizon·cos(elev) + up·sin(elev).
-            double elevDeg = GravityTurnElevationDeg(_alt);
-            // Loft floor: the low-TWR upper stage flattens out before the apoapsis reaches the
-            // parking target and would stall low (then start descending), so keep enough upward
-            // pitch to drive the apoapsis up to target — easing the floor off as it nears.
-            if (_apo < _apoTarget)
-            {
-                double need = System.Math.Clamp((_apoTarget - _apo) / 40_000.0, 0.0, 1.0);
-                elevDeg = System.Math.Max(elevDeg, 8.0 + need * 22.0);   // 8°..30° floor
-            }
+            // The loft floor keeps the low-TWR upper stage climbing until the apoapsis is there.
+            double elevDeg = AscentProgram.LoftedElevationDeg(_alt, _apo, _apoTarget);
             double elev = elevDeg * System.Math.PI / 180.0;
             dir = (east * System.Math.Cos(elev) + up * System.Math.Sin(elev)).Normalized;
             // Ease the throttle down through peak dynamic pressure to limit aero loads, then
             // back to full once past Max-Q — the real "throttling down … throttle up" profile.
             _q = vessel.GetDynamicPressure(body);
-            throttle = System.Math.Clamp(1.0 - (_q - 22_000.0) / 18_000.0 * 0.4, 0.62, 1.0);
+            throttle = AscentProgram.DynamicPressureThrottle(_q);
             // Real time during powered ascent so the climb to orbit takes its full, realistic
             // duration (~8-9 min) and is actually experienced — no fast-forward through it.
             warp = 1.0;
@@ -488,6 +474,12 @@ public partial class AscentController : Control
             Input.IsKeyPressed(Key.Q) || Input.IsKeyPressed(Key.E))
             return;
 
+        if (_commercial != null)
+        {
+            AssistCommercial(vessel, body, up, universe.CurrentTime);
+            return;
+        }
+
         // Desired heading: straight up until the tower is cleared, then pitch over with
         // altitude toward the horizon (keep ~10% vertical so apoapsis keeps climbing).
         // Dirección deseada: vertical hasta despejar la torre, luego cabeceo con la altitud
@@ -500,7 +492,7 @@ public partial class AscentController : Control
         else
         {
             // Same aggressive gravity-turn elevation schedule as the [G] autopilot.
-            double elev = GravityTurnElevationDeg(_alt) * System.Math.PI / 180.0;
+            double elev = AscentProgram.GravityTurnElevationDeg(_alt) * System.Math.PI / 180.0;
             desired = (east * System.Math.Cos(elev) + up * System.Math.Sin(elev)).Normalized;
         }
 
@@ -605,10 +597,12 @@ public partial class AscentController : Control
             if (!_active && !_assist && _phase != Phase.Done) return null;
             if (_assist && !_active)
                 return "ASCENT  ·  GRAVITY-TURN ASSIST — PITCH GUIDANCE  ·  THROTTLE [Z]/[X]  ·  "
-                    + $"Ap {_apo / 1000:F0} km  Pe {_per / 1000:F0} km  e {_ecc:F3}";
+                    + $"Ap {_apo / 1000:F0} km  Pe {_per / 1000:F0} km  e {_ecc:F3}"
+                    + (_fairingReady ? "  ·  " + HudText.Get("RELEASE FAIRING [SPACE]") : "");
 
             string label = _phase switch
             {
+                _ when IsCoastingBetweenStages => HudText.Get("STAGING"),
                 Phase.Ignition => "IGNITION — ENGINE START",
                 Phase.Ascent => "ASCENT — GRAVITY TURN",
                 Phase.Coast => "ASCENT — COAST TO APOAPSIS",
