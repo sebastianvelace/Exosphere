@@ -54,22 +54,13 @@ public partial class SimulationBridge : Node, IPhysicsStepController
     }
 
     /// <summary>
-    /// Simulation seconds committed by the most recently completed Universe tick.
+    /// Simulation seconds committed since the previous rendered frame, zero when none was due.
     /// Systems that model rates must consume this value rather than multiplying the
     /// current render-frame delta by TimeScale; the latter would double-count time when
     /// scheduler debt is enabled. Before the first tick it is zero by design.
     /// </summary>
-    public double LastProcessedSimulationSeconds
-    {
-        get
-        {
-            if (Flight14Preview != null) return _previewProcessedSeconds;
-            if (Universe == null || !Universe.LastSchedulerTelemetry.IsInitialized)
-                return 0.0;
-            double seconds = Universe.LastSchedulerTelemetry.ProcessedSimulationSeconds;
-            return double.IsFinite(seconds) && seconds > 0.0 ? seconds : 0.0;
-        }
-    }
+    public double LastProcessedSimulationSeconds =>
+        Flight14Preview != null ? _previewProcessedSeconds : _frameProcessedSeconds;
 
     /// <summary>Requested simulation time from the most recently completed tick.</summary>
     public double LastRequestedSimulationSeconds =>
@@ -421,165 +412,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
     {
         if (!_running || Universe == null) return;
         ApplyDefaultPadDaylightIfNeeded();
-        if (ActiveVessel is { } practiceVessel)
-            practiceVessel.InfinitePropellant = UserInterfaceSettings.InfinitePropellant;
-        HoldTrainingTargetAttitude();
-
-        // ── Recalculate MaxAllowedWarpIndex ──────────────────────────────
-        var av = ActiveVessel;
-        if (av != null && !IsGuidedStarshipExploration)
-        {
-            var refB = Universe.GetDominantBody(av.Position);
-            var warpRequirements = Universe.GetWarpPhysicsRequirements(av);
-            // An idle residual-thermosphere coast (LEO) or an idle pad hold still needs
-            // off-rails integration, but at coast-sized steps it is safe at high warp.
-            bool highWarpCoast = warpRequirements.ForceSensitive
-                && Universe.AllowsHighWarpCoast(av);
-            bool forceSensitive = warpRequirements.ForceSensitive && !highWarpCoast;
-            bool boundedEntry = warpRequirements.BoundedEntry && !highWarpCoast;
-            bool atmosphericZone = refB.Atmosphere != null
-                && av.GetAltitude(refB) <= refB.Atmosphere.MaxAltitude * 1.05;
-            var missionPhase = MissionManager.Instance?.Phase;
-            bool preparingEntryAttitude = AutopilotController.Instance is { } autopilot
-                && autopilot.IsPreparingEntryAttitude
-                && av.GetAltitude(refB) <= 300_000.0;
-            bool finalEntryApproach = preparingEntryAttitude
-                && av.GetAltitude(refB) <= 160_000.0;
-            // Real-time remains the player-facing limit through tower clear and EDL. The EDL
-            // controller itself now refreshes at deterministic 20 ms simulation boundaries;
-            // this limit preserves camera readability and terminal-contact resolution rather
-            // than compensating for render-cadence guidance.
-            if (finalEntryApproach
-                || missionPhase is MissionPhase.COUNTDOWN
-                or MissionPhase.IGNITION
-                or MissionPhase.LIFTOFF
-                or MissionPhase.ENTRY
-                or MissionPhase.PEAK_HEATING
-                or MissionPhase.AERO_DESCENT
-                or MissionPhase.RETRO_BURN
-                or MissionPhase.FINAL_DESCENT)
-            {
-                MaxAllowedWarpIndex = 0;
-            }
-            else if (preparingEntryAttitude)
-            {
-                // The pre-entry attitude loop still needs render-frame command refresh,
-                // but it can safely use x10 while the ship remains above the atmosphere.
-                MaxAllowedWarpIndex = 4;
-            }
-            else if (av.Throttle > 0.01)
-            {
-                // Warp IS allowed while thrusting now — the active vessel stays on RK4 with a
-                // bounded sub-step (Universe.MaxThrustStep) so the burn is physics-faithful.
-                // Cap it: x3 in atmosphere, x10 in vacuum (never on-rails while powered).
-                MaxAllowedWarpIndex = atmosphericZone ? 2 : 4; // x3 atmosphere, x10 vacuum
-            }
-            else
-            {
-                bool historicalOrbitalCoast =
-                    ActiveFlightProfileId is
-                        MercuryAtlasFlightProfile.Id
-                        or Gemini8FlightProfile.Id
-                    && missionPhase is MissionPhase.ORBIT
-                        or MissionPhase.COAST
-                    && av.GetAltitude(refB) > 120_000.0;
-                MaxAllowedWarpIndex = forceSensitive
-                    ? historicalOrbitalCoast ? 6 : 2
-                    : boundedEntry ? 8                         // x1000 bounded coast to entry
-                    : WarpLevels.Length - 1;
-            }
-            // Clamp current warp index if it now exceeds the allowed maximum
-            if (WarpIndex > MaxAllowedWarpIndex)
-                SetWarpIndex(MaxAllowedWarpIndex);
-        }
-
-        // Ownership handoff happens before physics so the systems runtime epoch is the
-        // same committed epoch that AdvanceProcessedSimulation will close below.
-        if (ControlledVessel is { } controlled)
-            SystemsController.Instance?.PrepareForPhysicsTick(controlled, Universe.CurrentTime);
-
-        if (Flight14Preview is { } preview)
-        {
-            MaxAllowedWarpIndex = 7; // Up to x200, always whole 20 ms full-physics steps.
-            if (WarpIndex > MaxAllowedWarpIndex) SetWarpIndex(MaxAllowedWarpIndex);
-            if (preview.IsAdvancingToEntry)
-            {
-                // No threads mutate the live universe. Yield between bounded batches so
-                // cancel/menu remain usable, and sample systems for each committed interval.
-                var budget = System.Diagnostics.Stopwatch.StartNew();
-                double totalProcessed = 0;
-                for (int batch = 0; batch < 32 && preview.IsAdvancingToEntry; batch++)
-                {
-                    _previewProcessedSeconds = preview.AdvanceToEntry();
-                    totalProcessed += _previewProcessedSeconds;
-                    SystemsController.Instance?.AdvanceProcessedSimulation();
-                    if (budget.Elapsed.TotalMilliseconds >= 40) break;
-                }
-                _previewProcessedSeconds = totalProcessed;
-                SyncFlight14Presentation(preview);
-                QueueRequiredPlanetPresentation();
-                SyncStructuralDebrisRenderers();
-                return; // Systems already consumed each batch; never integrate twice.
-            }
-            _previewProcessedSeconds = preview.AdvanceFrame(delta);
-            SyncFlight14Presentation(preview);
-        }
-        else
-        {
-            Universe.Tick(delta);
-            ArmValidStarbaseReentryCatch();
-        }
-        // Consumable and blackout systems integrate only the committed simulation
-        // interval. This call is deliberately after the scheduler and before ascent/EDL
-        // post-processors; render/UI controllers continue to use wall-clock delta.
-        SystemsController.Instance?.AdvanceProcessedSimulation();
-        QueueRequiredPlanetPresentation();
-        SyncStructuralDebrisRenderers();
-
-        if (av?.TakePartDueToFallOff() is { } spent)
-        {
-            DeployPartAsVessel(spent.InstanceId, spent.Definition.Name, Vector3d.Zero);
-            GD.Print($"[Sim] {spent.Definition.Name} dropped.");
-        }
-
-        // Hot-stage overlap finished in sim time → mechanical separation this frame.
-        if (!IsGuidedStarshipExploration && av != null && av.HotStageOverlapCompletedPending)
-        {
-            av.HotStageOverlapCompletedPending = false;
-            TriggerStaging();
-            av = ActiveVessel;
-        }
-
-        // ── Ignition ramp: spool throttle; release only at commit-to-launch ──────
-        if (_ignitionActive && av != null)
-        {
-            // Avanzar el throttle comandado hacia 1.0 a una tasa controlada
-            av.Throttle = System.Math.Min(av.Throttle + IgnitionRampRate * delta, 1.0);
-
-            if (av.IsGroundHeld)
-            {
-                var refB2 = Universe.GetDominantBody(av.Position);
-                if (refB2 != null && av.TotalMass > 0.0)
-                {
-                    double twr = av.GetThrustToWeightRatio(refB2);
-                    if (HoldDownReleasePolicy.CanRelease(twr, av.Throttle))
-                    {
-                        av.ReleaseGroundHold();
-                        // PRE_LAUNCH → LIFTOFF (manual [Z]); IGNITION → LIFTOFF ([L]/[G]).
-                        // BeginFlight alone left countdown/ignition missions stuck in IGNITION
-                        // after a WASD soft-disengage, which also kept MISSION CONTROLS up.
-                        MissionManager.Instance?.BeginFlight();
-                        MissionManager.Instance?.NotifyHoldDownReleased();
-                    }
-                }
-            }
-            else
-            {
-                // Ya en vuelo: ignición completada cuando throttle alcanza 1.0
-                if (av.Throttle >= 1.0)
-                    _ignitionActive = false;
-            }
-        }
+        if (!AdvanceSimulation(delta)) return;
 
         // Anchor the launch complex to its fixed geodetic site, not to the point below the
         // moving vessel. Its local +Y must follow radial up; leaving Basis.Identity makes

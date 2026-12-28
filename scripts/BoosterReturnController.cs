@@ -56,7 +56,8 @@ public partial class BoosterReturnController : Node, IResumedGuidance
         if (Instance == this) Instance = null;
     }
 
-    public override void _Process(double delta)
+    /// <summary>Flies the booster once per simulation frame, whatever the display shows; called by the bridge.</summary>
+    public void AdvanceFrame()
     {
         if (!_wired) TryWire();
         var bridge = SimulationBridge.Instance;

@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TEST_FILE="$ROOT_DIR/ExosphereSimulation.Tests/PerformanceAcceptanceTests.cs"
 PROJECT_FILE="$ROOT_DIR/project.godot"
 SIMULATION_BRIDGE="$ROOT_DIR/scripts/SimulationBridge.cs"
+SIMULATION_FRAMES="$ROOT_DIR/scripts/SimulationBridge.Frames.cs"
 SYSTEMS_CONTROLLER="$ROOT_DIR/scripts/SystemsController.cs"
 AUTOPILOT_CONTROLLER="$ROOT_DIR/scripts/AutopilotController.cs"
 MANEUVER_EXECUTOR="$ROOT_DIR/scripts/ManeuverExecutor.cs"
@@ -117,11 +118,11 @@ require_text "$SCHEDULER_TEST" "UndockClearsStaleRailStateEvenWithoutSeparationI
     "undock wake-up invalidation test is present"
 require_text "$SCHEDULER_TEST" "CorruptedRailStateIsNeverClassifiedAsAnalyticWork" \
     "invalid rail state fail-safe test is present"
-require_text "$SIMULATION_BRIDGE" "GetWarpPhysicsRequirements" \
+require_text "$SIMULATION_FRAMES" "GetWarpPhysicsRequirements" \
     "warp-limit bridge uses one combined physics-requirements query"
 require_text "$SIMULATION_BRIDGE" "LastProcessedSimulationSeconds" \
     "bridge exposes committed simulation time to gameplay systems"
-require_text "$SIMULATION_BRIDGE" "AdvanceProcessedSimulation" \
+require_text "$SIMULATION_FRAMES" "AdvanceProcessedSimulation" \
     "bridge advances gameplay systems after the physics tick"
 require_text "$SYSTEMS_CONTROLLER" "ProcessedSimulationSeconds" \
     "systems controller consumes committed simulation time"

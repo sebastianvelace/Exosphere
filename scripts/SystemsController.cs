@@ -472,14 +472,13 @@ public partial class SystemsController : Node
     /// after physics and before ascent/EDL post-processors; it must not be called from a
     /// render-only controller with wall-clock delta.
     /// </summary>
-    public void AdvanceProcessedSimulation()
+    public void AdvanceProcessedSimulation(double processedSimDelta)
     {
         var bridge   = SimulationBridge.Instance;
         var vessel   = bridge?.ControlledVessel;
         var universe = bridge?.Universe;
         if (bridge == null || vessel == null || universe == null) return;
 
-        double processedSimDelta = bridge.LastProcessedSimulationSeconds;
         if (processedSimDelta > 0.0)
         {
             CurrentSystemsPhase = MapMissionPhase(
