@@ -103,6 +103,44 @@ public sealed class SaturnVFlownAscentTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// A crew that flies the pad by hand and hands over later still reaches orbit: straight up until the
+    /// autopilot takes over, which then pitches over from where it is.
+    /// </summary>
+    [Theory]
+    [InlineData(20.0)]
+    [InlineData(35.0)]
+    public void AnAutopilotEngagedAfterAVerticalClimbStillReachesOrbit(double handoverS)
+    {
+        var flight = SaturnVAscentFlight.Fly(variantFile: "apollo11_saturn5_as506_1969.json", untilElapsedSeconds: 10.0);
+        var (universe, earth, vessel) = (flight.Universe, flight.Earth, flight.Vessel);
+        double rangeZero = universe.CurrentTime - 10.0;
+        while (universe.CurrentTime < rangeZero + handoverS)
+        {
+            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(vessel.Orientation, Vector3d.Up,
+                earth.GetGeodeticUp(vessel.Position), vessel.AngularVelocity, proportionalGain: 2.3,
+                dampingGain: Apollo8FlightProfile.AscentDampingGain(vessel.GetPitchYawAngularAuthority(earth)));
+            universe.Tick(0.02);
+        }
+        var autopilot = SaturnVAscentController.Resume(SaturnVAscentSchedule.For(vessel), SaturnVAscentFlight.MinimumParkingPeriapsisM,
+            null, vessel, earth, rangeZero, universe.CurrentTime);
+        while (autopilot.Phase != SaturnVAscentPhase.Orbit && universe.CurrentTime < rangeZero + 1_000.0 && !vessel.IsDestroyed)
+        {
+            var events = autopilot.Step(vessel, earth, universe.CurrentTime, earth.GetEastDirection(vessel.Position));
+            if (events.HasFlag(SaturnVAscentEvents.EscapeTowerJettison))
+                universe.AddVessel(vessel.DeployPayload(vessel.Parts.Parts.First(p =>
+                    p.Definition.HasVehicleRole("launch_escape_system")).InstanceId, "LES", new Vector3d(0, 1.5, 0))!);
+            if ((events & (SaturnVAscentEvents.FirstStageSeparation | SaturnVAscentEvents.SecondStageSeparation)) != 0)
+                universe.AddVessel(vessel.Stage()!);
+            if (vessel.TakePartDueToFallOff() is { } interstage)
+                universe.AddVessel(vessel.DeployPayload(interstage.InstanceId, "interstage", Vector3d.Zero)!);
+            universe.Tick(0.02);
+        }
+        double left = vessel.Parts.Parts.Where(p => p.Definition.HasVehicleRole("sivb_tank")).Sum(p => p.LiquidFuel + p.Oxidizer);
+        output.WriteLine($"handover {handoverS:F0} s: {autopilot.Phase} at T+{universe.CurrentTime - rangeZero:F0} s, {left / 1000:F1} t left");
+        Assert.Equal(SaturnVAscentPhase.Orbit, autopilot.Phase);
+    }
+
+    /// <summary>
     /// The whole way from the pad: the stack that flew the ascent, with its sloshing propellant and its
     /// J-2, injects itself towards the Moon. With an unsourced limit on the acceleration of the J-2
     /// gimbal the slosh drove the stack into a tumble, and with the wrong mixture ratio the S-IVB ran dry.

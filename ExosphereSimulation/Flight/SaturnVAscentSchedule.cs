@@ -63,6 +63,17 @@ public sealed record SaturnVAscentSchedule(
     public const double UllageLeadSeconds = 0.2;
     public const double SiiStartDelaySeconds = 0.7;
 
+    /// <summary>End of the vertical rise.</summary>
+    public const double PitchOverStartSeconds = 12.0;
+
+    /// <summary>The schedule of the vehicle this stack was built as.</summary>
+    public static SaturnVAscentSchedule For(Vessel vessel)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        return vessel.Parts.Parts.Any(part => part.Definition.HasVehicleRole("sivb_tank")
+            && part.Definition.Id.EndsWith("as506", StringComparison.Ordinal)) ? As506 : As503;
+    }
+
     /// <summary>Lights the S-II ullage motors on the interstage when they are due.</summary>
     public void FireUllageMotorsWhenDue(Vessel vessel, double secondsSinceSicCutoff)
     {
@@ -86,9 +97,9 @@ public sealed record SaturnVAscentSchedule(
     {
         if (!double.IsFinite(elapsedSeconds))
             throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
-        if (elapsedSeconds <= 12.0) return 90.0;
+        if (elapsedSeconds <= PitchOverStartSeconds) return 90.0;
         double fraction = System.Math.Clamp(
-            (elapsedSeconds - 12.0) / (Apollo8FlightProfile.PitchOverEndSeconds - 12.0), 0.0, 1.0);
+            (elapsedSeconds - PitchOverStartSeconds) / (Apollo8FlightProfile.PitchOverEndSeconds - PitchOverStartSeconds), 0.0, 1.0);
         return 90.0 - (90.0 - PitchOverElevationDegrees) * fraction;
     }
 

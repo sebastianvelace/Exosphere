@@ -62,6 +62,7 @@ public sealed class GuidanceMemoryTests
     /// <summary>Every plan and burn a guidance of the game holds must be made of what a save can carry.</summary>
     [Theory]
     [InlineData(typeof(LambertGuidedBurn))]
+    [InlineData(typeof(SaturnVAscentController))]
     [InlineData(typeof(PeriapsisCaptureBurn))]
     [InlineData(typeof(ApsidesTargetBurn))]
     [InlineData(typeof(ProgradeEnergyBurn))]

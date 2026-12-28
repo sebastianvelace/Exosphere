@@ -113,6 +113,7 @@ public partial class AscentController : Control, IResumedGuidance
         var body = universe.GetDominantBody(vessel.Position);
         SetTargets(body);
         PrepareCommercial(bridge!, vessel, body);
+        PrepareSaturn(vessel, body, universe.CurrentTime);
 
         vessel.SASEnabled = false;
         _active = true;
@@ -187,6 +188,7 @@ public partial class AscentController : Control, IResumedGuidance
         var body = bridge.Universe.GetDominantBody(vessel.Position);
         SetTargets(body);
         PrepareCommercial(bridge, vessel, body);
+        PrepareSaturn(vessel, body, bridge.Universe.CurrentTime);
         _assist = true;
         vessel.SASEnabled = false;   // SAS would fight the guidance torque
         Visible = true;
@@ -291,6 +293,11 @@ public partial class AscentController : Control, IResumedGuidance
         _alt = body.GetAltitude(vessel.Position);
 
         // ── Ignition: spool the engines while clamped, lift off only at TWR > 1 ──────
+        if (_phase == Phase.Ignition && _saturn != null)
+        {
+            StepSaturn(bridge!, vessel, body, universe, east);
+            return;
+        }
         if (_phase == Phase.Ignition)
         {
             _ignitionT += delta;
@@ -323,6 +330,11 @@ public partial class AscentController : Control, IResumedGuidance
         if (_commercial != null && !vessel.StructuralControlLost)
         {
             StepCommercial(bridge!, vessel, body, universe);
+            return;
+        }
+        if (_saturn != null && !vessel.StructuralControlLost)
+        {
+            StepSaturn(bridge!, vessel, body, universe, east);
             return;
         }
 
@@ -483,6 +495,14 @@ public partial class AscentController : Control, IResumedGuidance
         if (_commercial != null)
         {
             AssistCommercial(vessel, body, up, universe.CurrentTime);
+            return;
+        }
+        if (_saturn != null)
+        {
+            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(vessel.Orientation, Vector3d.Up,
+                _alt < 200.0 ? up : _saturn.ComputeAim(vessel, body, universe.CurrentTime, east), vessel.AngularVelocity,
+                proportionalGain: 2.3,
+                dampingGain: Apollo8FlightProfile.AscentDampingGain(vessel.GetPitchYawAngularAuthority(body)));
             return;
         }
 

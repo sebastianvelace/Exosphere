@@ -41,7 +41,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private bool _apollo11Tde;
     private bool _apollo11EagleExtracted;
     private double _startTime;
-    private double _ignitionTime = double.NaN;
     private bool _meco;
     private bool _boosterPackageJettisoned;
     private bool _separated;
@@ -70,12 +69,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private bool _failureAnnounced;
     private bool _controlRecovered;
     private bool _adapterSeparated;
-    private bool _apolloSicSeparated;
-    private bool _apolloSiiSeparated;
+    private SaturnVAscentController? _saturnAscent;
     private bool _apolloParkingOrbit;
     // A resumed S-II is already running.
-    private double _apolloSiiStartElapsed = double.NegativeInfinity;
-    private double _apolloSicCutoffElapsed = double.NaN;
     private bool _apolloTliStarted;
     private bool _apolloTliComplete;
     private bool _apolloCsmSeparated;
@@ -334,7 +330,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             bridge.ActiveFlightProfileId == Apollo8FlightProfile.Id
             || _apollo11Tde;
         _startTime = bridge.Universe.CurrentTime;
-        _ignitionTime = double.NaN;
         _meco = false;
         _boosterPackageJettisoned = false;
         _separated = false;
@@ -363,11 +358,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _failureAnnounced = false;
         _controlRecovered = false;
         _adapterSeparated = false;
-        _apolloSicSeparated = false;
-        _apolloSiiSeparated = false;
         _apolloParkingOrbit = false;
-        _apolloSicCutoffElapsed = double.NaN;
-        _apolloSiiStartElapsed = double.NegativeInfinity;
         _apolloTliStarted = false;
         _apolloTliComplete = false;
         _apolloCsmSeparated = false;
@@ -385,6 +376,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _apolloLunarBurn = null;
         _apolloApsidesBurn = null;
         _apolloLaunchWindow = _apolloProfile ? _pendingApolloLaunchWindow : null;
+        _saturnAscent = _apolloProfile && vessel.IsGroundHeld ? new SaturnVAscentController(ApolloAscentSchedule,
+            ApolloParkingPeriapsisAltitudeM, _apolloLaunchWindow?.PlaneNormal) : null;
         ResetApolloReturn();
         _pendingApolloLaunchWindow = null;
         vessel.SASEnabled = false;
@@ -511,10 +504,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         ResetApolloReturn();
         _startTime = bridge.Universe.CurrentTime
             - System.Math.Max(0.0, elapsedSeconds);
-        _apolloSicSeparated = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole("sic_engine_cluster"));
-        _apolloSiiSeparated = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole("sii_engine_cluster"));
+        _saturnAscent = null;
         _towerJettisoned = !vessel.Parts.Parts.Any(part =>
             part.Definition.HasVehicleRole("launch_escape_system"));
         _apolloParkingOrbit =
@@ -641,15 +631,19 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         // stack at near-full throttle. Mission elapsed time starts at that release.
         if (vessel.IsGroundHeld)
         {
-            vessel.Throttle = 1.0;
-            double thrustToWeight = vessel.GetThrustToWeightRatio(earth);
-            if (double.IsNaN(_ignitionTime)) _ignitionTime = universe.CurrentTime;
-            var saturn = _apolloProfile ? ApolloAscentSchedule : null;
-            if (!(saturn?.IsHoldDownReleaseDue(universe.CurrentTime - _ignitionTime, thrustToWeight, vessel.Throttle)
-                    ?? HoldDownReleasePolicy.CanRelease(thrustToWeight, vessel.Throttle)))
-                return;
-            vessel.ReleaseGroundHold();
-            _startTime = universe.CurrentTime - (saturn?.HoldDownReleaseRangeTimeSeconds ?? 0.0);
+            if (_saturnAscent != null)
+            {
+                _saturnAscent.Step(vessel, earth, universe.CurrentTime, bridge.GetLaunchHeadingDirection());
+                if (vessel.IsGroundHeld) return;
+                _startTime = _saturnAscent.RangeZeroEpoch;
+            }
+            else
+            {
+                vessel.Throttle = 1.0;
+                if (!HoldDownReleasePolicy.CanRelease(vessel.GetThrustToWeightRatio(earth), vessel.Throttle)) return;
+                vessel.ReleaseGroundHold();
+                _startTime = universe.CurrentTime;
+            }
             MissionManager.Instance?.NotifyHoldDownReleased();
             GD.Print("[HISTORICAL] Hold-down release; liftoff.");
         }
@@ -814,88 +808,35 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         if (moon == null) return;
 
         CelestialBody dominant = universe.GetDominantBody(vessel.Position);
-        var ascent = ApolloAscentSchedule;
         // A planned window fixes the parking-orbit plane: downrange is the in-plane horizontal.
         Vector3d? launchPlane = _apolloLaunchWindow?.PlaneNormal;
         Vector3d downrange = launchPlane is { } plane
             ? plane.Cross(earth.GetGeodeticUp(vessel.Position)).Normalized
             : bridge.GetLaunchHeadingDirection();
 
-        if (!_apolloSicSeparated)
+        if (!_apolloParkingOrbit)
         {
-            // Pitch-over then zero-AoA gravity turn; the open-loop elevation program paid
-            // ~660 m/s of steering loss on the S-IC.
-            Vector3d boostAim = GravityTurnGuidance.ComputeAim(vessel, earth, downrange, elapsed,
-                ascent.PitchOverDegrees, Apollo8FlightProfile.PitchOverEndSeconds);
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation, Vector3d.Up, boostAim, vessel.AngularVelocity,
-                proportionalGain: 2.3,
-                dampingGain: Apollo8FlightProfile.AscentDampingGain(
-                    vessel.GetPitchYawAngularAuthority(earth)));
-            var sicEngines = vessel.Parts.Parts.FirstOrDefault(part =>
-                part.Definition.HasVehicleRole("sic_engine_cluster"));
-            sicEngines?.SelectEngineCount(
-                elapsed >= ascent.SicCenterEngineCutoffSeconds
-                    ? 4 : 5);
-            if (double.IsNaN(_apolloSicCutoffElapsed) && ascent.IsSicCutoff(vessel, elapsed))
-                _apolloSicCutoffElapsed = elapsed;
-            vessel.Throttle = double.IsNaN(_apolloSicCutoffElapsed) ? 1.0 : 0.0;
-            ascent.FireUllageMotorsWhenDue(vessel, elapsed - _apolloSicCutoffElapsed);
-            if (elapsed >= _apolloSicCutoffElapsed + ascent.SicSeparationDelaySeconds)
+            _saturnAscent ??= SaturnVAscentController.Resume(ApolloAscentSchedule, ApolloParkingPeriapsisAltitudeM,
+                launchPlane, vessel, earth, _startTime, universe.CurrentTime);
+            var events = _saturnAscent.Step(vessel, earth, universe.CurrentTime, downrange);
+            if (events.HasFlag(SaturnVAscentEvents.FirstStageSeparation))
             {
                 bridge.TriggerStaging();
-                _apolloSicSeparated = true;
-                _apolloSiiStartElapsed = elapsed + SaturnVAscentSchedule.SiiStartDelaySeconds;
-                vessel = bridge.ActiveVessel ?? vessel;
                 MissionManager.Instance?.EnterPhase(MissionPhase.SEPARATION);
                 GD.Print($"[HISTORICAL] {SaturnLabel} S-IC separation.");
             }
-            return;
-        }
-
-        if (!_apolloSiiSeparated)
-        {
-            GuideApolloInsertion(vessel, earth, downrange, launchPlane);
-            ascent.OperateSiiEngines(vessel, elapsed);
-            vessel.Throttle = elapsed >= _apolloSiiStartElapsed
-                && elapsed < ascent.SiiCutoffSeconds ? 1.0 : 0.0;
-            if (!_towerJettisoned
-                && elapsed >= ascent.EscapeTowerJettisonSeconds)
+            if (events.HasFlag(SaturnVAscentEvents.EscapeTowerJettison))
             {
-                string? towerId = vessel.Parts.Parts.FirstOrDefault(part =>
-                    part.Definition.HasVehicleRole(
-                        "launch_escape_system"))?.InstanceId;
-                if (towerId != null)
-                    bridge.DeployPartAsVessel(
-                        towerId,
-                        "Apollo 8 Launch Escape System",
-                        new Vector3d(0.0, 1.5, 0.0));
-                _towerJettisoned = true;
-                vessel = bridge.ActiveVessel ?? vessel;
+                bridge.JettisonEscapeTower();
                 GD.Print($"[HISTORICAL] {ApolloLabel} launch escape tower jettisoned.");
             }
-            if (ascent.IsSiiSeparationDue(vessel, earth, elapsed))
+            if (events.HasFlag(SaturnVAscentEvents.SecondStageSeparation))
             {
                 bridge.TriggerStaging();
-                _apolloSiiSeparated = true;
-                vessel = bridge.ActiveVessel ?? vessel;
-                vessel.Throttle = 1.0;
                 GD.Print($"[HISTORICAL] {SaturnLabel} S-II separation; S-IVB ignition.");
             }
-            return;
-        }
-
-        if (!_apolloParkingOrbit)
-        {
-            // Closed-loop S-IVB insertion: cut off once the flown orbit clears the
-            // atmosphere, not at the historical clock.
-            GuideApolloInsertion(vessel, earth, downrange, launchPlane);
-            vessel.Throttle = 1.0;
-            if (ClosedLoopInsertionGuidance.IsInserted(
-                    vessel, earth, ApolloParkingPeriapsisAltitudeM, universe.CurrentTime))
+            if (events.HasFlag(SaturnVAscentEvents.Orbit))
             {
-                vessel.Throttle = 0.0;
-                vessel.PitchYawRoll = Vector3d.Zero;
                 _apolloParkingOrbit = true;
                 MissionManager.Instance?.EnterPhase(MissionPhase.ORBIT);
                 // A windowed launch flies straight into the lunar plane: TLI is planned from
@@ -1194,21 +1135,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private const double ApolloParkingPeriapsisAltitudeM = 180_000.0;
 
     /// <summary>S-II/S-IVB closed-loop steering toward the parking-orbit altitude.</summary>
-    private static void GuideApolloInsertion(Vessel vessel, CelestialBody earth, Vector3d downrange,
-        Vector3d? launchPlane)
-    {
-        Vector3d desired = ClosedLoopInsertionGuidance.ComputeAim(
-            vessel, earth, Apollo8FlightProfile.ParkingOrbitAltitudeM, downrange, launchPlane);
-        vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-            vessel.Orientation,
-            Vector3d.Up,
-            desired,
-            vessel.AngularVelocity,
-            proportionalGain: 2.3,
-            dampingGain: Apollo8FlightProfile.AscentDampingGain(
-                vessel.GetPitchYawAngularAuthority(earth)));
-    }
-
     private static void PlaceInEarthParkingOrbit(
         Vessel vessel,
         CelestialBody earth,

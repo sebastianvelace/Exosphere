@@ -1,6 +1,7 @@
 namespace Exosphere.Game;
 
 using Exosphere.Simulation.Flight;
+using Exosphere.Simulation.Math;
 
 public partial class SimulationBridge
 {
@@ -24,6 +25,14 @@ public partial class SimulationBridge
                 () => EmitSignal(SignalName.VesselStaged, half.Id), half.Id);
         }
         return true;
+    }
+
+    /// <summary>Lets the launch escape tower go by itself. False when the vessel carries none.</summary>
+    public bool JettisonEscapeTower()
+    {
+        var tower = ActiveVessel?.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("launch_escape_system"));
+        return tower != null
+            && DeployPartAsVessel(tower.InstanceId, tower.Definition.Name, new Vector3d(0.0, 1.5, 0.0)) != null;
     }
 
     /// <summary>[Space]: the next stage, or the fairing once no stage is left to drop.</summary>

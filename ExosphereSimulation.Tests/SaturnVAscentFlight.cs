@@ -65,77 +65,40 @@ internal static class SaturnVAscentFlight
         universe.AddVessel(vessel);
         universe.ActiveVessel = vessel;
 
-        double liftoff = double.NaN, ignition = universe.CurrentTime;
-        bool sicSeparated = false, towerJettisoned = false, siiSeparated = false, inserted = false;
-        double insertionTime = double.NaN, sicCutoff = double.NaN, siiStart = double.NaN;
+        var controller = new SaturnVAscentController(schedule, MinimumParkingPeriapsisM, planeNormal);
+        bool inserted = false;
+        double insertionTime = double.NaN;
         for (int step = 0; step < 50 * 1_200 && !vessel.IsDestroyed && !inserted; step++)
         {
-            if (vessel.IsGroundHeld)
+            var events = controller.Step(vessel, earth, universe.CurrentTime, earth.GetEastDirection(vessel.Position));
+            if (events.HasFlag(SaturnVAscentEvents.EscapeTowerJettison))
             {
-                if (schedule.IsHoldDownReleaseDue(universe.CurrentTime - ignition, vessel.GetThrustToWeightRatio(earth), vessel.Throttle))
-                {
-                    vessel.ReleaseGroundHold();
-                    liftoff = universe.CurrentTime - schedule.HoldDownReleaseRangeTimeSeconds;
-                }
+                var tower = vessel.Parts.Parts.First(p => p.Definition.HasVehicleRole("launch_escape_system"));
+                universe.AddVessel(vessel.DeployPayload(tower.InstanceId, "LES", new Vector3d(0, 1.5, 0))!);
+            }
+            if ((events & (SaturnVAscentEvents.FirstStageSeparation | SaturnVAscentEvents.SecondStageSeparation)) != 0)
+                universe.AddVessel(vessel.Stage()!);
+            if (events.HasFlag(SaturnVAscentEvents.SecondStageSeparation))
+            {
+                vessel.Orientation = (Quaterniond.FromAxisAngle(vessel.Orientation.Rotate(Vector3d.Right),
+                    separationErrorDeg * MathUtils.DEG_TO_RAD) * vessel.Orientation).Normalize();
+                vessel.AngularVelocity += vessel.Orientation.Rotate(
+                    new Vector3d(separationRateRadPerS, 0.0, 0.5 * separationRateRadPerS));
+            }
+            if (vessel.TakePartDueToFallOff() is { } interstage)
+                universe.AddVessel(vessel.DeployPayload(interstage.InstanceId, "interstage", Vector3d.Zero)!);
+            if (vessel.IsGroundHeld || events.HasFlag(SaturnVAscentEvents.Liftoff))
+            {
                 universe.Tick(0.02);
                 continue;
             }
-
-            double elapsed = universe.CurrentTime - liftoff;
-            var localUp = earth.GetGeodeticUp(vessel.Position);
-            var downrange = planeNormal is { } n ? n.Cross(localUp).Normalized : earth.GetEastDirection(vessel.Position);
-            Vector3d aim;
-            if (!sicSeparated)
+            double liftoff = controller.RangeZeroEpoch;
+            bool sicSeparated = controller.Phase != SaturnVAscentPhase.FirstStage;
+            if (events.HasFlag(SaturnVAscentEvents.Orbit))
             {
-                aim = GravityTurnGuidance.ComputeAim(vessel, earth, downrange, elapsed,
-                    schedule.PitchOverDegrees, Apollo8FlightProfile.PitchOverEndSeconds);
-                vessel.Parts.Parts.FirstOrDefault(p => p.Definition.HasVehicleRole("sic_engine_cluster"))
-                    ?.SelectEngineCount(elapsed >= schedule.SicCenterEngineCutoffSeconds ? 4 : 5);
-                if (double.IsNaN(sicCutoff) && schedule.IsSicCutoff(vessel, elapsed)) sicCutoff = elapsed;
-                vessel.Throttle = double.IsNaN(sicCutoff) ? 1.0 : 0.0;
-                schedule.FireUllageMotorsWhenDue(vessel, elapsed - sicCutoff);
-                if (elapsed >= sicCutoff + schedule.SicSeparationDelaySeconds)
-                {
-                    universe.AddVessel(vessel.Stage()!);
-                    sicSeparated = true;
-                    siiStart = elapsed + SaturnVAscentSchedule.SiiStartDelaySeconds;
-                }
+                inserted = true;
+                insertionTime = universe.CurrentTime - liftoff;
             }
-            else
-            {
-                aim = ClosedLoopInsertionGuidance.ComputeAim(vessel, earth,
-                    Apollo8FlightProfile.ParkingOrbitAltitudeM, downrange, planeNormal);
-                if (!towerJettisoned && elapsed >= schedule.EscapeTowerJettisonSeconds)
-                {
-                    var tower = vessel.Parts.Parts.First(p => p.Definition.HasVehicleRole("launch_escape_system"));
-                    universe.AddVessel(vessel.DeployPayload(tower.InstanceId, "LES", new Vector3d(0, 1.5, 0))!);
-                    towerJettisoned = true;
-                }
-                if (!siiSeparated) schedule.OperateSiiEngines(vessel, elapsed);
-                if (!siiSeparated && schedule.IsSiiSeparationDue(vessel, earth, elapsed))
-                {
-                    universe.AddVessel(vessel.Stage()!);
-                    siiSeparated = true;
-                    vessel.Orientation = (Quaterniond.FromAxisAngle(vessel.Orientation.Rotate(Vector3d.Right),
-                        separationErrorDeg * MathUtils.DEG_TO_RAD) * vessel.Orientation).Normalize();
-                    vessel.AngularVelocity += vessel.Orientation.Rotate(
-                        new Vector3d(separationRateRadPerS, 0.0, 0.5 * separationRateRadPerS));
-                }
-                vessel.Throttle = siiSeparated || elapsed >= siiStart && elapsed < schedule.SiiCutoffSeconds ? 1.0 : 0.0;
-                if (vessel.TakePartDueToFallOff() is { } interstage)
-                    universe.AddVessel(vessel.DeployPayload(interstage.InstanceId, "interstage", Vector3d.Zero)!);
-                if (siiSeparated && ClosedLoopInsertionGuidance.IsInserted(
-                        vessel, earth, MinimumParkingPeriapsisM, universe.CurrentTime))
-                {
-                    vessel.Throttle = 0.0;
-                    inserted = true;
-                    insertionTime = elapsed;
-                }
-            }
-            double damping = Apollo8FlightProfile.AscentDampingGain(
-                vessel.GetPitchYawAngularAuthority(earth));
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(vessel.Orientation,
-                Vector3d.Up, aim, vessel.AngularVelocity, proportionalGain: 2.3, dampingGain: damping);
             universe.Tick(0.02);
             // Elapsed time after the step, and whether the S-IC is still on the stack.
             afterTick?.Invoke(vessel, universe.CurrentTime - liftoff, !sicSeparated);
