@@ -70,6 +70,11 @@ public sealed class EngineModelDefinition
     /// Null when unknown. The thrust model does not read it. Requires provenance.
     /// </summary>
     public double? ChamberPressurePa { get; set; }
+    /// <summary>
+    /// Distance (m) the exhaust runs dark from the nozzle exit before it burns in the air, for drawing.
+    /// Zero for an engine that sends no cool fuel-rich gas along its nozzle wall. Requires provenance.
+    /// </summary>
+    public double FlameFrontOffsetM { get; set; }
     public double MinimumThrottle { get; set; }
     public double MaximumThrottle { get; set; } = 1.0;
     /// <summary>
@@ -202,6 +207,10 @@ public sealed class EngineModelDefinition
             throw new InvalidDataException($"Engine model '{Id}' has an invalid chamber pressure.");
         if (ChamberPressurePa.HasValue)
             provenance?.RequireFields(Id, "chamberPressurePa");
+        if (!double.IsFinite(FlameFrontOffsetM) || FlameFrontOffsetM < 0.0)
+            throw new InvalidDataException($"Engine model '{Id}' has an invalid flame front.");
+        if (FlameFrontOffsetM > 0.0)
+            provenance?.RequireFields(Id, "flameFrontOffsetM");
         if (ExitAreaM2 is { } area && (!double.IsFinite(area) || area <= 0.0))
             throw new InvalidDataException($"Engine model '{Id}' has an invalid exit area.");
         if (NominalMassFlowKgS is { } flow && (!double.IsFinite(flow) || flow <= 0.0))

@@ -10,7 +10,8 @@ using Exosphere.Simulation.Propulsion;
 using Exosphere.Simulation.Visual;
 
 /// <summary>
-/// Engine-plume VFX for Starship + Super Heavy Raptor engines.
+/// Engine-plume VFX for Starship + Super Heavy Raptor engines. Every other vehicle's flames
+/// are in PlumeSystem.Flames.cs.
 ///
 /// Each engine ring is rendered as a layered plume:
 ///   • a shader-driven emissive cone (<see cref="assets/shaders/raptor_plume.gdshader"/>)
@@ -34,7 +35,7 @@ public partial class PlumeSystem : Node3D
         string InstanceId,
         Vector3 Position,
         float ExitRadius,
-        bool VacuumOptimized);
+        EngineModelDefinition Engine);
 
     // One render unit ≈ 2.8 metres in this project. Plume sizing below is in
     // render units, scaled relative to the engine bell radii VesselRenderer passes.
@@ -58,13 +59,11 @@ public partial class PlumeSystem : Node3D
         public float CoreScale;                      // radial scale of the visible inner core
         public bool  IsSuperHeavy;
         public bool  IsSkirt;
-        public string InstanceId = "";
         public EngineModelDefinition? Engine;       // null when the vessel does not say which engine burns here
     }
 
     private readonly List<PlumeUnit> _shUnits   = new();
     private readonly List<PlumeUnit> _shipUnits = new();
-    private readonly List<PlumeUnit> _genericUnits = new();
     private float _visualTimeSeconds;
     private bool _farFieldActive;
     private CelestialBody? _body;                   // body the vessel is at, sampled once per update
@@ -178,38 +177,9 @@ public partial class PlumeSystem : Node3D
         return part == null ? null : EngineModel(part, part.EngineStates.ElementAtOrDefault(index));
     }
 
-    private EngineModelDefinition? EngineModel(string instanceId) => DrawnVessel?.Parts.Parts
-        .Where(p => p.HasEngineRuntime)
-        .Select(p => EngineModel(p, p.EngineStates.FirstOrDefault(e => e.InstanceId == instanceId)))
-        .FirstOrDefault(model => model != null);
-
     private static EngineModelDefinition? EngineModel(Part part, EngineInstanceState? engine) =>
         engine != null && part.Definition.ResolvedEngineModels.TryGetValue(engine.EngineModelId, out var model)
             ? model : null;
-
-    public void SetupGenericCluster(IEnumerable<EnginePlumeMount> mounts)
-    {
-        foreach (var mount in mounts)
-        {
-            var unit = BuildUnit(
-                $"Engine_{mount.InstanceId.Replace(':', '_')}",
-                mount.Position.Y,
-                mount.ExitRadius,
-                length: mount.VacuumOptimized ? 8.5f : 5.8f,
-                count: 1,
-                core: mount.VacuumOptimized
-                    ? new Color(0.82f, 0.91f, 1.00f)
-                    : new Color(0.90f, 0.95f, 1.00f),
-                withLight: _genericUnits.Count == 0,
-                sh: false,
-                xPos: mount.Position.X,
-                zPos: mount.Position.Z,
-                tailRadius: mount.VacuumOptimized ? 0.22f : 0.10f);
-            unit.InstanceId = mount.InstanceId;
-            unit.Engine = EngineModel(mount.InstanceId);
-            _genericUnits.Add(unit);
-        }
-    }
 
     // ── Per-frame update ──────────────────────────────────────────────────
 
@@ -325,27 +295,10 @@ public partial class PlumeSystem : Node3D
         LastCoreOpacity = Mathf.Lerp(0.90f, 0.48f, expansion);
         LastBloom = PlumeBloom(pressureRatio);
         LastSheathOpacity = Mathf.Lerp(Mathf.Lerp(0.50f, 0.12f, expansion), BloomSheathOpacity, LastBloom);
-        for (int i = 0; i < _genericUnits.Count; i++)
-        {
-            var unit = _genericUnits[i];
-            float throttle = engineThrottles.TryGetValue(unit.InstanceId, out double value)
-                ? (float)System.Math.Clamp(value, 0.0, 1.0)
-                : 0f;
-            UpdateGroup(
-                _genericUnits,
-                throttle > 0.01f,
-                throttle,
-                expansion,
-                pressureRatio,
-                altitude,
-                1f,
-                start: i,
-                count: 1,
-                activeCount: throttle > 0.01f ? 1 : 0,
-                flickerPhase: _visualTimeSeconds,
-                flickerOffset: i * 0.71f, farField: farField);
-            LastMaximumThrottle = Mathf.Max(LastMaximumThrottle, throttle);
-        }
+        foreach (double throttle in engineThrottles.Values)
+            LastMaximumThrottle = Mathf.Max(LastMaximumThrottle, (float)throttle);
+        SampleGround();
+        UpdateFlames(engineThrottles);
         RefreshDiagnostics();
     }
 
@@ -372,6 +325,14 @@ public partial class PlumeSystem : Node3D
             sheathVisible |= unit.Cone.Visible;
             particlesVisible |= unit.Smoke.Emitting || unit.Dust.Emitting;
         }
+        foreach (var flame in VisibleFlames())
+        {
+            // A flame has no layers of its own and starts at the nozzle by construction.
+            visible++;
+            anchored++;
+            longest = Mathf.Max(longest, flame.LengthM * Units);
+            coreVisible = sheathVisible = true;
+        }
 
         VisibleUnitCount = visible;
         AnchoredUnitCount = anchored;
@@ -385,7 +346,6 @@ public partial class PlumeSystem : Node3D
     {
         foreach (var unit in _shUnits) yield return unit;
         foreach (var unit in _shipUnits) yield return unit;
-        foreach (var unit in _genericUnits) yield return unit;
     }
 
     private void SampleSurroundings(double ambientPressureRatio)

@@ -12,6 +12,7 @@
   "specificImpulseSeaLevelS": 265.4,
   "specificImpulseVacuumS": 304.0,
   "chamberPressurePa": 6777546,
+  "flameFrontOffsetM": 2.667,
   "minimumThrottle": 1.0,
   "maximumThrottle": 1.0,
   "gimbalRangeDeg": 6.0,

@@ -23,11 +23,12 @@ public static class ExhaustJet
 
     /// <summary>
     /// Diameter (m) of the fully expanded jet, from the momentum it carries: F = gamma M² p A.
-    /// Zero when the engine is off or its chamber pressure is unknown.
+    /// Zero when the engine is off, or when its chamber pressure is unknown and no other is given.
     /// </summary>
-    public static double DiameterM(EngineModelDefinition engine, double ambientPa, double throttle)
+    public static double DiameterM(EngineModelDefinition engine, double ambientPa, double throttle, double unknownChamberPa = 0.0)
     {
-        if (engine.ChamberPressurePa is not { } chamber || throttle <= 0.0) return 0.0;
+        double chamber = engine.ChamberPressurePa ?? unknownChamberPa;
+        if (chamber <= 0.0 || throttle <= 0.0) return 0.0;
         double mach = Mach(chamber * throttle, ambientPa);
         double thrust = EnginePerformanceEvaluator.Evaluate(engine, ambientPa, throttle).ThrustN;
         return mach <= 1.0 ? 0.0 : System.Math.Sqrt(4.0 * thrust

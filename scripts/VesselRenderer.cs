@@ -843,6 +843,8 @@ public partial class VesselRenderer : Node3D
                     enginePart.Definition.DiameterM * 0.32, 0.35, 0.95);
             bool vacuum = enginePart.Definition.IspVac
                 - enginePart.Definition.IspSL > 60.0;
+            if (!catalog.Models.TryGetValue(cluster.EngineModelId, out var model)) continue;
+            float plumeRadius = (float)(model.BellExitDiameterM * 0.5 ?? exitRadius);
             double exitY = partPosition.Y - enginePart.Definition.LengthM * 0.5;
             for (int i = 0; i < count; i++)
             {
@@ -853,7 +855,7 @@ public partial class VesselRenderer : Node3D
                     (float)((partPosition.Z + local.Z) / MetresPerUnit));
                 string id = enginePart.EngineStates[i].InstanceId;
                 plumeMounts.Add(new PlumeSystem.EnginePlumeMount(
-                    id, position, exitRadius / MetresPerUnit, vacuum));
+                    id, position, plumeRadius / MetresPerUnit, model));
                 if (!TryAddHistoricalEngineBell(id, position, cluster.EngineModelId))
                     AddGenericEngineBell(
                         id, position, exitRadius / MetresPerUnit, vacuum);

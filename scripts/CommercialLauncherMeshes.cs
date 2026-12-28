@@ -372,7 +372,7 @@ public partial class VesselRenderer
                 var position = new Vector3((float)(centre.X + mount.X), (float)(exitY + mount.Y),
                     (float)(centre.Z + mount.Z)) / MetresPerUnit;
                 string id = part.EngineStates[i].InstanceId;
-                plumeMounts.Add(new PlumeSystem.EnginePlumeMount(id, position, exitR / MetresPerUnit, vacuum));
+                plumeMounts.Add(new PlumeSystem.EnginePlumeMount(id, position, exitR / MetresPerUnit, model));
                 AddMetreMesh($"Bell_{id.Replace(':', '_')}", mesh, position);
             }
             AddMetreMesh(vacuum ? "ThrustStructure" : "EngineBase", vacuum
