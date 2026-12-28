@@ -26,14 +26,18 @@ public sealed class DatedEarthOrientationTests(ITestOutputHelper output)
         var earth = universe.GetBody("earth")!;
         using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(),
             "ExosphereSimulation.Tests", "Fixtures", "environment", "dated_launch_sites.json")));
-        var sites = LaunchSite.LoadAllFromDirectory(Path.Combine(Root(), "data", "launch_sites"));
         foreach (var c in fixture.RootElement.GetProperty("cases").EnumerateArray())
         {
             string id = c.GetProperty("site").GetString()!;
             double tdb = c.GetProperty("tdb_s").GetDouble();
             universe.SetCurrentTime(tdb);
             Assert.Equal(tdb, earth.StateTime);
-            var site = sites[id];
+            // The ground point SPICE was asked for: a pad that moves later does not change what SPICE said about it.
+            var site = new LaunchSite
+            {
+                Id = id, BodyId = "earth", Latitude = c.GetProperty("latitude_deg").GetDouble(),
+                Longitude = c.GetProperty("longitude_deg").GetDouble(), Altitude = c.GetProperty("altitude_m").GetDouble(),
+            };
             var relative = site.GetPosition(earth, tdb) - earth.Position;
             var expected = ReadVector(c.GetProperty("position_m"));
             double error = (relative - expected).Magnitude;

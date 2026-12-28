@@ -14,6 +14,9 @@
     0.0
    ],
    "note": "Apollo 11 launch (SP-238)",
+   "latitude_deg": 28.608389,
+   "longitude_deg": -80.604333,
+   "altitude_m": 3.0,
    "tdb_s": -961280840.252859,
    "position_m": [
     3043283.641763881,
@@ -37,6 +40,9 @@
     39.0
    ],
    "note": "Friendship 7 launch",
+   "latitude_deg": 28.4911,
+   "longitude_deg": -80.5465,
+   "altitude_m": 3.0,
    "tdb_s": -1194815506.9120495,
    "position_m": [
     2082075.2415950769,
@@ -60,6 +66,9 @@
     0.0
    ],
    "note": "Starship Flight 4 launch",
+   "latitude_deg": 25.9972,
+   "longitude_deg": -97.1566,
+   "altitude_m": 1.0,
    "tdb_s": 770950269.1847751,
    "position_m": [
     5663620.027488594,

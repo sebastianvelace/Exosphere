@@ -46,7 +46,8 @@ def main():
         body = np.array(spiceypy.georec(math.radians(site["longitude"]), math.radians(site["latitude"]),
                                         site["altitude"] / 1000.0, A / 1000.0, (A - B) / A)) * 1000.0
         state = np.array(spiceypy.sxform("ITRF93", "J2000", tdb)) @ np.concatenate([body, np.zeros(3)])
-        rows.append({"site": site_id, "utc": list(utc), "note": note, "tdb_s": tdb,
+        rows.append({"site": site_id, "utc": list(utc), "note": note, "latitude_deg": site["latitude"],
+                     "longitude_deg": site["longitude"], "altitude_m": site["altitude"], "tdb_s": tdb,
                      "position_m": (to_sim @ state[:3]).tolist(), "velocity_mps": (to_sim @ state[3:]).tolist()})
     OUT.write_text(json.dumps({
         "generator": "tools/envdata/fixtures/dated_launch_sites.py",
