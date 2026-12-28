@@ -230,18 +230,26 @@ public partial class Universe
             : throw new ArgumentOutOfRangeException(nameof(value));
     }
 
-    private void AdvanceClock(double step)
+    private void AdvanceClock(double step) => CurrentTime = ClockAfter(step, out _clockCompensation);
+
+    /// <summary>
+    /// What the clock will read after <paramref name="step"/>. The bodies must be placed at this
+    /// epoch, not at <c>CurrentTime + step</c>: when the clock returns the rounding it carried the
+    /// two differ by one unit (0.12 µs in 1969), and a vessel left next to the Earth of one epoch
+    /// and read next to the Earth of the other moves 3.6 mm that no force gave it.
+    /// </summary>
+    private double ClockAfter(double step) => ClockAfter(step, out _);
+
+    private double ClockAfter(double step, out double compensation)
     {
-        if (_clockCompensation == 0.0 && System.Math.Abs(CurrentTime) < CompensatedClockThresholdSeconds)
-        {
-            CurrentTime += step;
-            return;
-        }
+        compensation = _clockCompensation;
         double t = CurrentTime, s = t + step;
-        _clockCompensation += System.Math.Abs(t) >= System.Math.Abs(step) ? (t - s) + step : (step - s) + t;
-        double folded = s + _clockCompensation;
-        _clockCompensation -= folded - s;
-        CurrentTime = folded;
+        if (compensation == 0.0 && System.Math.Abs(t) < CompensatedClockThresholdSeconds)
+            return s;
+        compensation += System.Math.Abs(t) >= System.Math.Abs(step) ? (t - s) + step : (step - s) + t;
+        double folded = s + compensation;
+        compensation -= folded - s;
+        return folded;
     }
 
     /// <summary>
@@ -1918,7 +1926,8 @@ public partial class Universe
     private void TickPhysics(double dt)
     {
         // 1. Propagate celestial bodies on Keplerian rails
-        Environment.Ephemeris.PropagateAll(_bodies, CurrentTime + dt);
+        double targetTime = ClockAfter(dt);
+        Environment.Ephemeris.PropagateAll(_bodies, targetTime);
 
         // 2. Integrate each active vessel with RK4.
         // Snapshot the count: structural breakup may append debris mid-loop. New
@@ -1977,7 +1986,7 @@ public partial class Universe
                     continue;
                 }
                 // Commands wake an epoch-correct payload before full integration.
-                MaterializePassivePayload(vessel, batchEpoch, CurrentTime + dt);
+                MaterializePassivePayload(vessel, batchEpoch, targetTime);
                 _passivePayloadBatch.Remove(vessel);
             }
 
@@ -2261,8 +2270,8 @@ public partial class Universe
     private void TickPhysicsMixed(double dt)
     {
         // All celestial bodies on rails
-        Environment.Ephemeris.PropagateAll(_bodies, CurrentTime + dt);
-        double targetTime = CurrentTime + dt;
+        double targetTime = ClockAfter(dt);
+        Environment.Ephemeris.PropagateAll(_bodies, targetTime);
 
         // Structural breakup may append debris; preserve the old snapshot semantics
         // by capturing the starting count while avoiding a list allocation per substep.
@@ -2541,7 +2550,7 @@ public partial class Universe
         Vector3d framedVelocity =
             refBody.Velocity + relativeVelocity;
 
-        double evaluationTime = CurrentTime + dt;
+        double evaluationTime = ClockAfter(dt);
         var waterBefore = EvaluateWaterContact(vessel, refBody, framedPosition, framedVelocity, evaluationTime);
         var contactBefore = EvaluateLandingContact(
             vessel, refBody, framedPosition, framedVelocity);
@@ -2649,7 +2658,7 @@ public partial class Universe
         vessel.LastVariableMassStatus = "water-frozen";
         vessel.Position = body.Position+(vessel.Position-startPosition);
         vessel.Velocity = body.Velocity+(vessel.Velocity-startVelocity);
-        double evaluationTime = CurrentTime+dt;
+        double evaluationTime = ClockAfter(dt);
         var frameAcceleration = GetReferenceBodyRailAcceleration(body);
         Physics.RigidBody6DofState finalAbsolute;
         vessel.BeginCoupledPhysicsStep(dt, body, DistributedAerodynamicsEnabled, PhysicalBodyFlapsEnabled);
@@ -2707,7 +2716,7 @@ public partial class Universe
     {
         var (referenceStartPosition, referenceStartVelocity) =
             BodyStateAt(refBody, CurrentTime);
-        double evaluationTime = CurrentTime + dt;
+        double evaluationTime = ClockAfter(dt);
         Vector3d frameAcceleration = GetReferenceBodyRailAcceleration(refBody);
 
         vessel.DockedSecondaryMassKg = DockedSecondaryMass(vessel);

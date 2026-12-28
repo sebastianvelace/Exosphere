@@ -72,18 +72,12 @@ public sealed class WarpForceParityTests(ITestOutputHelper output)
             universe.Tick(Math.Min(frame, (end - universe.CurrentTime) / scale));
     }
 
-    /// <summary>
-    /// A frame the 1969 clock represents exactly. Its resolution is 0.12 µs, and in real-time flight
-    /// a 20 ms step that is not a whole number of those leaves the vessel behind the Earth by the
-    /// rounding times 30 km/s: 28 mm/s, 50 m in the half hour compared here. That belongs to
-    /// off-rails flight, not to the coast under test.
-    /// </summary>
-    private const double ExactFrame = 1.0 / 64.0;
-
     [Theory]
-    [InlineData(30.0)]
-    [InlineData(55.0)]
-    public void ThirtyTranslunarMinutesAreTheSameAtX1AndX100(double getHours)
+    [InlineData(30.0, 60.0)]
+    [InlineData(55.0, 60.0)]
+    [InlineData(30.0, 30.0)]
+    [InlineData(30.0, 144.0)]
+    public void ThirtyTranslunarMinutesAreTheSameAtX1AndX100(double getHours, double framesPerSecond)
     {
         var (reference, launch) = Apollo11World();
         double start = launch + getHours * 3600.0, end = start + 1800.0;
@@ -96,13 +90,14 @@ public sealed class WarpForceParityTests(ITestOutputHelper output)
             universe.SetSimulationTime(start);
             var vessel = Eagle();
             Release(universe, vessel, position, velocity);
-            Warp(universe, warp, end, ExactFrame);
+            Warp(universe, warp, end, 1.0 / framesPerSecond);
             Assert.Equal(warp >= 10.0, vessel.IsOnRails);
             return vessel.CenterOfMass - universe.GetBody("earth")!.Position;
         }
 
         double difference = (Fly(100.0) - Fly(1.0)).Magnitude;
-        output.WriteLine($"GET {getHours} h: x1 and x100 end {difference:F3} m apart after 30 min.");
+        output.WriteLine($"GET {getHours} h, {framesPerSecond} frames per second: x1 and x100 end "
+            + $"{difference:F4} m apart after 30 min.");
         Assert.True(difference < 10.0, $"x1 and x100 end {difference:F1} m apart after 30 min.");
     }
 

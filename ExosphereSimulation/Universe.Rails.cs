@@ -17,7 +17,7 @@ public partial class Universe
 
     private void TickRails(double dt)
     {
-        Environment.Ephemeris.PropagateAll(_bodies, CurrentTime + dt);
+        Environment.Ephemeris.PropagateAll(_bodies, ClockAfter(dt));
         foreach (var vessel in _vessels)
         {
             if (IsDockedSecondary(vessel))
@@ -77,7 +77,7 @@ public partial class Universe
     // ── Vessel on-rails propagation ───────────────────────────────────────
 
     private void PropagateVesselOnRails(Vessel vessel, double dt) =>
-        PropagateVesselOnRails(vessel, CurrentTime, CurrentTime + dt);
+        PropagateVesselOnRails(vessel, CurrentTime, ClockAfter(dt));
 
     /// <summary>
     /// Force-free coast. The path in <see cref="Vessel.Coast"/> belongs to the centre of mass,
