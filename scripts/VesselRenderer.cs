@@ -119,6 +119,7 @@ public partial class VesselRenderer : Node3D
         }
         else if (hasFalcon9 || hasNewGlenn) BuildCommercialLauncher(vessel);
         else                           BuildGenericVessel(vessel);
+        PairEngineRigs(vessel);
         AddFrostShells(vessel);
         AddChild(new VesselCloudOcclusion { Name = "VesselCloudOcclusion" });
     }
@@ -277,6 +278,7 @@ public partial class VesselRenderer : Node3D
         }
 
         UpdateFlaps();
+        UpdateEngineRigs();
 
         _landingGearMotionDelta += System.Math.Max(0.0, delta);
         _landingGearStateTimer -= System.Math.Max(0.0, delta);
@@ -771,6 +773,13 @@ public partial class VesselRenderer : Node3D
             _bellMat.EmissionEnabled = firing;
             _bellMat.Emission = new Color(1.0f, 0.42f, 0.12f);
             _bellMat.EmissionEnergyMultiplier = t * 0.65f;
+        }
+        if (_bellInsideMat != null)
+        {
+            // The gas of its own flame lights the inner wall, most of all near the throat.
+            _bellInsideMat.EmissionEnabled = firing;
+            _bellInsideMat.Emission = new Color(1.0f, 0.62f, 0.28f);
+            _bellInsideMat.EmissionEnergyMultiplier = t * 1.2f;
         }
         if (_throatMat != null)
         {
@@ -1405,6 +1414,7 @@ public partial class VesselRenderer : Node3D
         _throatMat.EmissionEnabled = true;
         // Powerhead plumbing: greenish-grey inconel/steel.
         _powerMat  ??= Mat(new Color(0.34f, 0.35f, 0.33f), 0.88f, 0.40f);
+        if (AddRaptorModel(name, pos, exitR, vacuum: bellRings >= 8)) return;
 
         float topR = throatR * 1.25f;        // bell radius at its top (near throat)
 
@@ -1504,6 +1514,7 @@ public partial class VesselRenderer : Node3D
         _skyFillLight = null;
         _vehicleLightsSuperHeavy = false;
         _flapRigs.Clear();
+        _engineRigs.Clear();
         _frostBands.Clear();
         _frostShells.Clear();
         _landingLegRigs.Clear();

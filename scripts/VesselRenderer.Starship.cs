@@ -99,6 +99,7 @@ public partial class VesselRenderer
         // Propellant reaches from the aft section to the payload bay.
         AddFrostBands("Ship", "tank", skirtY + M(StarshipAirframe.AftSectionTopM), skirtY + 32.9f * U, leewardOnly: true);
         AddLeewardDetails(skirtY, detailSteel);
+        AddStarshipDetail("HullDetails", "ShipHullDetails", new Vector3(0f, skirtY, 0f));
 
         foreach (int side in new[] { 1, -1 })
         {
@@ -302,18 +303,22 @@ public partial class VesselRenderer
         AddKit(name, kit, skirtY);
     }
 
-    // The bells end level with the skirt edge: nothing hangs below it on the flown ship.
+    // The bells end inside the skirt: nothing hangs below its edge on the flown ship.
     private void BuildShipEngineBay(float skirtY, Material soot)
     {
         var bay = new HistGeo();
         const float wall = (float)StarshipAirframe.HullRadiusM - 0.06f;
         // From the skirt edge up the inner wall and across the aft dome, seen from below.
-        bay.Lathe([new(0f, 4.4f), new(2.4f, 4.8f), new(3.6f, 5.4f), new(wall, 6.0f), new(wall, 0f), new(wall + 0.06f, 0f)], 48);
+        bool detailed = AddStarshipDetail("AftBay", "ShipAftBay", new Vector3(0f, skirtY, 0f));
+        Vector2[] dome = detailed
+            ? [new(0f, 5.5f), new(1.6f, 5.6f), new(3.2f, 6.3f), new(wall, 7.0f)]
+            : [new(0f, 4.4f), new(2.4f, 4.8f), new(3.6f, 5.4f), new(wall, 6.0f)];
+        bay.Lathe([.. dome, new(wall, 0f), new(wall + 0.06f, 0f)], 48);
         AddGeo("ShipEngineBay", bay, soot, new Transform3D(Basis.FromScale(Vector3.One * U), new Vector3(0f, skirtY, 0f)));
 
-        const float vacR = 2.82f * U, slR = 1.49f * U;
-        const float vacExitR = 0.43f, slExitR = 0.25f;
-        float vacExitY = skirtY + 0.05f * U, slExitY = skirtY + 1.0f * U;
+        float vacR = M(StarshipAirframe.VacuumEngineRingM), slR = M(StarshipAirframe.SeaLevelEngineRingM);
+        float vacExitR = M(StarshipAirframe.VacuumEngineExitRadiusM), slExitR = M(StarshipAirframe.SeaLevelEngineExitRadiusM);
+        float vacExitY = skirtY + M(StarshipAirframe.VacuumEngineExitM), slExitY = skirtY + M(StarshipAirframe.SeaLevelEngineExitM);
         for (int i = 0; i < 3; i++)
         {
             float a = i * Mathf.Tau / 3f + Mathf.Pi / 3f;

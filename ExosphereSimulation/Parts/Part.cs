@@ -1195,7 +1195,7 @@ public class Part
     /// orthonormal basis is built around it and the same sine tilt is applied within the
     /// plane perpendicular to it; this branch is synthetic/general-purpose.
     /// </summary>
-    private static Vector3d TiltDirection(
+    internal static Vector3d TiltDirection(
         Vector3d baseDirection, double gimbalXDeg, double gimbalZDeg)
     {
         double ax = gimbalXDeg * MathUtils.DEG_TO_RAD;

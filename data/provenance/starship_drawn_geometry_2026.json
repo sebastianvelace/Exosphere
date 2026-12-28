@@ -73,6 +73,36 @@
       "variant": "Super Heavy Block 2 (Flight 7), picture only",
       "conditions": "Skirt edge and engine circles are the V3 measurements. Chines (4.95-23.8 m, at 45 deg to the tower-arm sides), raceway (14.3-60.5 m) and the 24 vent slots keep the stations drawn before.",
       "uncertainty": "+/-3 m in station; no Block 2 photogrammetry"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "shipEngineCircles",
+      "status": "estimated",
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), starbase/ship_v3_modular.blend; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starship V3 ship, picture only",
+      "conditions": "Engine axes at 2.95 m (vacuum) and 0.85 m (sea level), exits 0.55 m and 1.55 m above the skirt edge, exit radii 1.16 m and 0.65 m. The simulated mounts stay at 2.65 m and 0.55 m; each drawn engine turns and burns with the simulated one of its circle.",
+      "uncertainty": "The author's reading, no photogrammetry of the ship's engine bay. The sea-level bells would touch below 0.75 m"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "raptorShape",
+      "status": "estimated",
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), starbase/ship_v3_modular.blend; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Raptor 3 sea level and vacuum, picture only",
+      "conditions": "Bell, powerhead, feed lines and actuators of the author's Raptor 3, scaled to the drawn exit. Joint 3.0 m above the exit. Flight 7 shows the same shape although it flew Raptor 2, which had more lines outside. The walls stay dark while burning because methane cools them.",
+      "uncertainty": "The booster engine is 3.1 m long here and 2.9 +/-0.15 m in the photographs"
+    },
+    {
+      "dataId": "starship-drawn-geometry",
+      "field": "shipSmallParts",
+      "status": "estimated",
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), starbase/ship_v3_modular.blend; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starship V3 ship, picture only",
+      "conditions": "Ring frames, stringers and heat shield of the engine bay, attitude jets, skirt vents and stringer belts. Hull, flaps, catch pins, payload door and docking housings keep their measured places.",
+      "uncertainty": "Positions are the author's reading"
     }
   ]
 }

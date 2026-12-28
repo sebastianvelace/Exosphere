@@ -8,7 +8,7 @@ provenance record is upgraded to `published` with a cited source.
 | Status | Records |
 | --- | ---: |
 | calibrated | 311 |
-| estimated | 333 |
+| estimated | 336 |
 | derived | 164 |
 | regulatory_envelope | 5 |
 | published | 172 |
@@ -611,6 +611,9 @@ provenance record is upgraded to `published` with a cited source.
 | starship-drawn-geometry | flight7BoosterDetails |  | +/-3 m in station; no Block 2 photogrammetry | Wikipedia 'SpaceX Super Heavy': 1.8 m vented interstage on boosters since the second flight, 71 m booster; docs/research/starship_aero/data/v3_booster_geometry_photogrammetry.json for the parts shared with V3 | starship_drawn_geometry_2026.json |
 | starship-drawn-geometry | flight7FinStationM | 66.5 | +/-2 m in station, +/-20% in size; no dimensions are published | spacecraft-models/starship dimensions.md: the V3 fins (65.35 m) sit lower on the booster than the earlier ones | starship_drawn_geometry_2026.json |
 | starship-drawn-geometry | forwardHingeAzimuthDeg | 94.5 | +/-5 deg; the photographs' best value is 98 deg, 0.21 m further to leeward | spacecraft-models/starship dimensions.md photogrammetry (98 +/- 5 deg), docs/research/starship_aero/data/v3_ship_geometry_photogrammetry.json | starship_drawn_geometry_2026.json |
+| starship-drawn-geometry | raptorShape |  | The booster engine is 3.1 m long here and 2.9 +/-0.15 m in the photographs | SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), starbase/ship_v3_modular.blend; assets/third_party/spacex_blender/NOTICE.md | starship_drawn_geometry_2026.json |
+| starship-drawn-geometry | shipEngineCircles |  | The author's reading, no photogrammetry of the ship's engine bay. The sea-level bells would touch below 0.75 m | SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), starbase/ship_v3_modular.blend; assets/third_party/spacex_blender/NOTICE.md | starship_drawn_geometry_2026.json |
+| starship-drawn-geometry | shipSmallParts |  | Positions are the author's reading | SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), starbase/ship_v3_modular.blend; assets/third_party/spacex_blender/NOTICE.md | starship_drawn_geometry_2026.json |
 | starship-drawn-geometry | superHeavyCatchPins |  | V3 pins are 0.7 m lower than photographed | docs/research/starship_aero/data/v3_booster_geometry_photogrammetry.json (pins hang 0.27 m below the fins, underside near 64.8 m); simulated contact height from data/parts/super_heavy_v3_*.json and super_heavy.json | starship_drawn_geometry_2026.json |
 | starship-drawn-geometry | superHeavyV3Details |  | +/-50% on each of these dimensions | docs/research/starship_aero/data/v3_booster_geometry_photogrammetry.json | starship_drawn_geometry_2026.json |
 | starship-flight-12-v3-2026-05-22 | vehicleEnvelope |  | ±2 m length, ±20% dry mass and propellant; not SpaceX acceptance data | Exosphere restricted public-data Flight 12 engineering reconstruction | starship_flight12_v3_2026.json |

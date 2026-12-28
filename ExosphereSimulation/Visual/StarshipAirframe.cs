@@ -50,6 +50,11 @@ public static class StarshipAirframe
         PivotStationM: 9.9, HingeBottomM: 0.3, HingeBottomRadiusM: HullRadiusM, HingeTopM: 15.0, HingeTopRadiusM: HullRadiusM,
         TipBottom: new(3.85, 0.0), TipTop: new(3.85, 8.3), RootThicknessM: 0.7, TipThicknessM: 0.35);
 
+    // Ship engines: circle of the axes, exit plane above the skirt edge and exit radius. One vacuum engine
+    // stands on the tiled side and one sea-level engine on the leeward side.
+    public const double VacuumEngineRingM = 2.95, VacuumEngineExitM = 0.55, VacuumEngineExitRadiusM = 1.16;
+    public const double SeaLevelEngineRingM = 0.85, SeaLevelEngineExitM = 1.55, SeaLevelEngineExitRadiusM = 0.65;
+
     /// <summary>Outer radius of the ship's skin at a station above the skirt edge.</summary>
     public static double ShipRadiusAt(double stationM) =>
         VehicleVisualPhysics.TangentOgiveRadius((stationM - NoseBaseM) / NoseLengthM, HullRadiusM, NoseLengthM);
