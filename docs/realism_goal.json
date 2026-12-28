@@ -1001,7 +1001,7 @@
      "reality": "Falcon 9 drops its fairing once aerodynamic heating is below 1,135 W/m2, and its second stage then burns to cutoff at about 8.5 min (CRS-29: 8:33).",
      "source": "Falcon User's Guide, https://www.spacex.com/media/falcon-users-guide-2025-05-09.pdf (threshold read through search excerpt); https://www.nasa.gov/blogs/commercialresupply/2023/11/09/nasas-spacex-crs-29-countdown-and-ascent-milestones-2/",
      "tolerance": "Every catalogue vehicle reaches a stable orbit, or its real suborbital profile, with [L] and no other input",
-     "now": "Falcon 9 and New Glenn reach orbit with the launch key alone. A Saturn V in free flight is lost: the generic guidance drops the S-II with 33 t of oxygen left and the S-IVB falls back at 6.9 km/s.",
+     "now": "Falcon 9 and New Glenn reach orbit with the launch key alone. So do both Saturn Vs in free flight (196 x 180 km), on their flown sequence. Redstone, Atlas and Titan in free flight are lost under the generic guidance.",
      "status": "open",
      "evidence": []
     }

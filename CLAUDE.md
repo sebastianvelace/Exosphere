@@ -130,14 +130,14 @@ Important implemented systems:
   then negative (1969 ≈ −9.6e8 s), so never treat t < 0 as invalid and compare epochs with
   `SimulationClock.SameEpoch`. Saves record `EphemerisId`. Plan: `docs/physics/environment_and_recalibration_plan.md`
 - The Saturn Vs fly published loads and event times (`SaturnVAscentSchedule`, range time): the count lights the F-1s at
-  `IgnitionLeadSeconds` and the director releases the arms on the flown clock. Whoever flies the S-II calls `OperateSiiEngines` (centre cutoff and
-  mixture step, `Part.LowMixture`). `gimbalResponseM1S/M2S2`, `lowMixture` and `boostFlowGain` are sourced engine fields; an engine part repeats the
+  `IgnitionLeadSeconds` and the arms let go on the flown clock. `SaturnVAscentController` is the only ascent of that rocket: the director, [G]/[L] in
+  free flight and the tests step it and carry out the splits it reports. `gimbalResponseM1S/M2S2`, `lowMixture` and `boostFlowGain` are sourced engine fields; an engine part repeats the
   mixture ratio of its model. `SaturnVFlownAscentTests` holds both flights to NASA SP-4029, pad to injection.
 - `throttleableMaximum` in an engine JSON marks an engine that cannot run between its throttle range and full thrust (the LM
   descent engine). `LunarPoweredDescent` flies the phases of NASA TN D-6846 to a ground point fixed at PDI; refit its two
   calibrated targets if PDI altitude, range or thrust change. Dated missions fly the lunar field (`MissionEnvironment`).
 - [G] and [H] fly Falcon 9 and New Glenn with `Flight/CommercialAscentController` and `data/flight_profiles/*_ascent_*.json`; other vehicles keep
-  the fixed gains (`AscentProgram`), which lose a Saturn V in free flight. Historical missions start with [L] or [T] and fly their director
+  the fixed gains (`AscentProgram`), which lose Redstone, Atlas and Titan in free flight. Historical missions start with [L] or [T] and fly their director
 - A part may declare `separation_motors` and `falls_off_after_s`: `Vessel.Stage()` starts `Part.StageClockS`, and the owner of the vessels detaches
   what `TakePartDueToFallOff()` hands over
 - Life support comes from `life_support` in the part JSON; a cabin without it flies uncrewed. Loss of signal is not loss of control: a crewed

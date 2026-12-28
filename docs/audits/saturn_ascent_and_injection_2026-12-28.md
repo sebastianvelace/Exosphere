@@ -38,10 +38,18 @@ times of the schedule. The pitch-over of each vehicle was calibrated earlier. Th
 In the game the injection burned 340.6 s on Apollo 11 and 318.6 s on Apollo 8, both to the planned cutoff. The count lights
 the F-1s 6.4 s (Apollo 11) or 6.6 s (Apollo 8) before zero, and the arms let go 0.3 s after it.
 
+## Free flight
+
+The generic [G] lost every Saturn V: it knew neither the event times nor the mixture step, and the stack hit the ground at 6.3 km/s.
+`SaturnVAscentController` now flies the sequence for the mission director, for [G] and [L] in free flight, and for the tests.
+In the game both vehicles reach 196 x 180 km with one key. A mission saved at T+260 s and resumed from the menu
+reaches its parking orbit and its injection plan.
+
 ## Open
 
 - Maximum q comes 4.4 s (AS-506) and 5.1 s (AS-503) early, near 11 km instead of 13.5 km. The goal allows 5 s, so `ascent-1` stays open.
 - AS-503 leaves the S-II 40 m/s slow with 2.7 t more aboard, and enters orbit 6 s late.
 - The second S-IVB start uses the 3 s fuel lead of the first; the flight used 8 s. Hydrogen boil-off in orbit (about 1.1 t) is not modelled.
 - Other engines, Raptors included, still use an acceleration-limited gimbal. Changing it requires a new Flight 15 catch qualification.
-- A Saturn V in free flight under the generic [G] has not been flown again since these changes.
+- An autopilot engaged after more than 35 s of vertical climb by hand does not reach orbit: the turn starts too late.
+- Redstone, Atlas and Titan in free flight crash under the generic [G].
