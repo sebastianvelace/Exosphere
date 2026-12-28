@@ -124,7 +124,7 @@ internal static class SaturnVAscentFlight
                         new Vector3d(separationRateRadPerS, 0.0, 0.5 * separationRateRadPerS));
                 }
                 vessel.Throttle = siiSeparated || elapsed >= siiStart && elapsed < schedule.SiiCutoffSeconds ? 1.0 : 0.0;
-                if (vessel.PartDueToFallOff is { } interstage)
+                if (vessel.TakePartDueToFallOff() is { } interstage)
                     universe.AddVessel(vessel.DeployPayload(interstage.InstanceId, "interstage", Vector3d.Zero)!);
                 if (siiSeparated && ClosedLoopInsertionGuidance.IsInserted(
                         vessel, earth, MinimumParkingPeriapsisM, universe.CurrentTime))

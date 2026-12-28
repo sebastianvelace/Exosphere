@@ -31,10 +31,12 @@ public class SeparationMotorTests
     [Fact] // Apollo Flight Journal: 0.5 s, 0.7 s and 1.4 s after the cutoff, and 30 s after the first separation
     public void As506PartsItsStagesInThePublishedSequence()
     {
+        Vessel? flown = null;
         double cutoff = double.NaN, ullage = double.NaN, separation = double.NaN, start = double.NaN, ring = double.NaN;
         SaturnVAscentFlight.Fly(variantFile: "apollo11_saturn5_as506_1969.json", untilElapsedSeconds: 200.0,
             afterTick: (vessel, elapsed, _) =>
             {
+                flown = vessel;
                 var interstage = vessel.Parts.Parts.FirstOrDefault(p => p.Definition.HasVehicleRole("sic_sii_interstage"));
                 bool sic = vessel.Parts.Parts.Any(p => p.Definition.HasVehicleRole("sic_tank"));
                 void Mark(ref double time, bool now) { if (now && double.IsNaN(time)) time = elapsed; }
@@ -44,6 +46,7 @@ public class SeparationMotorTests
                 Mark(ref start, !sic && vessel.Throttle > 0.0);
                 Mark(ref ring, !sic && interstage == null);
             });
+        Assert.DoesNotContain(flown!.Parts.Parts, p => p.StageClockS != null);
         Assert.InRange(ullage - cutoff, 0.3, 0.7);
         Assert.InRange(separation - cutoff, 0.5, 0.9);
         Assert.InRange(start - cutoff, 1.2, 1.6);

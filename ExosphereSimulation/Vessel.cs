@@ -2138,7 +2138,12 @@ public partial class Vessel
 
         var debris = CreateDebrisVessel(detached, Name + " (debris)");
         StartStageClock(decoupler!);
-        foreach (var part in detached.Parts) StartStageClock(part);
+        foreach (var part in detached.Parts)
+        {
+            StartStageClock(part);
+            // What leaves with the spent stage stays on it.
+            if (part.Definition.FallsOffAfterS > 0.0) part.StageClockS = null;
+        }
 
         // Every part keeps its place at the instant of separation; each fragment's datum
         // moves to its own new lowest point and inherits the rigid-body velocity there.

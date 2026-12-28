@@ -23,11 +23,19 @@ public partial class Vessel
     }
 
     /// <summary>
-    /// Part whose clock has run out and must leave the vehicle; the owner of the vessels detaches it
-    /// with <see cref="DeployPayload"/>.
+    /// Part whose clock has run out and must leave the vehicle now, handed over once; the owner of the
+    /// vessels detaches it with <see cref="DeployPayload"/>.
     /// </summary>
-    public Part? PartDueToFallOff => Parts.Parts.FirstOrDefault(part =>
-        part.Definition.FallsOffAfterS > 0.0 && part.StageClockS >= part.Definition.FallsOffAfterS);
+    public Part? TakePartDueToFallOff()
+    {
+        foreach (var part in Parts.Parts)
+        {
+            if (!(part.Definition.FallsOffAfterS > 0.0 && part.StageClockS >= part.Definition.FallsOffAfterS)) continue;
+            part.StageClockS = null;
+            return part;
+        }
+        return null;
+    }
 
     /// <summary>Lights the separation motors of the part and starts the count to its own release.</summary>
     public static void StartStageClock(Part part)
