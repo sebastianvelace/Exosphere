@@ -62,12 +62,10 @@ public partial class ReentryPlasmaController : Node3D
     {
         public MeshInstance3D Mesh = null!;
         public ShaderMaterial Mat = null!;
-        public Vector3d LocalPosition;
-        public Vector3 BaseScale;
         public float Weight;
         public float Delay;
-        public string? AnchorName;
-        public Node3D? Anchor;
+        public string Flap = "";
+        public MeshInstance3D? Blade;
     }
 
     // Heat-flux thresholds (W/m²). Below FLUX_THRESH there is no visible plasma;
@@ -368,21 +366,14 @@ public partial class ReentryPlasmaController : Node3D
 
     private void BuildLocalizedEdgeGlows()
     {
-        const float shipSpanScale = (2f + 11.5f + 4.357f) / 21.25f;
-        // Fallback positions; when available, the live renderer flap transforms own the anchors.
-        AddEdgeGlow("FwdFlapLeftHeat",  new Vector3(-1.62f, 15.35f * shipSpanScale,  1.12f),
-            new Vector3(0.14f, 1.95f, 0.14f), weight: 0.80f, delay: 0.10f);
-        AddEdgeGlow("FwdFlapRightHeat", new Vector3(-1.62f, 15.35f * shipSpanScale, -1.12f),
-            new Vector3(0.14f, 1.95f, 0.14f), weight: 0.80f, delay: 0.13f);
-
-        AddEdgeGlow("AftFlapLeftHeat",   new Vector3(-1.78f, 3.85f * shipSpanScale,  1.25f),
-            new Vector3(0.22f, 4.05f, 0.22f), weight: 0.78f, delay: 0.14f);
-        AddEdgeGlow("AftFlapRightHeat",  new Vector3(-1.78f, 3.85f * shipSpanScale, -1.25f),
-            new Vector3(0.22f, 4.05f, 0.22f), weight: 0.78f, delay: 0.17f);
+        // The drawn flap blades own position, shape and attitude: no blade, no glow.
+        AddEdgeGlow("FwdFlapLeftHeat", "FwdFlapL", weight: 0.80f, delay: 0.10f);
+        AddEdgeGlow("FwdFlapRightHeat", "FwdFlapR", weight: 0.80f, delay: 0.13f);
+        AddEdgeGlow("AftFlapLeftHeat", "AftFlapL", weight: 0.78f, delay: 0.14f);
+        AddEdgeGlow("AftFlapRightHeat", "AftFlapR", weight: 0.78f, delay: 0.17f);
     }
 
-    private void AddEdgeGlow(string name, Vector3 position, Vector3 baseScale,
-        float weight, float delay)
+    private void AddEdgeGlow(string name, string flap, float weight, float delay)
     {
         var mat = new ShaderMaterial
         {
@@ -397,9 +388,6 @@ public partial class ReentryPlasmaController : Node3D
         var glow = new MeshInstance3D
         {
             Name = name,
-            Mesh = new CylinderMesh { TopRadius = 0.9f, BottomRadius = 0.9f, Height = 1f, RadialSegments = 16 },
-            Position = position,
-            Scale = baseScale,
             Visible = false,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             MaterialOverride = mat,
@@ -410,18 +398,9 @@ public partial class ReentryPlasmaController : Node3D
         {
             Mesh = glow,
             Mat = mat,
-            LocalPosition = new Vector3d(position.X, position.Y, position.Z),
-            BaseScale = baseScale,
             Weight = weight,
             Delay = delay,
-            AnchorName = name switch
-            {
-                "FwdFlapLeftHeat" => "FwdFlapL",
-                "FwdFlapRightHeat" => "FwdFlapR",
-                "AftFlapLeftHeat" => "AftFlapL",
-                "AftFlapRightHeat" => "AftFlapR",
-                _ => null,
-            },
+            Flap = flap,
         });
     }
 
@@ -435,7 +414,9 @@ public partial class ReentryPlasmaController : Node3D
         foreach (var edge in _edgeGlows)
         {
             float k = Mathf.Clamp((edgeBase - edge.Delay) / (1f - edge.Delay), 0f, 1f);
-            if (!shown || k <= 0.01f)
+            if (edge.Blade == null || !GodotObject.IsInstanceValid(edge.Blade) || !edge.Blade.IsInsideTree())
+                edge.Blade = _vesselFrame?.GetNodeOrNull<MeshInstance3D>(edge.Flap);
+            if (!shown || k <= 0.01f || edge.Blade is not { } blade)
             {
                 SetEdgeVisible(edge, false);
                 continue;
@@ -443,28 +424,10 @@ public partial class ReentryPlasmaController : Node3D
 
             k *= edge.Weight * focus * flicker * flapBoost;
             SetEdgeVisible(edge, true);
-            edge.Mesh.Position = ToGodot(edge.LocalPosition);
-            OrientYAxis(edge.Mesh, Vector3.Up);
-            if (edge.AnchorName != null && _vesselFrame != null)
-            {
-                if (edge.Anchor == null || !GodotObject.IsInstanceValid(edge.Anchor))
-                    edge.Anchor = _vesselFrame.GetNodeOrNull<Node3D>(edge.AnchorName);
-                if (edge.Anchor != null)
-                {
-                    edge.Mesh.Position = edge.Anchor.Position + Vector3.Left * 0.08f;
-                    edge.Mesh.Basis = edge.Anchor.Basis;
-                    if (edge.Anchor is MeshInstance3D blade)
-                    {
-                        edge.Mesh.Mesh = blade.Mesh;
-                        edge.Mesh.Position = blade.Position;
-                        edge.Mesh.Scale = blade.Scale;
-                        edge.Mat.SetShaderParameter("halo_size", 0.06f);
-                        edge.Mat.SetShaderParameter("flow_dir", blade.Basis.Inverse() * flowDir);
-                    }
-                }
-            }
-            if (edge.Anchor is not MeshInstance3D)
-                edge.Mesh.Scale = edge.BaseScale * (0.75f + 0.35f * k);
+            edge.Mesh.Mesh = blade.Mesh;
+            edge.Mesh.Transform = blade.Transform;
+            edge.Mat.SetShaderParameter("halo_size", 0.06f);
+            edge.Mat.SetShaderParameter("flow_dir", blade.Basis.Inverse() * flowDir);
             // Stagnation heating scales ~1/sqrt(nose radius): a flap leading edge runs much
             // hotter than the barrel, so it keeps glowing after the broad sheath fades.
             edge.Mat.SetShaderParameter("heat_level",
@@ -520,21 +483,5 @@ public partial class ReentryPlasmaController : Node3D
         if (_vesselFrame == null) return;
         Position = _vesselFrame.Position;
         Quaternion = _vesselFrame.Quaternion;
-    }
-
-    // Rotate a mesh whose local +Y should point along <paramref name="dir"/>.
-    private static void OrientYAxis(Node3D node, Vector3 dir)
-    {
-        if (dir.LengthSquared() < 1e-6f) return;
-        Vector3 up   = dir.Normalized();
-        Vector3 axis = Vector3.Up.Cross(up);
-        if (axis.LengthSquared() < 1e-6f)
-        {
-            // Parallel and antiparallel vectors both have a zero cross product.
-            node.Basis = up.Y >= 0f ? Basis.Identity : new Basis(Vector3.Right, Mathf.Pi);
-            return;
-        }
-        float angle = Vector3.Up.AngleTo(up);
-        node.Basis = new Basis(axis.Normalized(), angle);
     }
 }

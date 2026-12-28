@@ -1486,7 +1486,11 @@ public partial class VesselRenderer : Node3D
 
     private void ClearNodes()
     {
-        foreach (var child in GetChildren()) child.QueueFree();
+        foreach (var child in GetChildren())
+        {
+            RemoveChild(child); // frees its name, which the entry glow looks up on the rebuilt hull
+            child.QueueFree();
+        }
         _partNodes.Clear();
         _parachuteVisuals.Clear();
         _tileZoneMats.Clear();

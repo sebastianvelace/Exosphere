@@ -90,9 +90,9 @@ void fragment() {
         float incidence = dot(normalize(surface_normal), normalize(flow_dir));
         mask = smoothstep(-0.12, 0.55, incidence) * mix(0.04, 0.72, rim);
         mask *= smoothstep(0.20, 0.72, n1 * 0.65 + n2 * 0.35);
-        // Flap leading-edge streaks read hot magenta at low heating and whiten at peak.
+        // Flap streaks read hot magenta and whiten only where they are bright enough to saturate a camera: the edge.
         col = mix(col, mix(vec3(1.0, 0.20, 0.80), vec3(1.0, 0.89, 0.96),
-            smoothstep(0.35, 0.85, t)), edge_magenta);
+            smoothstep(0.35, 0.85, t) * mask), edge_magenta);
         gain = 5.0;
     }
     ALBEDO = col * gain;
