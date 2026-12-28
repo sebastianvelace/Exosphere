@@ -22,7 +22,8 @@ const float MIN_READABLE_FLOOR = 0.012;
 varying vec3 v_local_position;
 
 void vertex() {
-	v_local_position = VERTEX;
+	// Metres along the grid fixed to Mars, not the place in the patch, which moves.
+	v_local_position = vec3(UV.x, 0.0, UV.y);
 }
 
 vec2 terrain_hash(vec2 p) {
@@ -53,8 +54,10 @@ float terrain_fbm(vec2 p) {
 }
 
 void fragment() {
-	vec3 N = normalize(NORMAL);
-	vec3 V = normalize(VIEW);
+	// The patch thins out over the globe towards its edge.
+	if (COLOR.a < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))) discard;
+	vec3 N = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float ndl = dot(N, normalize(sun_dir));
 	float day = smoothstep(-0.12, 0.22, ndl);
 	float floor_term = max(night_floor, MIN_READABLE_FLOOR);

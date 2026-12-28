@@ -189,7 +189,7 @@ public static class PlanetMaterials
                     detailScale: 5.5f, roughness: 1.0f);
 
             case "mars":
-                return RockyBody(
+                var mars = RockyBody(
                     surface: new Color(0.62f, 0.31f, 0.17f),
                     detail:  new Color(0.34f, 0.16f, 0.10f),   // darker maria/lowlands
                     detailScale: 4.0f, roughness: 0.97f,
@@ -199,6 +199,8 @@ public static class PlanetMaterials
                     // nightside. A small earthshine proxy keeps the limb readable
                     // without changing direct solar response or low-altitude terrain.
                     dayGain: 0.92f, nightFloor: 0.012f);
+                ((ShaderMaterial)mars).SetShaderParameter("true_depth", true);
+                return mars;
 
             case "venus":
                 return SmoothCloudBody(

@@ -11,6 +11,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 shader_type spatial;
 #include "res://assets/shaders/earth_geometry.gdshaderinc"
+#include "res://assets/shaders/backdrop_depth.gdshaderinc"
+// The globe is drawn small and near. A body with terrain at true scale needs its true depth, or
+// the globe comes out in front of the hills.
+uniform bool true_depth = false;
 // Unshaded: this shader does its own day/night lighting, so bypass Godot's light loop
 // (the 1.5-energy DirectionalLight would otherwise relight it to white).
 render_mode cull_back, unshaded;
@@ -111,6 +115,9 @@ void vertex() {
 
 void fragment() {
     if (earth_occludes_backdrop(v_world_pos - CAMERA_POSITION_WORLD)) discard;
+	DEPTH = true_depth
+		? physical_backdrop_depth(VERTEX * physical_depth_scale, PROJECTION_MATRIX)
+		: FRAGCOORD.z;
 	vec3 p = normalize(v_local);
 	vec3 N = normalize(v_world_normal);
 	vec3 L = normalize(sun_dir);

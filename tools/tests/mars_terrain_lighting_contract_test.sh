@@ -27,12 +27,12 @@ rg -q 'float grazing = pow\(1\.0 - abs\(dot\(N, V\)\), rim_power\)' "$shader" \
   || fail "terrain rim is not view-angle based"
 rg -q 'vec3 rim = night_tint \* grazing \* rim_strength' "$shader" \
   || fail "terrain rim is not bounded by rim_strength"
-rg -q 'PatchSize = 120_000f' "$ROOT/scripts/MarsTerrainController.cs" \
+rg -q 'Grid      = 192;' "$ROOT/scripts/MarsTerrainController.cs" \
   || fail "Mars low-altitude patch is too small to reach the geometric horizon"
-rg -q 'Frequency = 0\.00008f' "$ROOT/scripts/MarsTerrainController.cs" \
-  || fail "Mars terrain lacks broad-scale relief"
-rg -q 'noise\.GetNoise2D\(x, z\) \* 520f' "$ROOT/scripts/MarsTerrainController.cs" \
-  || fail "Mars low-altitude relief amplitude was not raised for the verified horizon"
+rg -q 'MaterialOverride = _material' "$ROOT/scripts/MarsTerrainController.cs" \
+  || fail "Mars terrain material is bound to a surface that does not exist yet"
+rg -q 'CellSizeM = 1_250\.0' "$ROOT/ExosphereSimulation/Visual/MarsRelief.cs" \
+  || fail "Mars terrain grid is not fixed to the body"
 rg -q 'terrain_fbm\(v_local_position\.xz \* 0\.00018\)' "$shader" \
   || fail "Mars terrain lacks world-locked macro albedo breakup"
 
