@@ -210,7 +210,7 @@ public static class SaveSystem
                 SimulationBridge.WarpLevels,
                 value => System.Math.Abs(value - save.TimeScale) < 1e-9);
             bridge.SetWarpIndex(warpIndex >= 0 ? warpIndex : 0);
-            bridge.RebuildActiveVesselRenderer();
+            bridge.RebuildVesselRenderers();
 
             if (!string.IsNullOrWhiteSpace(save.Mission.Phase)
                 && Enum.TryParse(

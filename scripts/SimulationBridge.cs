@@ -845,7 +845,6 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         {
             if (!SaveSystem.LoadGame(intent.SaveSlot))
                 throw new InvalidDataException($"Could not continue save '{intent.SaveSlot}'.");
-            RebuildActiveVesselRenderer();
             return;
         }
 
@@ -1211,6 +1210,20 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         var vessel = ActiveVessel;
         if (vessel == null) return;
         EnsureActiveVesselPresentation(vessel);
+    }
+
+    /// <summary>Draws every vessel of a loaded flight: the active one and those it left behind.</summary>
+    public void RebuildVesselRenderers()
+    {
+        var root = GetTree().Root;
+        var floating = root.FindChild("FloatingOrigin", true, false) as FloatingOrigin;
+        floating?.UnregisterVesselNodes();
+        if (root.FindChild("Vessels", true, false) is Node3D vesselsNode)
+            foreach (var stale in vesselsNode.GetChildren().OfType<VesselRenderer>())
+                if (stale != _vesselRenderer) stale.QueueFree();
+        RebuildActiveVesselRenderer();
+        foreach (var vessel in Universe.Vessels)
+            if (vessel != ActiveVessel && !vessel.IsDestroyed) SpawnDebrisRenderer(vessel, "Loaded_");
     }
 
     /// <summary>
