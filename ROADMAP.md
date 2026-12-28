@@ -206,8 +206,11 @@ puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regener
   llama propia de cada combustible, cielos de la Luna, Marte y la Tierra según su aire, Falcon 9 y New Glenn hasta la órbita
   con su secuencia publicada, partidas que se reanudan con su guía y consumo real de la tripulación. 34 de 100 criterios
   cumplidos. Medidas y límites en [`docs/audits/realism_round2_2026-12-28.md`](docs/audits/realism_round2_2026-12-28.md).
-- **Prioridad detectada en la ronda 2:** el Apollo 11 no completa la inyección hacia la Luna dentro del juego: llega a la
-  órbita con poco combustible en la S-IVB y gira durante el encendido.
+- **Ascenso e inyección lunar del Saturn V (2026-12-28):** Apollo 8 y Apollo 11 completan la inyección dentro del juego. El
+  actuador medido de los motores, los pesos, cargas y proporciones de mezcla publicados y el encendido 6,4 s antes de cero
+  dejan el ascenso cerca del vuelo real: la S-II del AS-506 se apaga a los 548,2 s, como la real, y quedan 75,4 t en órbita
+  contra 75,7. 35 de 100 criterios cumplidos. Medidas y pendientes en
+  [`docs/audits/saturn_ascent_and_injection_2026-12-28.md`](docs/audits/saturn_ascent_and_injection_2026-12-28.md).
 - **Pendiente detectado en la ronda 1:** el vuelo en tiempo real de una misión con fecha deriva 28 mm/s respecto del viaje
   sin motores; un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la altura del sitio).
 

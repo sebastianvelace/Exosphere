@@ -261,6 +261,32 @@ and cut off on the flown periapsis (`SaturnVAscentScenarioTests`: 181 x 195 km a
 ~67.8 t left for TLI). The open-loop S-IC elevation program it replaced paid ~660 m/s of steering
 loss; transonic drag costs only ~35 m/s.
 
+Both Saturn Vs fly on the published record of their own flight (NASA SP-4029; sources per value in
+`data/provenance`), and `SaturnVFlownAscentTests` compares the result with it. AS-506, flight and
+simulation: S-IC speed 2,403 and 2,402 m/s, S-II speed 6,516 and 6,506 m/s, S-IVB first cutoff T+699.3
+and T+701.8 s, 75.7 and 75.4 t left in orbit, injection burn 346.8 and 341.3 s. What that takes:
+
+- **Stage weights** at ground ignition, dry, propellant and other items, stage by stage.
+- **Hold-down.** The arms let go 6.7 s after the first F-1 ignites (`IsHoldDownReleaseDue`). The start ramp
+  burns the 39.3 t that the flight evaluation takes off before first motion.
+- **F-1 flow growth** (`boostFlowGain`). The F-1 is unregulated: its rating holds at standard pump inlet
+  pressure and it exceeds it in flight. The fraction, 3.7 %, comes from the largest S-IC acceleration. It
+  grows as ambient pressure falls, which is an assumption; it puts Mach 1 within 0.5 s of the flight, and a
+  constant flow puts it 2.4 s early. Specific impulse does not change.
+- **Mixture ratio.** The feed burns the ratio of the part, and the part carries the ratio of its engine.
+  With 5.0 instead of 5.5 the S-II dropped 13.6 t of oxygen and the S-IVB paid for it.
+- **Mixture-ratio step** (`lowMixture`, `Part.LowMixture`). The S-II valves step to the low ratio at 443.45 s
+  (AS-503) and 494.84 s (AS-506): a quarter less thrust and 0.7 % more specific impulse.
+- **J-2 start.** Fuel lead (1 s on the S-II, 3 s on the S-IVB), 90 % thrust 2.5 s after ignition.
+- **Gimbal servo** (`Propulsion/GimbalServo`, `gimbalResponseM1S`, `gimbalResponseM2S2`). The Saturn V
+  actuators follow β/βc = 1/(m₂s² + m₁s + 1) with the coefficients of NASA TN D-5869, figure 28, integrated
+  in closed form with the rate limit and the stops. The previous limit on angular acceleration, 6°/s² without
+  a source, delayed the J-2 enough for the oxygen slosh to drive the injection into a tumble.
+
+Known differences: maximum dynamic pressure comes 4 to 5 s early and 2.5 km low, and AS-503 leaves the S-II
+40 m/s slow with 2.7 t more aboard. The second S-IVB start uses the fuel lead of the first (3 s, 8 s in flight).
+Hydrogen boil-off in parking orbit, about 1.1 t, is not modelled.
+
 Each Saturn V flies its own ascent schedule (`SaturnVAscentSchedule`). Apollo 11 was flown on
 AS-503's clock. That cut AS-506's S-IC 8 s early with ~160 t of propellant aboard, left it low
 and flat on AS-503's pitch-over, and the S-II then paid ~1 km/s of gravity loss. The S-IVB
@@ -272,21 +298,16 @@ reached TLI with 30 t instead of ~72 t, ran dry halfway through the injection, a
   is exhausted. Otherwise unusable oxidizer just above the aggregate residual could trap
   the schedule until its clock guard, leaving about 13 s without first-stage thrust.
   `SaturnVAscentScheduleTests` covers the inventory cases and the actual staged ascent;
-  it preserves the residual, source separation delay and clock-only AS-503 schedule.
-- Its S-IC burns down to its flown 32.0 t cutoff residual, since OECO was LOX depletion.
-- Its pitch-over retains the existing 80-degree calibration. Native cutoff trajectory,
-  flight mixture variation and ground-start inventory remain F6 reconstruction work.
+  it preserves the residual and the source separation delay.
+- Both S-ICs burn down to their flown cutoff residual (33.0 and 32.0 t).
+- Its pitch-over retains the existing 80-degree calibration.
 - The S-II centre engine cuts at T+460.6 s, and the S-II separates as soon as it burns out
   instead of coasting to the clock.
 - Its J-2s use the flight reconstruction (S-IVB 4204 N·s/kg and 901 kN; S-II 4150 N·s/kg and
   5.14 MN; MPR-SAT-FE-69-9), not the 421 s catalogue rating.
 - A burn now stops with `propellant-depleted` when thrust vanishes.
-- The 4.3 t "derived allocation" that closes NASA's ignition total moved from the SLA to the
-  S-IC. In the SLA it rode all the way to TLI, which the flight's 135,669 kg insertion mass
-  rules out; the SLA itself weighed 4,009 lb.
-
-`SaturnVAscentScenarioTests` checks that AS-506 inserts at T+684 s with 72.9 t in the S-IVB,
-3,380 m/s for a 3,182 m/s TLI (flight: T+709 s, 75.7 t).
+- The published stage weights close NASA's ignition total by themselves; the 4.3 t "derived allocation"
+  that used to close it is gone.
 
 Lunar launches hold on the pad for a launch window (`Navigation/LunarLaunchWindow`). Historical
 missions fly on their own date (`Campaign/MissionEnvironment`, environment plan E5: launch

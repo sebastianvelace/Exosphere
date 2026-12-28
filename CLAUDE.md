@@ -129,6 +129,10 @@ Important implemented systems:
   and fly it (`Campaign/MissionEnvironment`, applied by `SimulationBridge`); absolute epochs are
   then negative (1969 ≈ −9.6e8 s), so never treat t < 0 as invalid and compare epochs with
   `SimulationClock.SameEpoch`. Saves record `EphemerisId`. Plan: `docs/physics/environment_and_recalibration_plan.md`
+- The Saturn Vs fly published loads and event times (`SaturnVAscentSchedule`, range time): the count lights the F-1s at
+  `IgnitionLeadSeconds` and the director releases the arms on the flown clock. Whoever flies the S-II calls `OperateSiiEngines` (centre cutoff and
+  mixture step, `Part.LowMixture`). `gimbalResponseM1S/M2S2`, `lowMixture` and `boostFlowGain` are sourced engine fields; an engine part repeats the
+  mixture ratio of its model. `SaturnVFlownAscentTests` holds both flights to NASA SP-4029, pad to injection.
 - `throttleableMaximum` in an engine JSON marks an engine that cannot run between its throttle range and full thrust (the LM
   descent engine). `LunarPoweredDescent` flies the phases of NASA TN D-6846 to a ground point fixed at PDI; refit its two
   calibrated targets if PDI altitude, range or thrust change. Dated missions fly the lunar field (`MissionEnvironment`).

@@ -11,11 +11,11 @@ owner can give, such as a dataset, a licensed recording or a decision. Rules: no
 result is forced, and a value without a source is marked as an estimate. A criterion that turns out to be wrong is
 corrected with its source, never dropped in silence. If a later change breaks a met criterion, it goes back to `open`.
 
-**34 met, 66 open, 0 blocked, of 100.**
+**35 met, 65 open, 0 blocked, of 100.**
 
 | Front | Met | Open | Blocked |
 | --- | ---: | ---: | ---: |
-| [Ascent](#ascent) | 2 | 6 | 0 |
+| [Ascent](#ascent) | 3 | 5 | 0 |
 | [Orbit and the Moon](#orbit-and-the-moon) | 5 | 4 | 0 |
 | [Entry and landing](#entry-and-landing) | 0 | 8 | 0 |
 | [Spacecraft systems](#spacecraft-systems) | 3 | 6 | 0 |
@@ -32,8 +32,8 @@ corrected with its source, never dropped in silence. If a later change breaks a 
 
 | Id | Criterion | Real value | Tolerance | In the simulator | Status | Evidence or need |
 | --- | --- | --- | --- | --- | --- | --- |
-| ascent-1 | Saturn V boost: Mach 1, max-Q and S-IC cutoff state | AS-506: Mach 1 at 66.3 s; max q 735.17 psf (35.2 kPa) at 83.0 s and 13.57 km; S-IC outboard cutoff (OECO) 66.1 km, 2,764 m/s space-fixed. AS-503: Mach 1 at 61.5 s; max q 776.9 psf (37.2 kPa) at 78.9 s; OECO 65.75 km, 2,713 m/s. (NASA SP-4029, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-20_Ascent_Data.htm , Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm in the same folder) | q within 5 %, times within 5 s, cutoff altitude within 5 %, cutoff speed within 2 % | Headless flight of the game's guidance. AS-506: Mach 1 at 66.6 s, max q 33.6 kPa at 78.1 s and 11.0 km, OECO 68.9 km and 2,781 m/s. AS-503: Mach 1 at 62.2 s, max q 36.1 kPa at 74.8 s, OECO 57.9 km and 2,544 m/s. | open |  |
-| ascent-2 | Saturn V S-II cutoff time and speed | AS-506: 548.22 s, 6,916 m/s, 187.3 km. AS-503: 524.04 s, 6,821 m/s, 191.5 km. (https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm) | 5 s, 1 % speed, 5 km | AS-506: 525.5 s, 6,811 m/s, 191.7 km. AS-503: 512.8 s, 6,594 m/s, 190.7 km. | open |  |
+| ascent-1 | Saturn V boost: Mach 1, max-Q and S-IC cutoff state | AS-506: Mach 1 at 66.3 s; max q 735.17 psf (35.2 kPa) at 83.0 s and 13.57 km; S-IC outboard cutoff (OECO) 66.1 km, 2,764 m/s space-fixed. AS-503: Mach 1 at 61.5 s; max q 776.9 psf (37.2 kPa) at 78.9 s; OECO 65.75 km, 2,713 m/s. (NASA SP-4029, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-20_Ascent_Data.htm , Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm in the same folder) | q within 5 %, times within 5 s, cutoff altitude within 5 %, cutoff speed within 2 % | AS-506: Mach 1 at 66.8 s, max q 34.1 kPa at 78.6 s, OECO 65.2 km and 2,785 m/s. AS-503: Mach 1 at 61.1 s, max q 36.9 kPa at 73.8 s, OECO 66.2 km and 2,721 m/s. Only the time of max q on AS-503 is outside: 5.1 s early. | open |  |
+| ascent-2 | Saturn V S-II cutoff time and speed | AS-506: 548.22 s, 6,916 m/s, 187.3 km. AS-503: 524.04 s, 6,821 m/s, 191.5 km. (https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm) | 5 s, 1 % speed, 5 km | AS-506: 548.2 s, 6,924 m/s, 191.2 km. AS-503: 524.0 s, 6,800 m/s, 191.4 km. | met | `ExosphereSimulation.Tests/SaturnVFlownAscentTests.cs`, `docs/audits/saturn_ascent_and_injection_2026-12-28.md` |
 | ascent-3 | Friendship 7 insertion orbit and ascent loads | SECO about 301 s; 100 x 162.2 statute miles (161 x 261 km); max q 982 psf (47.0 kPa) (https://www.nasa.gov/missions/mercury/mercury-atlas-6/) | 10 km on each apsis, 10 % on q | Game flight: SECO on time, orbit 111.7 x 398.4 km. Max q in the headless flights is 36.9 to 37.1 kPa. | open |  |
 | ascent-4 | Freedom 7 apogee, range and landing point | Apogee 187.5 km, range 487 km, landing 27.23 N 75.88 W, max q 580 psf (27.8 kPa) (https://nasa.gov/mission/mercury-redstone-3-freedom-7/ and https://en.wikipedia.org/wiki/Mercury-Redstone_3) | 10 km apogee, 30 km landing point, 10 % on q | Game capsule at 2.45 km under parachute is at 29.62 N 76.09 W: 455 km from the pad on bearing 72 deg, 267 km from the real point. Headless apogee 180 to 186 km, max q 23.5 kPa. | open |  |
 | ascent-5 | Payload fairing leaves on time and only the upper stage reaches orbit | Falcon 9 PACE: fairing off at T+4:15, about 1 min 45 s after second-stage start. New Glenn NG-2 plan: T+3:50. (https://science.nasa.gov/blogs/pace/2024/02/08/key-milestones-for-launch-of-tonights-pace-mission-from-florida and https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade) | fairing off within 30 s of the reference; payload intact in orbit | Both halves leave and only the payload, tank and engine reach orbit. Falcon 9 releases at its published time; New Glenn 41 s before the NG-2 clock, against 30 s allowed. | open |  |

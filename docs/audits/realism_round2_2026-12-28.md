@@ -42,7 +42,8 @@ draw calls.
 
 ## Known defects
 
-- **Apollo 11 cannot reach the Moon in the game.** The S-IVB reaches the parking orbit with 69.5 t of propellant for a
+- **Apollo 11 cannot reach the Moon in the game.** Fixed the same day, see
+  [`saturn_ascent_and_injection_2026-12-28.md`](saturn_ascent_and_injection_2026-12-28.md). As found in this round: the S-IVB reaches the parking orbit with 69.5 t of propellant for a
   planned injection of 3,202 m/s, runs out of oxygen, and turns at 0.4 to 0.6 rad/s during the burn. The version before
   this round does the same, so round 1 or earlier caused it. The unit tests do not see it: they start from an ideal state.
 - A Saturn V in free flight does not reach orbit under the generic [G]: it drops the S-II with 33 t of oxygen left.

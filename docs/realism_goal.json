@@ -20,7 +20,7 @@
      "reality": "AS-506: Mach 1 at 66.3 s; max q 735.17 psf (35.2 kPa) at 83.0 s and 13.57 km; S-IC outboard cutoff (OECO) 66.1 km, 2,764 m/s space-fixed. AS-503: Mach 1 at 61.5 s; max q 776.9 psf (37.2 kPa) at 78.9 s; OECO 65.75 km, 2,713 m/s.",
      "source": "NASA SP-4029, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-20_Ascent_Data.htm , Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm in the same folder",
      "tolerance": "q within 5 %, times within 5 s, cutoff altitude within 5 %, cutoff speed within 2 %",
-     "now": "Headless flight of the game's guidance. AS-506: Mach 1 at 66.6 s, max q 33.6 kPa at 78.1 s and 11.0 km, OECO 68.9 km and 2,781 m/s. AS-503: Mach 1 at 62.2 s, max q 36.1 kPa at 74.8 s, OECO 57.9 km and 2,544 m/s.",
+     "now": "AS-506: Mach 1 at 66.8 s, max q 34.1 kPa at 78.6 s, OECO 65.2 km and 2,785 m/s. AS-503: Mach 1 at 61.1 s, max q 36.9 kPa at 73.8 s, OECO 66.2 km and 2,721 m/s. Only the time of max q on AS-503 is outside: 5.1 s early.",
      "status": "open",
      "evidence": []
     },
@@ -30,9 +30,12 @@
      "reality": "AS-506: 548.22 s, 6,916 m/s, 187.3 km. AS-503: 524.04 s, 6,821 m/s, 191.5 km.",
      "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm and Apollo_08d_Ascent_Phase.htm",
      "tolerance": "5 s, 1 % speed, 5 km",
-     "now": "AS-506: 525.5 s, 6,811 m/s, 191.7 km. AS-503: 512.8 s, 6,594 m/s, 190.7 km.",
-     "status": "open",
-     "evidence": []
+     "now": "AS-506: 548.2 s, 6,924 m/s, 191.2 km. AS-503: 524.0 s, 6,800 m/s, 191.4 km.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/SaturnVFlownAscentTests.cs",
+      "docs/audits/saturn_ascent_and_injection_2026-12-28.md"
+     ]
     },
     {
      "id": "ascent-3",
