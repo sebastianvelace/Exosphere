@@ -35,7 +35,7 @@ has 'solar_visibility' "$shader" \
   "scaled Earth solar visibility gate is missing"
 has 'night_floor : hint_range(0.0, 0.16)' "$shader" \
   "scaled Earth night floor is not bounded"
-has 'night_floor", 0.12f' "$materials" \
+has 'EarthNightFloor = 0.12f' "$materials" \
   "scaled Earth night floor calibration is not explicit"
 has 'uniform float ocean_sky_fill_strength' "$shader" \
   "scaled Earth ocean sky fill is not explicitly bounded"

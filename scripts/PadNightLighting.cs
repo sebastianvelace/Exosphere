@@ -1,6 +1,7 @@
 namespace Exosphere.Game;
 
 using System.Collections.Generic;
+using Exosphere.Simulation.Visual;
 using Godot;
 
 /// <summary>
@@ -10,6 +11,7 @@ using Godot;
 /// <item>work lights strung up every tower, mast, deck and arm (one MultiMesh, one draw call);</item>
 /// <item>red aircraft-warning beacons on the tallest structures, blinking in sync;</item>
 /// <item>visible light cones under the floodlights in humid coastal air;</item>
+/// <item>searchlights around the vehicle, as on the rollout and launch nights of Apollo 17;</item>
 /// <item>cryogenic venting around the vehicle while it is loaded on the pad, day or night.</item>
 /// </list>
 /// Structures are found by name in the parent complex, so Starbase, LC-39 and LC-36 all get
@@ -28,7 +30,18 @@ public partial class PadNightLighting : Node3D
     /// </summary>
     public static double PracticalLuminanceFloor { get; private set; }
 
+    /// <summary>
+    /// Share of the land's night floor and town lights that is left while the eye is adapted to the pad lights.
+    /// Both belong to a dark-adapted eye: whole, they made the marsh brighter beside a lit pad than by day.
+    /// </summary>
+    public static float CountrysideNightFactor { get; private set; } = 1f;
+
+    // Still far above moonlight, which is hundreds of times weaker than pad lights: the coast must stay legible.
+    private const float LitPadCountryside = 0.06f;
     private const float U = 1f / 2.8f;
+    // Presentation levels, not photometry: no published intensity or position of the real searchlights was found.
+    private const float SearchlightLevel = 0.5f;
+    private static readonly float[] SearchlightAzimuthsDeg = { 75f, 180f, -75f }; // from the tower, so it blocks none
     private const float LightSpacingM = 4.5f;
     private const int MaxWorkLights = 3000;
     private const float BeaconPeriodSeconds = 1.5f;
@@ -41,6 +54,8 @@ public partial class PadNightLighting : Node3D
 
     private readonly List<MeshInstance3D> _cones = new();
     private readonly List<StandardMaterial3D> _ventMaterials = new();
+    private readonly List<SpotLight3D> _searchlights = new();
+    private float _aimedLengthM = float.NaN;
     private MultiMeshInstance3D? _workLights;
     private MultiMeshInstance3D? _beacons;
     private StandardMaterial3D? _beaconMaterial;
@@ -77,6 +92,7 @@ public partial class PadNightLighting : Node3D
         }
         if (complex is LaunchPadController pad)
             foreach (var flood in pad.NightFloodlights) AttachCone(flood);
+        BuildSearchlights();
         BuildVents();
         ApplyNight(false);
         GD.Print($"[PadNightLighting] work lights={lights.Count} beacons={beacons.Count} "
@@ -87,16 +103,20 @@ public partial class PadNightLighting : Node3D
     {
         NightGlowFloor = 0f;
         PracticalLuminanceFloor = 0.0;
+        CountrysideNightFactor = 1f;
     }
 
     public override void _Process(double delta)
     {
         bool night = SunController.SolarPhase is "CIVIL_TWILIGHT" or "NAUTICAL_TWILIGHT"
             or "ASTRONOMICAL_TWILIGHT" or "NIGHT";
-        bool onPad = SimulationBridge.Instance?.ActiveVessel is { } vessel
-            && vessel.GetAltitude(SimulationBridge.Instance.Universe.GetDominantBody(vessel.Position)) < 3_000.0;
+        // The active vessel is the render origin: a night splashdown elsewhere is not beside this pad.
+        bool onPad = GetParent<Node3D>() is { } complex && complex.IsVisibleInTree()
+            && complex.GlobalPosition.Length() < 3_000f * U;
         bool lit = night && onPad;
         if (_lastNight != lit) ApplyNight(lit);
+        AimSearchlights();
+        AdaptCountryside(lit, delta);
 
         if (lit && _beaconMaterial != null)
         {
@@ -116,11 +136,70 @@ public partial class PadNightLighting : Node3D
         if (_beacons != null) _beacons.Visible = lit;
         if (_beaconGlow != null) _beaconGlow.Visible = lit;
         foreach (var cone in _cones) cone.Visible = lit;
+        foreach (var light in _searchlights) light.Visible = lit;
         bool day = SunController.SolarPhase == "DAY";
         foreach (var vent in _ventMaterials)
             vent.AlbedoColor = day ? new Color(0.95f, 0.96f, 1f) : new Color(0.62f, 0.60f, 0.58f);
         NightGlowFloor = lit ? 0.45f : 0f;
         PracticalLuminanceFloor = lit ? 0.1 : 0.0;
+    }
+
+    /// <summary>The land dims when the pad lights come on and returns as the eye recovers its night sensitivity.</summary>
+    private static void AdaptCountryside(bool lit, double delta)
+    {
+        // Until about -3 degrees the sky still lights the land as strongly as the pad lights do.
+        float dark = 1f - Mathf.SmoothStep(-12f, -3f, (float)SunController.SolarElevationDegrees);
+        float target = lit ? Mathf.Lerp(1f, LitPadCountryside, dark) : 1f;
+        float recovery = 1f - (float)System.Math.Exp(-delta / ExposureAdaptation.DarkAdaptationSeconds);
+        float factor = Mathf.Min(target, Mathf.Lerp(CountrysideNightFactor, target, recovery));
+        if (Mathf.Abs(factor - target) < 1e-3f) factor = target;
+        if (factor == CountrysideNightFactor) return;
+        CountrysideNightFactor = factor;
+        FloatingOrigin.EarthGlobeMaterial?.SetShaderParameter("night_floor", PlanetMaterials.EarthNightFloor * factor);
+        FloatingOrigin.EarthGlobeMaterial?.SetShaderParameter("night_lights", PlanetMaterials.EarthNightLights * factor);
+    }
+
+    private void BuildSearchlights()
+    {
+        for (int i = 0; i < SearchlightAzimuthsDeg.Length; i++)
+        {
+            var light = new SpotLight3D
+            {
+                Name = $"VehicleSearchlight{i + 1}",
+                LightColor = new Color(1f, 0.96f, 0.90f),
+                SpotAngleAttenuation = 2f,
+                ShadowEnabled = false,
+            };
+            AddChild(light);
+            _searchlights.Add(light);
+        }
+    }
+
+    /// <summary>Stands the searchlights around the vehicle at its own scale and fits each beam from base to nose.</summary>
+    private void AimSearchlights()
+    {
+        if (SimulationBridge.Instance?.ActiveVessel is not { } vessel) return;
+        float lengthM = (float)vessel.VehicleLength;
+        bool resized = vessel.IsGroundHeld && Mathf.Abs(lengthM - _aimedLengthM) > 1f;
+        if (!float.IsNaN(_aimedLengthM) && !resized) return;
+        _aimedLengthM = lengthM;
+
+        const float lampHeightM = 3f;
+        float distanceM = Mathf.Max(40f, 0.9f * lengthM);
+        float baseM = (float)GetParent<LaunchPadController>().VehicleInterfaceElevationM - lampHeightM;
+        float low = Mathf.Atan2(baseM, distanceM);
+        float high = Mathf.Atan2(baseM + lengthM, distanceM);
+        for (int i = 0; i < _searchlights.Count; i++)
+        {
+            var light = _searchlights[i];
+            var outward = new Vector3(_towerSideX, 0f, 0f).Rotated(Vector3.Up, Mathf.DegToRad(SearchlightAzimuthsDeg[i]));
+            light.Position = (outward * distanceM + Vector3.Up * lampHeightM) * U;
+            light.Basis = Basis.LookingAt(-outward + Vector3.Up * Mathf.Tan(0.5f * (low + high)), Vector3.Up);
+            light.SpotAngle = Mathf.RadToDeg(0.75f * (high - low));
+            light.SpotRange = 3f * distanceM * U;
+            // Spot lights fall with the distance to the first power here: keep the level on the hull.
+            light.LightEnergy = SearchlightLevel * distanceM * U;
+        }
     }
 
     /// <summary>Work lights on the vertical edges of every tall structure; beacons on their tops.</summary>
@@ -138,7 +217,9 @@ public partial class PadNightLighting : Node3D
             var top = box.Position.Y + box.Size.Y;
             if (heightM > 12f)
             {
-                towerXs.Add(box.GetCenter().X);
+                // Lightning masts surround the pad and tanks stand anywhere: only the tower tells its side.
+                if (heightM > 30f && !mesh.Name.ToString().StartsWith("Lightning", System.StringComparison.Ordinal))
+                    towerXs.Add(box.GetCenter().X);
                 // Four vertical edges for wide structures, one line for thin masts and columns,
                 // always stood off the steel: a lamp inside a column is hidden by it.
                 var middle = new Vector2(box.GetCenter().X, box.GetCenter().Z);
@@ -371,8 +452,7 @@ void fragment() {
         _baseVent.Emitting = loaded;
         _sideVent.Emitting = loaded;
         if (!loaded || vessel == null) return;
-        // The complex sits at -interface elevation, so the vehicle datum is at local y = interface.
-        float baseY = -Position.Y - GetParent<Node3D>().Position.Y;
+        float baseY = (float)GetParent<LaunchPadController>().VehicleInterfaceElevationM * U;
         float length = (float)vessel.VehicleLength * U;
         float radius = Mathf.Max(1f, (float)vessel.Parts.MaximumDiameter * 0.5f) * U;
         _baseVent.Position = new Vector3(0f, baseY + 1.5f * U, 0f);

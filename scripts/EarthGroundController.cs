@@ -91,6 +91,7 @@ public partial class EarthGroundController : Node3D
     private ShaderMaterial  _mat  = null!;
     private bool _groundShaderStateInitialized;
     private float _lastFade = float.NaN;
+    private float _lastCountrysideFactor = 1f;
     private float _lastHorizonDistance = float.NaN;
     private float _lastEarthRadius = float.NaN;
     private Vector3 _lastSunDirection;
@@ -310,6 +311,13 @@ public partial class EarthGroundController : Node3D
                     ? SunController.Instance.GetVisualSunDirection(
                         earth, vessel.Position, physicalDirection)
                     : physicalDirection);
+            }
+            float countryside = PadNightLighting.CountrysideNightFactor;
+            if (FloatDiffers(_lastCountrysideFactor, countryside))
+            {
+                _mat.SetShaderParameter("night_floor", NightFloor * countryside);
+                _mat.SetShaderParameter("night_city_gain", NightCityGain * countryside);
+                _lastCountrysideFactor = countryside;
             }
             if (!_groundShaderStateInitialized || FloatDiffers(_lastFade, fade))
             {
