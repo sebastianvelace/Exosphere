@@ -9,7 +9,9 @@ shader_type sky;
 render_mode use_quarter_res_pass;
 #endif
 
-uniform sampler2D star_tex : source_color, filter_linear_mipmap;
+uniform sampler2D star_tex : source_color, filter_linear_mipmap, repeat_enable;
+// Simulation frame (J2000 ecliptic) to galactic axes, from Visual/StarMap.cs.
+uniform mat3 world_to_galactic;
 uniform vec3 sun_dir = vec3(0.4, 0.5, 0.8);
 uniform vec3 local_up = vec3(0.0, 1.0, 0.0);
 uniform float planet_radius = 6371000.0;
@@ -336,10 +338,16 @@ vec3 angular_multiple_scattering_radiance(
 	return mix(mix(c00, c10, tv), mix(c01, c11, tv), tm);
 }
 
-vec2 dir_to_equirect(vec3 direction) {
-	float lon = atan(direction.z, direction.x);
-	float lat = asin(clamp(direction.y, -1.0, 1.0));
-	return vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+// The photograph is a galactic map with the centre in the middle, longitude to the left and south on top.
+vec3 star_map(vec3 direction) {
+	vec3 g = world_to_galactic * direction;
+	vec2 star_uv = vec2(0.5 - atan(g.y, g.x) / (2.0 * PI),
+		0.5 + asin(clamp(g.z, -1.0, 1.0)) / PI);
+	vec2 along_x = dFdx(star_uv), along_y = dFdy(star_uv);
+	// Longitude jumps a whole turn at the anticentre.
+	along_x.x -= round(along_x.x);
+	along_y.x -= round(along_y.x);
+	return textureGrad(star_tex, star_uv, along_x, along_y).rgb;
 }
 
 // Finite foreground path to the nearest cloud shell. Clouds must be seen through
@@ -613,7 +621,7 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 	vec3 cloud_radiance = clouds.rgb;
 	float cloud_transmittance = clamp(clouds.a, 0.0, 1.0);
 
-	vec3 stars = texture(star_tex, dir_to_equirect(view_dir)).rgb * star_energy;
+	vec3 stars = star_map(view_dir) * star_energy;
 	vec3 star_transmittance = crosses_atmosphere ? transmittance(optical_depth) : vec3(1.0);
 	if (hits_ground) stars = vec3(0.0);
 	// Air ahead of this ray, in vertical columns of the whole atmosphere: one at the zenith from

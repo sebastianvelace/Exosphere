@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Systems;
+using Exosphere.Simulation.Visual;
 using Godot;
 
 /// <summary>
@@ -190,6 +191,11 @@ public partial class SkyController : Node
         if (_env?.Sky == null) return;
         _skyMat = new ShaderMaterial { Shader = GD.Load<Shader>(SkyShaderPath) };
         _skyMat.SetShaderParameter("star_tex", LoadStarTexture());
+        var galactic = StarMap.SimulationToGalactic;
+        _skyMat.SetShaderParameter("world_to_galactic", new Basis(
+            new Vector3((float)galactic.M11, (float)galactic.M21, (float)galactic.M31),
+            new Vector3((float)galactic.M12, (float)galactic.M22, (float)galactic.M32),
+            new Vector3((float)galactic.M13, (float)galactic.M23, (float)galactic.M33)));
         _skyMat.SetShaderParameter("cloud_coverage_tex", LoadTexture(EarthCloudTexPath, Colors.Black));
         GraphicsSettings.BindCloudQuality(_skyMat);
         _skyMat.SetShaderParameter("star_energy", 0.0f);
