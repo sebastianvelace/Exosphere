@@ -2,6 +2,7 @@ namespace Exosphere.Simulation.Flight;
 
 using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Navigation;
+using Exosphere.Simulation.Parts;
 
 public enum LambertGuidedBurnStatus { WaitingForIgnition, Aligning, Burning, Completed, Blocked }
 
@@ -165,7 +166,7 @@ public sealed class LambertGuidedBurn
         vessel.SASEnabled = false;
         vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
             vessel.Orientation, Vector3d.Up, aim, vessel.AngularVelocity,
-            proportionalGain: 2.0, dampingGain: 25.0);
+            proportionalGain: 2.0, dampingGain: 25.0, rollDampingGain: 25.0);
         if (Status != LambertGuidedBurnStatus.Burning)
         {
             if (epoch < _ignitionTime)
@@ -184,6 +185,11 @@ public sealed class LambertGuidedBurn
             }
         }
 
+        if (Status == LambertGuidedBurnStatus.Burning && IsOutOfPropellant(vessel))
+        {
+            Block(vessel, "propellant-depleted");
+            return;
+        }
         _burnSeconds += deltaSeconds;
         if (_burnSeconds > _maximumBurnSeconds)
         {
@@ -195,6 +201,18 @@ public sealed class LambertGuidedBurn
         // below the threshold even for a high-thrust stage.
         double neededThrottle = acceleration > 0.0 ? alongAim / acceleration : 1.0;
         vessel.Throttle = System.Math.Clamp(neededThrottle, 0.05, 1.0);
+    }
+
+    private static bool IsOutOfPropellant(Vessel vessel)
+    {
+        bool dry = false;
+        foreach (var part in vessel.Parts.Parts)
+        {
+            if (part.Definition.Category != PartCategory.Engine || !part.IsStagingActive || part.IsBroken) continue;
+            if (!part.FuelDepleted) return false;
+            dry = true;
+        }
+        return dry;
     }
 
     private void Block(Vessel vessel, string reason)

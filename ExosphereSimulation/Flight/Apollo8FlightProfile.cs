@@ -2,17 +2,24 @@ namespace Exosphere.Simulation.Flight;
 
 /// <summary>
 /// Published Apollo 8 event schedule and bounded guidance reconstruction.
-/// Times are seconds from liftoff; distances, velocities and impulses are SI.
+/// Times are range time (s; hold-down release at +0.27 s); distances, velocities and impulses are SI.
 /// </summary>
 public static class Apollo8FlightProfile
 {
     public const string Id = "apollo8-lunar-orbit-return";
 
+    /// <summary>First F-1 ignition and hold-down release, range time (NASA SP-4029, Apollo 8 timeline).</summary>
+    public const double IgnitionRangeTimeSeconds = -6.585;
+    public const double HoldDownReleaseRangeTimeSeconds = 0.27;
     public const double SicCenterEngineCutoffSeconds = 125.9;
+    /// <summary>S-IC propellant at OECO, 46,065 lb LOX + 26,622 lb RP-1 (NASA SP-4029, propellant usage).</summary>
+    public const double SicCutoffResidualKg = 32_970.0;
     public const double SicOutboardCutoffSeconds = 153.8;
     public const double SicSeparationSeconds = 154.5;
     public const double SiiIgnitionSeconds = 155.2;
     public const double EscapeTowerJettisonSeconds = 188.6;
+    /// <summary>S-II mixture-ratio step at 7 min 23.45 s (Apollo Flight Journal, Apollo 8 launch and ascent).</summary>
+    public const double SiiMixtureShiftSeconds = 443.45;
     public const double SiiCutoffSeconds = 524.0;
     public const double SiiSeparationSeconds = 524.9;
     public const double SivbFirstIgnitionSeconds = 525.0;

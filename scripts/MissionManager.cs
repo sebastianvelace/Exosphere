@@ -347,14 +347,22 @@ public partial class MissionManager : Node
                 AudioManager.Instance?.PlayCountdownTick(sec);
             }
 
-            if (CountdownTimer <= 3.0 && Phase == MissionPhase.COUNTDOWN)
+            // A Saturn V lights its engines at their flown time, and its director holds the arms until T+0.3 s.
+            var director = HistoricalFlightProfileController.Instance;
+            double? flownLead = director?.IgnitionLeadSeconds;
+            if (CountdownTimer <= (flownLead ?? 3.0) && Phase == MissionPhase.COUNTDOWN)
+            {
                 SetPhase(MissionPhase.IGNITION);
+                if (flownLead != null) director!.EngageIfSupported();
+            }
 
             // Engine spool-up: ramp thrust over the final 3 s instead of snapping to full.
-            if (Phase == MissionPhase.IGNITION)
+            if (Phase == MissionPhase.IGNITION && flownLead == null)
                 bridge.SetThrottle(System.Math.Clamp((3.0 - CountdownTimer) / 3.0, 0.0, 1.0));
 
-            if (CountdownTimer <= 0.0)
+            if (CountdownTimer <= 0.0 && flownLead != null && director!.IsEngaged)
+                CountdownTimer = 0.0; // NotifyHoldDownReleased ends the count.
+            else if (CountdownTimer <= 0.0)
             {
                 CountdownTimer = 0.0;
                 bridge.SetThrottle(1.0);

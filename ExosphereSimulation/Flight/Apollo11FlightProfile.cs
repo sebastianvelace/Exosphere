@@ -20,6 +20,9 @@ public static class Apollo11FlightProfile
     /// stronger S-IC at 47 km and cost the S-II ~1 km/s of gravity loss.
     /// </summary>
     public const double PitchOverElevationDegrees = 80.0;
+    /// <summary>First F-1 ignition and hold-down release, range time (NASA SP-4029, Apollo 11 timeline).</summary>
+    public const double IgnitionRangeTimeSeconds = -6.4;
+    public const double HoldDownReleaseRangeTimeSeconds = 0.3;
     public const double SicCenterEngineCutoffSeconds = 135.20;
     public const double SicOutboardCutoffSeconds = 161.63;
     public const double SicSeparationSeconds = 162.30;
@@ -28,6 +31,11 @@ public static class Apollo11FlightProfile
     public const double EscapeTowerJettisonSeconds = 197.88;
     /// <summary>S-II centre engine cut early (from AS-505 on) to avoid pogo.</summary>
     public const double SiiCenterEngineCutoffSeconds = 460.62;
+    /// <summary>
+    /// S-II mixture-ratio step, 5 min 31.8 s after its engine start command (Apollo Flight Journal,
+    /// Apollo 11 launch chapter) at 163.04 s (NASA SP-4029).
+    /// </summary>
+    public const double SiiMixtureShiftSeconds = 163.04 + 331.8;
     public const double SiiCutoffSeconds = 548.22;
     public const double SiiSeparationSeconds = 549.20;
     public const double SivbFirstCutoffSeconds = 699.33;

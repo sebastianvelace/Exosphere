@@ -41,6 +41,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private bool _apollo11Tde;
     private bool _apollo11EagleExtracted;
     private double _startTime;
+    private double _ignitionTime = double.NaN;
     private bool _meco;
     private bool _boosterPackageJettisoned;
     private bool _separated;
@@ -301,6 +302,14 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         }
     }
 
+    /// <summary>Seconds before range zero at which this vehicle lights its engines; null for the default count.</summary>
+    public double? IgnitionLeadSeconds => SimulationBridge.Instance?.ActiveFlightProfileId switch
+    {
+        Apollo8FlightProfile.Id => -SaturnVAscentSchedule.As503.IgnitionRangeTimeSeconds,
+        Apollo11FlightProfile.Id => -SaturnVAscentSchedule.As506.IgnitionRangeTimeSeconds,
+        _ => null,
+    };
+
     public bool EngageIfSupported()
     {
         var bridge = SimulationBridge.Instance;
@@ -325,6 +334,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             bridge.ActiveFlightProfileId == Apollo8FlightProfile.Id
             || _apollo11Tde;
         _startTime = bridge.Universe.CurrentTime;
+        _ignitionTime = double.NaN;
         _meco = false;
         _boosterPackageJettisoned = false;
         _separated = false;
@@ -604,6 +614,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             || vessel.PitchYawRoll.MagnitudeSquared > 1e-6
             || vessel.TranslationCommand.MagnitudeSquared > 1e-12);
 
+    private SaturnVAscentSchedule ApolloAscentSchedule => _apollo11Tde ? SaturnVAscentSchedule.As506 : SaturnVAscentSchedule.As503;
+
     /// <summary>Advances the profile at a simulation control boundary, before integration.</summary>
     public void AdvancePhysicsStep()
     {
@@ -630,10 +642,14 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         if (vessel.IsGroundHeld)
         {
             vessel.Throttle = 1.0;
-            if (!HoldDownReleasePolicy.CanRelease(vessel.GetThrustToWeightRatio(earth), vessel.Throttle))
+            double thrustToWeight = vessel.GetThrustToWeightRatio(earth);
+            if (double.IsNaN(_ignitionTime)) _ignitionTime = universe.CurrentTime;
+            var saturn = _apolloProfile ? ApolloAscentSchedule : null;
+            if (!(saturn?.IsHoldDownReleaseDue(universe.CurrentTime - _ignitionTime, thrustToWeight, vessel.Throttle)
+                    ?? HoldDownReleasePolicy.CanRelease(thrustToWeight, vessel.Throttle)))
                 return;
             vessel.ReleaseGroundHold();
-            _startTime = universe.CurrentTime;
+            _startTime = universe.CurrentTime - (saturn?.HoldDownReleaseRangeTimeSeconds ?? 0.0);
             MissionManager.Instance?.NotifyHoldDownReleased();
             GD.Print("[HISTORICAL] Hold-down release; liftoff.");
         }
@@ -798,7 +814,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         if (moon == null) return;
 
         CelestialBody dominant = universe.GetDominantBody(vessel.Position);
-        var ascent = _apollo11Tde ? SaturnVAscentSchedule.As506 : SaturnVAscentSchedule.As503;
+        var ascent = ApolloAscentSchedule;
         // A planned window fixes the parking-orbit plane: downrange is the in-plane horizontal.
         Vector3d? launchPlane = _apolloLaunchWindow?.PlaneNormal;
         Vector3d downrange = launchPlane is { } plane
@@ -840,8 +856,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         if (!_apolloSiiSeparated)
         {
             GuideApolloInsertion(vessel, earth, downrange, launchPlane);
-            vessel.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("sii_engine_cluster"))
-                ?.SelectEngineCount(ascent.SiiEngineCount(elapsed));
+            ascent.OperateSiiEngines(vessel, elapsed);
             vessel.Throttle = elapsed >= _apolloSiiStartElapsed
                 && elapsed < ascent.SiiCutoffSeconds ? 1.0 : 0.0;
             if (!_towerJettisoned

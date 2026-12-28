@@ -1,7 +1,7 @@
 namespace Exosphere.Simulation.Flight;
 
 /// <summary>
-/// Event times (s from liftoff) that sequence a Saturn V ascent. Each vehicle flies its own:
+/// Event times (range time, s) that sequence a Saturn V ascent. Each vehicle flies its own:
 /// AS-506 burned its S-IC eight seconds longer than AS-503 (heavier payload, more propellant),
 /// and flying it on the AS-503 clock threw ~160 t of S-IC propellant away, which the S-IVB
 /// then paid for and arrived at TLI dry. Where the flight evaluation gives it, the S-IC burns
@@ -18,8 +18,19 @@ public sealed record SaturnVAscentSchedule(
     double SiiCutoffSeconds,
     double SiiSeparationSeconds,
     double PitchOverElevationDegrees,
-    double SicCutoffResidualKg = 0.0)
+    double SicCutoffResidualKg = 0.0,
+    double SiiMixtureShiftSeconds = double.PositiveInfinity,
+    double IgnitionRangeTimeSeconds = 0.0,
+    double HoldDownReleaseRangeTimeSeconds = 0.0)
 {
+    /// <summary>
+    /// True once the hold-down arms let go: at their flown time after ignition, with the shared
+    /// thrust gate met. The F-1s burn some 39 t on the pad first, which the vehicle does not lift.
+    /// </summary>
+    public bool IsHoldDownReleaseDue(double secondsSinceIgnition, double thrustToWeight, double commandedThrottle) =>
+        secondsSinceIgnition >= HoldDownReleaseRangeTimeSeconds - IgnitionRangeTimeSeconds
+        && HoldDownReleasePolicy.CanRelease(thrustToWeight, commandedThrottle);
+
     /// <summary>
     /// S-IC outboard cutoff. With a flown residual (AS-506: LOX-depletion cutoff at 32.0 t
     /// in the tanks) the F-1s burn down to it; otherwise they stop on the clock. A residual
@@ -81,6 +92,21 @@ public sealed record SaturnVAscentSchedule(
         return 90.0 - (90.0 - PitchOverElevationDegrees) * fraction;
     }
 
+    /// <summary>
+    /// Runs the S-II cluster on its clock: the centre engine out after its CECO, and the
+    /// propellant-utilization valves stepped to the low mixture ratio where the flight stepped them.
+    /// </summary>
+    public void OperateSiiEngines(Vessel vessel, double elapsedSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        foreach (var part in vessel.Parts.Parts)
+        {
+            if (!part.Definition.HasVehicleRole("sii_engine_cluster")) continue;
+            part.SelectEngineCount(SiiEngineCount(elapsedSeconds));
+            part.LowMixture = elapsedSeconds >= SiiMixtureShiftSeconds;
+        }
+    }
+
     /// <summary>Engines lit on the S-II cluster at this time (five, four after its CECO).</summary>
     public int SiiEngineCount(double elapsedSeconds) => elapsedSeconds >= SiiCenterEngineCutoffSeconds ? 4 : 5;
 
@@ -102,7 +128,11 @@ public sealed record SaturnVAscentSchedule(
         double.PositiveInfinity,
         Apollo8FlightProfile.SiiCutoffSeconds,
         Apollo8FlightProfile.SiiSeparationSeconds,
-        Apollo8FlightProfile.PitchOverElevationDegrees);
+        Apollo8FlightProfile.PitchOverElevationDegrees,
+        Apollo8FlightProfile.SicCutoffResidualKg,
+        Apollo8FlightProfile.SiiMixtureShiftSeconds,
+        Apollo8FlightProfile.IgnitionRangeTimeSeconds,
+        Apollo8FlightProfile.HoldDownReleaseRangeTimeSeconds);
 
     /// <summary>Apollo 11 / AS-506.</summary>
     public static SaturnVAscentSchedule As506 { get; } = new(
@@ -114,5 +144,8 @@ public sealed record SaturnVAscentSchedule(
         Apollo11FlightProfile.SiiCutoffSeconds,
         Apollo11FlightProfile.SiiSeparationSeconds,
         Apollo11FlightProfile.PitchOverElevationDegrees,
-        Apollo11FlightProfile.SicCutoffResidualKg);
+        Apollo11FlightProfile.SicCutoffResidualKg,
+        Apollo11FlightProfile.SiiMixtureShiftSeconds,
+        Apollo11FlightProfile.IgnitionRangeTimeSeconds,
+        Apollo11FlightProfile.HoldDownReleaseRangeTimeSeconds);
 }

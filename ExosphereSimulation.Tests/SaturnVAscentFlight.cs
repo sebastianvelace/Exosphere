@@ -65,17 +65,17 @@ internal static class SaturnVAscentFlight
         universe.AddVessel(vessel);
         universe.ActiveVessel = vessel;
 
-        double liftoff = double.NaN;
+        double liftoff = double.NaN, ignition = universe.CurrentTime;
         bool sicSeparated = false, towerJettisoned = false, siiSeparated = false, inserted = false;
         double insertionTime = double.NaN, sicCutoff = double.NaN, siiStart = double.NaN;
         for (int step = 0; step < 50 * 1_200 && !vessel.IsDestroyed && !inserted; step++)
         {
             if (vessel.IsGroundHeld)
             {
-                if (HoldDownReleasePolicy.CanRelease(vessel.GetThrustToWeightRatio(earth), vessel.Throttle))
+                if (schedule.IsHoldDownReleaseDue(universe.CurrentTime - ignition, vessel.GetThrustToWeightRatio(earth), vessel.Throttle))
                 {
                     vessel.ReleaseGroundHold();
-                    liftoff = universe.CurrentTime;
+                    liftoff = universe.CurrentTime - schedule.HoldDownReleaseRangeTimeSeconds;
                 }
                 universe.Tick(0.02);
                 continue;
@@ -111,9 +111,7 @@ internal static class SaturnVAscentFlight
                     universe.AddVessel(vessel.DeployPayload(tower.InstanceId, "LES", new Vector3d(0, 1.5, 0))!);
                     towerJettisoned = true;
                 }
-                if (!siiSeparated)
-                    vessel.Parts.Parts.FirstOrDefault(p => p.Definition.HasVehicleRole("sii_engine_cluster"))
-                        ?.SelectEngineCount(schedule.SiiEngineCount(elapsed));
+                if (!siiSeparated) schedule.OperateSiiEngines(vessel, elapsed);
                 if (!siiSeparated && schedule.IsSiiSeparationDue(vessel, earth, elapsed))
                 {
                     universe.AddVessel(vessel.Stage()!);

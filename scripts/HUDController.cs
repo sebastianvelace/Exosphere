@@ -1287,18 +1287,19 @@ public partial class HUDController : Control
         double t = mission.CountdownTimer;
         int secs = (int)System.Math.Ceiling(t);
 
-        if (mission.Phase == MissionPhase.LIFTOFF || secs <= 0)
+        if (secs <= 0)
         {
-            _countdownLabel.Text = "LIFTOFF";
+            // The hold-downs keep the vehicle until the thrust is there.
+            _countdownLabel.Text = "IGNITION";
             _countdownLabel.AddThemeColorOverride("font_color", ValueBright);
-            _countdownMilestone.Text = "VEHICLE HAS CLEARED THE TOWER";
+            _countdownMilestone.Text = "HOLD-DOWN UNTIL FULL THRUST";
         }
         else
         {
             _countdownLabel.Text = $"T- {secs:00}";
             _countdownLabel.AddThemeColorOverride("font_color", WarnCol);
             // SpaceX-style milestone callouts down the count.
-            _countdownMilestone.Text = secs switch
+            _countdownMilestone.Text = mission.Phase == MissionPhase.IGNITION ? "ENGINE IGNITION" : secs switch
             {
                 > 7 => "STARTUP / GO FOR LAUNCH",
                 > 4 => "ENGINE CHILL",
