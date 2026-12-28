@@ -33,6 +33,7 @@ const vec3 UNBURNT = vec3(0.045, 0.030, 0.022);
 
 varying vec3 v_point;
 varying vec3 v_camera;
+varying float v_cloud;       // light left after the cloud in front: too smooth to integrate at every pixel
 
 float radius_at(float x) { return start_radius + (full_radius - start_radius) * (1.0 - exp(-x / growth)); }
 // The envelope leaves room for the eddies, none at the nozzle, and holds the circle its polygon cuts.
@@ -44,6 +45,7 @@ void vertex() {
 	VERTEX = vec3(VERTEX.x * 2.0 * envelope_at(x), -x, VERTEX.z * 2.0 * envelope_at(x));
 	v_point = VERTEX;
 	v_camera = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	v_cloud = foreground_cloud_transmission((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD);
 }
 
 float hash(float n) { return fract(sin(n) * 43758.5453123); }
@@ -113,5 +115,5 @@ void fragment() {
 	}
 
 	ALBEDO = color;
-	ALPHA = (1.0 - exp(-depth)) * foreground_cloud_transmission((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+	ALPHA = (1.0 - exp(-depth)) * v_cloud;
 }
