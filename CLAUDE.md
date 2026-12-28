@@ -132,7 +132,14 @@ Important implemented systems:
 - `throttleableMaximum` in an engine JSON marks an engine that cannot run between its throttle range and full thrust (the LM
   descent engine). `LunarPoweredDescent` flies the phases of NASA TN D-6846 to a ground point fixed at PDI; refit its two
   calibrated targets if PDI altitude, range or thrust change. Dated missions fly the lunar field (`MissionEnvironment`).
-- [G] points Falcon 9 and New Glenn with `CommercialAscentProfile`; other vehicles keep the fixed gains
+- [G] and [H] fly Falcon 9 and New Glenn with `Flight/CommercialAscentController` and `data/flight_profiles/*_ascent_*.json`; other vehicles keep
+  the fixed gains (`AscentProgram`), which lose a Saturn V in free flight. Historical missions start with [L] or [T] and fly their director
+- A part may declare `separation_motors` and `falls_off_after_s`: `Vessel.Stage()` starts `Part.StageClockS`, and the owner of the vessels detaches
+  what `TakePartDueToFallOff()` hands over
+- Life support comes from `life_support` in the part JSON; a cabin without it flies uncrewed. Loss of signal is not loss of control: a crewed
+  craft is flown from its cabin, an uncrewed one through `GroundCommandRelay`
+- A save carries every guidance (`Persistence/GuidanceMemory`, list in `scripts/SaveSystem.Guidance.cs`): a new flight controller needs a line there,
+  and renaming a saved field drops its value from old saves
 - Hohmann planetary transfers, Earth–Moon Lambert/B-plane planning, encounter prediction, and patched-conic SOI transitions in `ExosphereSimulation/Navigation` and `Universe`
 
 ## Game Layer Rules
@@ -171,6 +178,15 @@ Important implemented systems:
   Fill voices into one buffer and push it whole.
 - `LaunchCloud` sizes the pad cloud from exhaust plus `deluge_water_kg_s` of the site (drawing only) and takes its axis from the
   pad node named `FlameTrench`. `SurfaceDust` draws the dust under an engine on bodies without atmosphere.
+- Starbase: `LaunchPadController.Pad2.cs`/`.StarbaseSite.cs` draw the pads and `VesselRenderer.StarshipDetails.cs` the Raptors from
+  `assets/third_party/spacex_blender/` (packed by `tools/assets/pack_star*.py`; author's permission, not MIT). A site may give
+  `mount_latitude/mount_longitude`: where the pad is drawn, never where the flight starts. `Visual/DrawnEngines` pairs drawn and simulated engines.
+- Exhaust of every engine except the Raptors: `PlumeSystem.Flames.cs` + `exhaust_flame.gdshader`, sized by `Visual/ExhaustFlame` and `ExhaustJet`
+  from the engine JSON (`fuel`, `chamberPressurePa`, bell exit). `separatedFlow` needs a filmed source; only Apollo 8 and 11 have one.
+- `Visual/SiteRaster` places a pad on each launch-area photograph from that raster's own bounds; never reuse an offset between layers.
+- The daylight dome is a function of the air ahead of the ray, not of altitude: add no brightness floors. Mars dust: `AtmosphereDustScattering`.
+- After an asset changes, a checkout needs `--headless --import`; a normal run keeps the old import, or fallback meshes, without failing.
+  Never pipe the import into `head`: it kills Godot halfway.
 - Results, tests and limits of the realism rounds are in `docs/audits/realism_round*.md`; the goal is `docs/realism_goal.json`.
 
 `Exosphere.csproj` must exclude:

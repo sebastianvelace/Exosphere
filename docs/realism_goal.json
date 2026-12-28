@@ -60,7 +60,7 @@
      "reality": "Falcon 9 PACE: fairing off at T+4:15, about 1 min 45 s after second-stage start. New Glenn NG-2 plan: T+3:50.",
      "source": "https://science.nasa.gov/blogs/pace/2024/02/08/key-milestones-for-launch-of-tonights-pace-mission-from-florida and https://science.nasa.gov/blogs/escapade/2025/11/13/important-launch-milestones-for-nasas-escapade",
      "tolerance": "fairing off within 30 s of the reference; payload intact in orbit",
-     "now": "No code releases a fairing. In the game Falcon 9 loses its fairing to heating before T+195 s and is destroyed. New Glenn reaches orbit with fairing and interstage still attached.",
+     "now": "Both halves leave and only the payload, tank and engine reach orbit. Falcon 9 releases at its published time; New Glenn 41 s before the NG-2 clock, against 30 s allowed.",
      "status": "open",
      "evidence": []
     },
@@ -70,9 +70,12 @@
      "reality": "New Glenn: cutoff 3:05, separation 3:09, upper stage start 3:17. Falcon 9 PACE: 2:19, 2:23, 2:30.",
      "source": "Same two NASA milestone pages",
      "tolerance": "separation within 10 s of cutoff, no booster relight before separation",
-     "now": "Falcon 9 separates at 150.3 s and lights at 150.9 s. New Glenn shuts down at 148 s, coasts 121 s attached, relights its booster and separates at 274 s.",
-     "status": "open",
-     "evidence": []
+     "now": "New Glenn: cutoff 135.9 s, separation 139.9 s, second stage thrusting at 149.2 s, no relight, peak 5.20 g. Falcon 9 in the game: 141.6, 144.6 and 152.5 s.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/CommercialAscentTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "ascent-7",
@@ -305,9 +308,12 @@
      "reality": "0.895 kg O2 used, 1.085 kg CO2 made, 3.98 kg water and 1.56 kg food (0.80 solids + 0.76 water in food) per person per day",
      "source": "NASA BVAD, NASA/TP-2015-218570 Rev2, Table 3-31, https://ntrs.nasa.gov/citations/20210024855",
      "tolerance": "+/-20 %",
-     "now": "72.0 kg O2, 60.0 kg CO2, 24.0 kg water, 7.2 kg food per person per day: 80x, 55x, 6x and 4.6x (unit probe)",
-     "status": "open",
-     "evidence": []
+     "now": "0.895 kg O2, 1.085 kg CO2, 3.977 kg water and 0.800 kg dry food per person per day.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/LifeSupportTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "systems-2",
@@ -315,9 +321,12 @@
      "reality": "Three people lived 147 h (Apollo 8) and 195 h (Apollo 11) on board",
      "source": "NASA SP-4029 timelines, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm",
      "tolerance": "No death or CO2 alert in the nominal mission duration",
-     "now": "Systems model declares a crew of 3 dead at 9.37 h, of 4 at 6.38 h, of 2 at 17.6 h",
-     "status": "open",
-     "evidence": []
+     "now": "Three crew live 195 h on the declared stores of Apollo 11 without an O2 or CO2 alert; every cabin outlasts the flight it made.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/LifeSupportTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "systems-3",
@@ -355,9 +364,12 @@
      "reality": "Apollo 8 made its lunar orbit insertion and return burns out of contact with Earth; about 45 min of each two-hour orbit is silent",
      "source": "https://www.nasa.gov/history/50-years-ago-apollo-8-in-lunar-orbit/",
      "tolerance": "An armed far-side burn completes",
-     "now": "Silence behind the Moon is modelled, but the armed burn is cancelled and attitude hold is switched off on every frame without signal",
-     "status": "open",
-     "evidence": []
+     "now": "An 800 m/s burn armed in contact lit and ended behind the Moon, 11,556 frames without signal; attitude hold stayed on for a 44.8 min silence.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/SystemsMissionPhaseTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "systems-7",
@@ -511,9 +523,12 @@
      "reality": "The pixel under the pad is the pad's own latitude and longitude; the coast appears once",
      "source": "USDA NAIP rasters with the bounds in data/launch_sites/kennedy_terrain.json (https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer)",
      "tolerance": "15 m (about one pixel of the wide raster)",
-     "now": "Wide Cape photograph drawn 4890 m off in longitude at LC-14, LC-19 and LC-36 (computed from the shader formula, matched by top-down captures). The same constant offset applies to LC-5 and to LC-39A beyond 5 km. Starbase and the 10 km LC-39A tile are centred correctly.",
-     "status": "open",
-     "evidence": []
+     "now": "Straight-down captures at LC-39A, LC-5, LC-14, LC-19 and LC-36 match the photograph at the true coordinates: best shift 0.00 px, r = 0.99.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/SiteRasterTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "pads-2",
@@ -521,7 +536,7 @@
      "reality": "LC-39 mobile launcher: 48.9 x 41.1 m base, tower 380 ft above it, 445 ft from ground. LC-14 umbilical mast 84 ft 6 in, LC-19 umbilical tower 102 ft, LC-5 service tower 140 ft. LC-36: two 633 ft towers",
      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm ; https://ccspacemuseum.org/facilities/launch-complex-14/ ; NPS landmark nomination https://npgallery.nps.gov/NRHP/GetAsset/NHLS/84003872_text ; https://acppubs.com/DXC/article/83BC0945-s-r-enterprises-erects-two-633-foot-tall-steel-towers-and-massive-hydraulic-pit-at-blue-origin-s-launch-complex-36",
      "tolerance": "5 % on published heights and footprints",
-     "now": "One shared 75 m box tower on a 4 m round deck for LC-5, LC-14, LC-19, LC-39A and Baikonur; 110 m tower on a 5.5 m deck for LC-36 (mesh dumps and LaunchPadController.cs)",
+     "now": "The LC-39A tower stands 380 ft above the deck for a Saturn V; its shape is still a box. The other pads are unchanged.",
      "status": "open",
      "evidence": []
     },
@@ -531,7 +546,7 @@
      "reality": "Saturn V: nine service arms retract between ignition and liftoff. Atlas: service tower stands about 300 ft away on rails. Titan: erector lies down",
      "source": "https://apolloexplorer.co.uk/books/sp-4204/ch13-3.html ; NPS nomination above",
      "tolerance": "No pad mesh inside the vehicle or its rising path at liftoff",
-     "now": "One static arm ends on the vehicle axis; no code moves it (only references: LaunchPadController.cs:420 and PadNightLighting.cs:38)",
+     "now": "Nine Saturn V service arms: 1, 2, 3 and 9 already back, 4 to 8 clear by T+9 s, and none touches the rising vehicle in a test at AS-506 thrust. The other pads were not checked.",
      "status": "open",
      "evidence": []
     },
@@ -541,9 +556,12 @@
      "reality": "Tank farm runs down toward the south-east; bunkers stand north of the pad beside Highway 4",
      "source": "OpenStreetMap extract data/launch_sites/starbase_openmap.json (https://www.openstreetmap.org/copyright) over the NAIP photograph",
      "tolerance": "15 m",
-     "now": "North and south are swapped for all mapped features; Control Center drawn 160.6 m from its place",
-     "status": "open",
-     "evidence": []
+     "now": "Mapped features stand at their coordinates, north up. The equipment follows a fit over seven features with errors of 2 to 12 m.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/SiteMapTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "pads-5",
@@ -551,7 +569,7 @@
      "reality": "Mapped Integration Tower 1 is 221 m east-south-east of the game's Pad 1 point; Tower 2 is 98 m west-south-west of the game's Pad 2 point. The mount stands a few tens of metres from its tower",
      "source": "OpenStreetMap features 968227813 and 1207227015 in data/launch_sites/starbase_openmap.json",
      "tolerance": "15 m",
-     "now": "starbase.json 25.9972, -97.1566 falls on open ground between both towers. The record for Pad 2 already declares about 100 m uncertainty. The game puts the tower 35 m from the vehicle.",
+     "now": "Pad 1 is on its photographed mount (+/-10 m; it was 250 m away). Pad 2 is drawn on its real mount but still launches 116 m from it: the move failed its qualification, 896 of 900 catches with one over the load limit.",
      "status": "open",
      "evidence": []
     },
@@ -561,9 +579,13 @@
      "reality": "Pad 2: square mount over a flame trench with shorter arms. Pad 1: ring-shaped stand over a flat plate",
      "source": "https://spaceexplored.com/2025/07/28/the-key-differences-between-starships-pad-a-and-b/",
      "tolerance": "Mount shape, trench and arm length differ as documented",
-     "now": "Both sites build the same 24-segment ring on legs, tower and arms; only the surroundings are shifted",
-     "status": "open",
-     "evidence": []
+     "now": "Pad 2: square mount over a lined trench, its own tower and shorter arms. Pad 1: ring stand over the plate, and the detailed tower.",
+     "status": "met",
+     "evidence": [
+      "tools/tests/starbase_pad2_contract_test.sh",
+      "docs/audits/starbase_pads_2026-12-28.md",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "pads-7",
@@ -571,9 +593,12 @@
      "reality": "Searchlights and spotlights illuminate the vehicle on Pad 39A",
      "source": "https://science.nasa.gov/resource/prelaunch-apollo-17-rollout/",
      "tolerance": "Vehicle brighter than the unlit ground; night ground at most 25 % of its day value (proposed visual gate, not a published number)",
-     "now": "Saturn V linear screen luminance 0.00008 at night against 0.706 by day; ground 0.618 at night against 0.265 by day (default camera)",
-     "status": "open",
-     "evidence": []
+     "now": "LC-39A at night: vehicle 0.426, ground 0.062 (23 % of day). LC-14: 0.535 and 0.030. Starbase: 0.410 and 0.018.",
+     "status": "met",
+     "evidence": [
+      "scripts/PadNightLighting.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "pads-8",
@@ -597,7 +622,7 @@
      "reality": "Apollo 17 crossing to the Moon photographed almost all of Africa's coastline, Arabia and the Antarctic ice cap. From the Moon, Earth is a disc of 1.8 to 2 degrees.",
      "source": "https://science.nasa.gov/resource/the-blue-marble/ ; https://en.wikipedia.org/wiki/Extraterrestrial_sky",
      "tolerance": "Continents recognisable at every distance. Disc diameter within 2 % of 2 asin(R/d).",
-     "now": "Captures at 5,000 km, 35,786 km and 150,000 km over 25 N 78 W show a plain blue ball with no land. From lunar orbit, aimed at Earth, every pixel is 0.",
+     "now": "The globe is drawn whole out to the Moon. Disc diameter against distance was not measured.",
      "status": "open",
      "evidence": []
     },
@@ -607,9 +632,12 @@
      "reality": "The Moon has no air to scatter sunlight, so its daytime sky is black.",
      "source": "https://www.astronomy.com/observing/how-is-it-that-in-space-despite-the-suns-presence-the-surroundings-look-black-apollo-photos-show-a-black-sky-even-with-strong-sunlight-on-the-surface/",
      "tolerance": "Every sky pixel away from the Sun, Earth and stars at or below 2 of 255",
-     "now": "Pixel colour is (157,203,246) at 21.9 km in the lunar landing drill and (222,244,255) on the surface.",
-     "status": "open",
-     "evidence": []
+     "now": "Brightest pixel of the lunar sky 0 of 255 at 3 m, 22 km and 110 km.",
+     "status": "met",
+     "evidence": [
+      "assets/shaders/space_sky.gdshader",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "space-3",
@@ -627,9 +655,12 @@
      "reality": "The light scattered overhead is roughly proportional to the air above. Pressure is 5.4 % of sea level at 20 km, 0.86 % at 32 km and 0.11 % at 47 km.",
      "source": "https://en.wikipedia.org/wiki/U.S._Standard_Atmosphere (proportionality is my estimate for a thin Rayleigh sky)",
      "tolerance": "Within a factor of 2 of the pressure ratio from 20 to 60 km",
-     "now": "Linear zenith luminance, Sun at 42 degrees, relative to the ground: 97 % at 16.7 km, 85 % at 36.7 km, 61 % at 56.7 km, 34 % at 76.7 km, 12 % at 96.7 km.",
-     "status": "open",
-     "evidence": []
+     "now": "Zenith luminance against the pressure ratio at 16.7, 26.7, 36.7, 46.7 and 56.7 km: factors 1.05, 1.07, 1.11, 1.17 and 1.33.",
+     "status": "met",
+     "evidence": [
+      "assets/shaders/space_sky.gdshader",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "space-5",
@@ -669,7 +700,7 @@
      "reality": "By day the rusty dust colour dominates. At sunset the area near the Sun turns blue and the rest is yellow to orange.",
      "source": "https://www.jpl.nasa.gov/news/nasas-curiosity-rover-views-serene-sundown-on-mars/",
      "tolerance": "Daytime red above blue by at least 20 % away from the Sun. At sunset, blue above red within 10 degrees of the Sun only.",
-     "now": "Midday sky is (159,198,240), an Earth blue. The sky is grey-blue at sunset too.",
+     "now": "Daytime sky red over blue 3.3 to 4.7. With the Sun at 1.5 deg the sky is blue out to between 5 and 10 deg from it, where the reference asks for 10.",
      "status": "open",
      "evidence": []
     },
@@ -708,7 +739,7 @@
      "reality": "RP-1 gives an opaque yellow flame from hot carbon; LOX/LH2 and N2O4/hydrazine plumes are nearly transparent even at launch; solids are very luminous",
      "source": "https://yarchive.net/space/rocket/exhaust_color.html and TIME, 30 Mar 1962, https://content.time.com/time/subscriber/article/0,33009,895987-2,00.html",
      "tolerance": "RP-1, LH2, CH4, hypergolic, alcohol and solid each resolve to a distinct profile chosen from data/engines fuel and oxidizer",
-     "now": "All non-Starship engines get one shader and one blue-white core colour; only the vacuum flag changes it (PlumeSystem.cs:156-173). Captures of F-1, Merlin, A-7 and LR87 all show the same thin pale string",
+     "now": "Kerosene, alcohol, methane, hydrogen and hypergolic each have their own flame, chosen by the fuel of the engine. No solid motor has one.",
      "status": "open",
      "evidence": []
     },
@@ -718,9 +749,12 @@
      "reality": "F-1 exit wall radius is 69 in, or 3.5 m diameter",
      "source": "Deere et al., AIAA 2011-1055, NTRS 20110004015, https://ntrs.nasa.gov/citations/20110004015",
      "tolerance": "Plume mouth diameter within 10 % of the drawn bell for every engine at sea level",
-     "now": "Mouth radius is clamped to 0.62 m (1.24 m diameter) for multi-engine stages (VesselRenderer.cs:2060-2065), while the game's own F-1 bell is 3.76 m wide (HistoricalVehicleMeshes.cs:1563)",
-     "status": "open",
-     "evidence": []
+     "now": "F-1 plume mouth 3.52 m against a drawn exit of 3.556 m. Every other engine draws bell and mouth from the same declared exit.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/ExhaustFlameTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "effects-4",
@@ -728,9 +762,12 @@
      "reality": "Highly luminous to 25-28 km, graying from 28 to 40 km, totally gray and virtually indistinguishable from 40 km to S-IC cutoff",
      "source": "Boeing D5-15796-1, sec. 4.1 and Fig. 4-2 (NTRS 20160013592), https://ntrs.nasa.gov/citations/20160013592",
      "tolerance": "S-IC visible luminance at 28 km at least 80 % of sea level, and at 45 km at most 15 %",
-     "now": "PlumeBloom depends on ambient pressure only and is full from about 35 to 80 km for every vehicle (PlumeSystem.cs:390, 430; docs/audits/high_altitude_plume_bloom_2026-10-31.md). Read from code; the Saturn capture at 60 km did not finish",
-     "status": "open",
-     "evidence": []
+     "now": "S-IC mean plume luminance: 99 % of sea level at 28 km, 5 % at 45 km (8 % with the exhaust around the hull).",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/ExhaustFlameTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "effects-5",
@@ -738,7 +775,7 @@
      "reality": "Spacing is about 1.25*sqrt(Mj^2-1)*Dj and only varies somewhat along the jet; about 5.6 m for a Raptor at 300 bar (derived here with gamma 1.2, expansion ratio 34, 1.3 m exit)",
      "source": "Kandula, NTRS 20130012974, citing Harper-Bourne and Fisher 1973, https://ntrs.nasa.gov/citations/20130012974",
      "tolerance": "First five gaps equal within 20 % and mean within 20 % of 1.25*beta*Dj",
-     "now": "Computed from raptor_plume.gdshader:196-198 for a 35.3 m Ship plume: gaps of 1.1, 2.3, 3.4, 4.5 and 5.6 m, growing linearly and independent of chamber pressure",
+     "now": "Cells are evenly spaced from chamber and ambient pressure (Raptor about 5.9 m at sea level). The spacing was not measured on a picture.",
      "status": "open",
      "evidence": []
     },
@@ -761,7 +798,7 @@
      "reality": "Eight S-IC retro-rockets fire about 0.7 s after shutdown; four solid ullage motors on the S-II interstage fire about 0.5 s after shutdown; two ullage motors on the S-IVB aft skirt",
      "source": "Apollo Flight Journal, https://apollojournals.org/afj/ap11fj/01launch.html",
      "tolerance": "8 + 4 + 2 motors present, ignition within 0.2 s of the published sequence",
-     "now": "No such motor in data/parts, scripts or the simulation library; the only solid separation or retro hardware is the Mercury/Gemini retro pack. Hot-stage effects run for the Starship family only (HotStageFlashController.cs:195-221)",
+     "now": "8 S-IC retro-rockets and 4 S-II ullage motors fire at the published sequence, and the S-II interstage drops 30 s later. The two S-IVB ullage motors are missing: no source for their burn time.",
      "status": "open",
      "evidence": []
     },
@@ -961,7 +998,7 @@
      "reality": "Falcon 9 drops its fairing once aerodynamic heating is below 1,135 W/m2, and its second stage then burns to cutoff at about 8.5 min (CRS-29: 8:33).",
      "source": "Falcon User's Guide, https://www.spacex.com/media/falcon-users-guide-2025-05-09.pdf (threshold read through search excerpt); https://www.nasa.gov/blogs/commercialresupply/2023/11/09/nasas-spacex-crs-29-countdown-and-ascent-milestones-2/",
      "tolerance": "Every catalogue vehicle reaches a stable orbit, or its real suborbital profile, with [L] and no other input",
-     "now": "Falcon 9 standard: thrust lost at about T+187 s, VEHICLE LOST at T+211 s. New Glenn and the four historical launches fly on.",
+     "now": "Falcon 9 and New Glenn reach orbit with the launch key alone. A Saturn V in free flight is lost: the generic guidance drops the S-II with 33 t of oxygen left and the S-IVB falls back at 6.9 km/s.",
      "status": "open",
      "evidence": []
     }
@@ -1066,9 +1103,12 @@
      "reality": "Closing and reopening the game changes nothing: same place, same vehicle state, same guidance in control.",
      "source": "Internal consistency; the site is defined by data/launch_sites/kennedy.json. No external document applies.",
      "tolerance": "Same site and guidance mode; 40 s after the resume within 100 m and 2 m/s of the uninterrupted run at the same mission time",
-     "now": "Vessel state restores exactly (sl_f9 t70 and cload identical to the printed digits). The menu's CONTINUE loses the launch site (kennedy becomes starbase) and disengages the ascent autopilot. In-session F9 keeps both.",
-     "status": "open",
-     "evidence": []
+     "now": "Starship saved at T+75 s: 40 s after the resume 1.6 m and 0.30 m/s from the uninterrupted flight, [G] still engaged. Friendship 7: 26 m and 0.19 m/s after 216 s.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/GuidanceMemoryTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "numerics-2",
@@ -1076,9 +1116,12 @@
      "reality": "The same state and guidance give the same trajectory.",
      "source": "Internal consistency; no external document applies.",
      "tolerance": "100 m and 2 m/s after 40 s",
-     "now": "Falcon 9 at about T+111.6 s after an F9 reload from T+71.5 s: 28.827 km and 1425.77 m/s inertial at t=111.599, against 28.789 km and 1424.13 m/s at t=111.533 uninterrupted. The 66 ms of extra climb at 566 m/s explains the 38 m.",
-     "status": "open",
-     "evidence": []
+     "now": "[F9] pressed in the game at T+103 s on a save of T+63 s: 40 s later 0.1 m from the uninterrupted climb, within 1.6 m/s at samples 0.05 s apart, [G] still engaged.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/GuidanceMemoryTests.cs",
+      "docs/audits/realism_round2_2026-12-28.md"
+     ]
     },
     {
      "id": "numerics-3",

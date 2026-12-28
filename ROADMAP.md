@@ -201,6 +201,13 @@ puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regener
   aceleración del tiempo, descenso del Eagle por fases, geometría real de Starship, Saturn V, Atlas, Gemini-Titan, Falcon 9 y
   New Glenn, escarcha, onda de choque en cápsulas, polvo lunar, nube de despegue según el cohete y sonido físico. Medidas,
   tests y límites en [`docs/audits/realism_round1_2026-12-27.md`](docs/audits/realism_round1_2026-12-27.md).
+- **Ronda 2 (2026-12-28):** plataformas, torres y granja de tanques reales de Starbase, motores Raptor que giran y se
+  encienden con los simulados, foto del Cabo en su lugar, noche iluminada, brazos y motores de separación del Saturn V,
+  llama propia de cada combustible, cielos de la Luna, Marte y la Tierra según su aire, Falcon 9 y New Glenn hasta la órbita
+  con su secuencia publicada, partidas que se reanudan con su guía y consumo real de la tripulación. 34 de 100 criterios
+  cumplidos. Medidas y límites en [`docs/audits/realism_round2_2026-12-28.md`](docs/audits/realism_round2_2026-12-28.md).
+- **Prioridad detectada en la ronda 2:** el Apollo 11 no completa la inyección hacia la Luna dentro del juego: llega a la
+  órbita con poco combustible en la S-IVB y gira durante el encendido.
 - **Pendiente detectado en la ronda 1:** el vuelo en tiempo real de una misión con fecha deriva 28 mm/s respecto del viaje
   sin motores; un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la altura del sitio).
 
