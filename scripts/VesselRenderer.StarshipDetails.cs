@@ -30,6 +30,7 @@ public partial class VesselRenderer
     }
 
     private readonly List<EngineRig> _engineRigs = new();
+    private readonly List<(int Slot, Vector3 Axis)> _burningAxes = new();
     private StandardMaterial3D? _machineryMat, _bellWallMat, _bellInsideMat, _bellColdMat;
 
     private static Mesh? StarshipDetailMesh(string piece)
@@ -124,25 +125,44 @@ public partial class VesselRenderer
         }
     }
 
-    /// <summary>Turns each engine to its thrust direction and lights the inside of those that burn.</summary>
+    /// <summary>Turns each engine and its flame to the thrust direction and lights the inside of those that burn.</summary>
     private void UpdateEngineRigs()
     {
+        int shipEngine = 0, booster = 0;
+        bool boosterTurned = false;
+        _burningAxes.Clear();
         foreach (var rig in _engineRigs)
         {
+            int slot = rig.Booster ? booster++ : shipEngine++;
             if (rig.Owner is not { } part || rig.Index >= part.EngineStates.Count) continue;
             var state = part.EngineStates[rig.Index];
             bool lit = state.ActualThrottle > 0.02;
             if (rig.Lit != lit)
             {
                 rig.Lit = lit;
+                boosterTurned |= rig.Booster;
                 rig.Node.SetSurfaceOverrideMaterial(rig.InsideSurface, lit ? _bellInsideMat : _bellColdMat);
             }
             var axis = ToV3(DrawnEngines.ThrustAxis(state)).Normalized();
+            if (rig.Booster && lit) _burningAxes.Add((slot, axis));
             if (axis.DistanceSquaredTo(rig.Axis) < 1e-8f) continue;
             rig.Axis = axis;
             var swivel = new Basis(new Quaternion(Vector3.Up, axis));
             Vector3 joint = rig.Rest.Origin + Vector3.Up * M(GimbalAboveExitM);
             rig.Node.Transform = new Transform3D(swivel * rig.Rest.Basis, joint - axis * M(GimbalAboveExitM));
+            if (rig.Booster) boosterTurned = true;
+            else _plumes?.TurnShipFlame(slot, axis, joint);
         }
+        if (boosterTurned)
+            _plumes?.TurnBoosterFlames(MeanAxis(0, 33), MeanAxis(0, 3), MeanAxis(3, 13), Vector3.Up * M(GimbalAboveExitM));
+    }
+
+    // Super Heavy draws its engines from the centre outward: 3, 10 and 20.
+    private Vector3 MeanAxis(int from, int to)
+    {
+        var sum = Vector3.Zero;
+        foreach (var (slot, axis) in _burningAxes)
+            if (slot >= from && slot < to) sum += axis;
+        return sum == Vector3.Zero ? Vector3.Up : sum.Normalized();
     }
 }

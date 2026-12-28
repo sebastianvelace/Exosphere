@@ -46,6 +46,7 @@ public partial class PlumeSystem : Node3D
     /// <summary>A single engine ring's visual stack (cone + particles + light).</summary>
     private sealed class PlumeUnit
     {
+        public Node3D           Swivel   = null!;   // turns with the engine's gimbal
         public Node3D           Pivot    = null!;   // anchored at the nozzle; scaled to stretch the plume
         public MeshInstance3D   Cone     = null!;   // shader-driven core + diamonds + sheath
         public ShaderMaterial   ConeMat  = null!;
@@ -768,7 +769,9 @@ public partial class PlumeSystem : Node3D
             Position = new Vector3(xPos, yPos, zPos),
             Visible  = false,
         };
-        AddChild(pivot);
+        unit.Swivel = new Node3D { Name = name + "_Swivel" };
+        AddChild(unit.Swivel);
+        unit.Swivel.AddChild(pivot);
 
         var cone = new MeshInstance3D
         {
