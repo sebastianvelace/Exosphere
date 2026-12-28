@@ -4,6 +4,7 @@ using Godot;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Flight;
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
 
 /// <summary>
 /// Autopiloto que orienta la nave hacia la dirección del Δv y ejecuta el burn

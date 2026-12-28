@@ -14,7 +14,7 @@ using Godot;
 /// Mission saves live under Godot <c>user://saves</c> (cross-platform).
 /// Existing Linux saves under <c>~/.local/share/Exosphere/saves</c> remain readable.
 /// </summary>
-public static class SaveSystem
+public static partial class SaveSystem
 {
     /// <summary>
     /// Canonical save folder for new writes (Linux + Windows via OS.GetUserDataDir).
@@ -53,6 +53,7 @@ public static class SaveSystem
             bridge.Universe, LastLoadedMetadata);
         save.LaunchSiteId = bridge.LaunchSiteId;
         save.FlightProfileId = bridge.ActiveFlightProfileId;
+        save.Guidance = CaptureGuidance();
         save.VesselSystems.Clear();
         // The metadata comes from the last save of the session, which may be of another flight.
         save.Mission = CampaignRuntime.Instance?.CaptureMissionState() ?? new MissionSaveV2();
@@ -219,10 +220,13 @@ public static class SaveSystem
                     out MissionPhase phase))
             {
                 if (MissionManager.Instance != null)
-                    MissionManager.Instance.EnterPhase(phase);
+                    MissionManager.Instance.ResumePhase(phase);
                 else
                     PendingMissionPhase = phase;
             }
+            // A new scene adds its controllers after this call, in the same deferred queue.
+            if (MissionManager.Instance != null) RestoreGuidance(save);
+            else Callable.From(() => RestoreGuidance(save)).CallDeferred();
 
             GD.Print(
                 $"[SaveSystem] Loaded schema {save.SchemaVersion} from {path}");

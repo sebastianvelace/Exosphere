@@ -22,7 +22,7 @@ using Exosphere.Simulation.Parts;
 /// wins: the assist yields any frame the player commands attitude. The two modes are
 /// mutually exclusive.
 /// </summary>
-public partial class AscentController : Control
+public partial class AscentController : Control, IResumedGuidance
 {
     public static AscentController? Instance { get; private set; }
 
@@ -152,6 +152,12 @@ public partial class AscentController : Control
     /// keep commanded throttle if the player is holding [Z] or the stack is already flying
     /// under power — only cut to idle on the pad with no stick input.
     /// </summary>
+    public void OnGuidanceResumed()
+    {
+        Visible = _active || _assist;
+        if (_active) GD.Print($"[ASCENT-AP] resumed in {_phase} → target {_holdAlt/1000:F0} km circular over {_bodyName}");
+    }
+
     private void Disengage(bool preserveFlightThrottle = true)
     {
         _active = false;

@@ -61,6 +61,9 @@ public partial class MissionManager : Node
     [Signal] public delegate void PhaseChangedEventHandler(string phaseName);
     [Signal] public delegate void LaunchCommittedEventHandler();
 
+    /// <summary>Simulation time of the liftoff this flight made; null before it, or when it is not known.</summary>
+    public double? LiftoffTime { get; private set; }
+
     private bool _maxQTriggered;
     private readonly FlightPhaseObserver _flightPhaseObserver = new();
     private readonly System.Collections.Generic.Queue<MissionPhase> _observedPhaseQueue = new();
@@ -150,7 +153,7 @@ public partial class MissionManager : Node
         if (SaveSystem.PendingMissionPhase is MissionPhase pending)
         {
             SaveSystem.PendingMissionPhase = null;
-            EnterPhase(pending);
+            ResumePhase(pending);
         }
 
         if (SaveSystem.PendingCallbackState is { } callbackState)
@@ -239,6 +242,15 @@ public partial class MissionManager : Node
 
     /// Allows the EDLController to drive entry/descent/landing phases.
     public void EnterPhase(MissionPhase p) => SetPhase(p);
+
+    /// <summary>Puts a flight that did not start here in its phase: its clock and count come with its save.</summary>
+    public void ResumePhase(MissionPhase phase)
+    {
+        IsCountingDown = false;
+        LaunchWindowCountdownStart = double.NaN;
+        EnterPhase(phase);
+        LiftoffTime = null;
+    }
 
     /// True once an interplanetary/descent profile has begun — pauses ascent logic.
     public bool InDescent => Phase is MissionPhase.ENTRY or MissionPhase.PEAK_HEATING
@@ -481,6 +493,7 @@ public partial class MissionManager : Node
     {
         bool milestone = newPhase != Phase && MissionCheckpoints.IsMilestone(newPhase);
         Phase = newPhase;
+        if (newPhase == MissionPhase.LIFTOFF) LiftoffTime ??= SimulationBridge.Instance?.Universe.CurrentTime;
         // Deferred: phases change inside physics steps, and a save belongs between frames.
         if (milestone) CallDeferred(MethodName.SaveMilestoneCheckpoint);
 

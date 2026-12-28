@@ -114,8 +114,11 @@ public partial class HUDController : Control
     private static readonly MissionPhase[] PhaseSequence =
         MissionPhaseTrack.Sequence.Select(System.Enum.Parse<MissionPhase>).ToArray();
 
+    public static HUDController? Instance { get; private set; }
+
     public override void _Ready()
     {
+        Instance = this;
         BuildLeftPanel();
         BuildRightPanel();
         BuildPhaseBanner();
@@ -203,6 +206,7 @@ public partial class HUDController : Control
     public override void _ExitTree()
     {
         LatestSnapshot = null;
+        if (ReferenceEquals(Instance, this)) Instance = null;
     }
 
     // ── Panel construction ──────────────────────────────────────────────────
@@ -1440,7 +1444,7 @@ public partial class HUDController : Control
         }
     }
 
-    private void PushToast(string message)
+    public void PushToast(string message)
     {
         GD.Print($"[HUD] {message}");
         var bridge = SimulationBridge.Instance;

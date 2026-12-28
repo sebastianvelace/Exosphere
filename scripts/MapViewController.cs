@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Flight;
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
 
 /// <summary>
 /// Bottom-right orbital map panel (toggle with M). Draws the active vessel's orbit

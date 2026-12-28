@@ -189,6 +189,71 @@ public sealed class PersistenceRegressionTests
         Assert.Single(universe.Vessels);
     }
 
+    [Fact]
+    public void AStackSavedWithBothStagesLitStillDropsTheLowerOneOnTime()
+    {
+        var catalog = LoadCatalog();
+        var universe = new Universe();
+        var stack = VehicleVariantDefinition.LoadFromJson(Path.Combine(
+            FindRepoRoot().FullName, "data", "vehicles", "starship_flight7_block2_2025.json")).Build(catalog).ToVessel("stack");
+        universe.AddVessel(stack);
+        universe.SetActiveVessel(stack.Id);
+        stack.BeginHotStageOverlap(1.5);
+        stack.AdvanceHotStageOverlap(0.5);
+        int lit = stack.ActiveEngineCount;
+
+        var restored = RoundTrip(universe, catalog).ActiveVessel!;
+
+        Assert.Equal(1.0, restored.HotStageOverlapRemaining);
+        Assert.Equal(lit, restored.ActiveEngineCount);
+        Assert.False(restored.AdvanceHotStageOverlap(0.9));
+        Assert.True(restored.AdvanceHotStageOverlap(0.2));
+        Assert.True(RoundTrip(universe: SaveOf(restored), catalog).ActiveVessel!.HotStageOverlapCompletedPending);
+    }
+
+    [Fact]
+    public void AResumedGuidanceKeepsItsControlEpochs()
+    {
+        var steering = new EpochRecorder();
+        var universe = new Universe { PhysicsStepController = steering };
+        for (int frame = 0; frame < 100; frame++) universe.Tick(1.0 / 60.0);
+
+        var resumedSteering = new EpochRecorder();
+        var resumed = RoundTrip(universe, LoadCatalog(), resumedSteering);
+        int before = steering.Epochs.Count;
+        for (int frame = 0; frame < 100; frame++)
+        {
+            universe.Tick(1.0 / 60.0);
+            resumed.Tick(1.0 / 60.0);
+        }
+
+        Assert.Equal(steering.Epochs.Skip(before), resumedSteering.Epochs);
+    }
+
+    private sealed class EpochRecorder : IPhysicsStepController
+    {
+        public List<double> Epochs { get; } = new();
+        public bool RequiresFixedCadence(Universe universe) => true;
+        public void BeforePhysicsStep(Universe universe, double controlIntervalSeconds) =>
+            Epochs.Add(System.Math.Round(universe.CurrentTime, 9));
+    }
+
+    private static Universe SaveOf(Vessel vessel)
+    {
+        var universe = new Universe();
+        universe.AddVessel(vessel);
+        universe.SetActiveVessel(vessel.Id);
+        return universe;
+    }
+
+    private static Universe RoundTrip(Universe universe, PartCatalog catalog, IPhysicsStepController? steering = null)
+    {
+        var restored = new Universe { PhysicsStepController = steering };
+        SaveGameV2Codec.Restore(restored,
+            SaveGameV2Json.DeserializeOrMigrate(SaveGameV2Json.Serialize(SaveGameV2Codec.Capture(universe))), catalog);
+        return restored;
+    }
+
     private static PartCatalog LoadCatalog() =>
         PartCatalog.LoadFromDirectory(Path.Combine(FindRepoRoot().FullName, "data", "parts"));
 

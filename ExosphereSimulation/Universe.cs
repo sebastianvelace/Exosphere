@@ -285,6 +285,17 @@ public partial class Universe
     }
 
     /// <summary>
+    /// Time left to the next control epoch; saved because a guidance resumed off its own grid cuts
+    /// its engines a control period away from where it would have.
+    /// </summary>
+    public double ControlSecondsUntilUpdate
+    {
+        get => _physicsControlSecondsUntilUpdate;
+        set => _physicsControlSecondsUntilUpdate = value is >= 0.0 and <= DeterministicControlPeriodSeconds ? value
+            : throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
+    /// <summary>
     /// Enables the development catch-up budget. When enabled, a frame may commit only
     /// <see cref="MaxSchedulerSubstepsPerTick"/> complete global steps; any remainder is
     /// retained as exact temporal debt instead of being discarded. It is disabled by

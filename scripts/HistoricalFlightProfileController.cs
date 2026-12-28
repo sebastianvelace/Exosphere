@@ -10,7 +10,7 @@ using Godot;
 /// Adapter for non-orbital historical profiles. It issues commands while the regular
 /// rigid-body, propulsion, atmosphere, staging and parachute systems remain authoritative.
 /// </summary>
-public partial class HistoricalFlightProfileController : Node
+public partial class HistoricalFlightProfileController : Node, IResumedGuidance
 {
     public static HistoricalFlightProfileController? Instance { get; private set; }
 
@@ -111,36 +111,52 @@ public partial class HistoricalFlightProfileController : Node
     public override void _Ready()
     {
         Instance = this;
+    }
+
+    /// <summary>
+    /// Continues a mission whose save does not carry the director's memory: from its phase and its
+    /// clock. False when this flight is not a mission in progress.
+    /// </summary>
+    public bool ResumeFromPhase()
+    {
         var runtime = CampaignRuntime.Instance;
         var phase = MissionManager.Instance?.Phase;
         string? profileId = SimulationBridge.Instance?.ActiveFlightProfileId;
-        if (profileId is MercuryRedstoneFlightProfile.Id
+        if (profileId is not (MercuryRedstoneFlightProfile.Id
                 or MercuryAtlasFlightProfile.Id
                 or Gemini8FlightProfile.Id
                 or Apollo8FlightProfile.Id
-                or Apollo11FlightProfile.Id
-            && runtime?.Director != null
-            && phase is not null
-            && phase is not MissionPhase.PRE_LAUNCH
-                and not MissionPhase.COUNTDOWN
-                and not MissionPhase.IGNITION
-                and not MissionPhase.LANDED
-                and not MissionPhase.CRASHED)
-        {
-            double elapsed = runtime.Director.Evidence.ElapsedSeconds;
-            if (profileId == Apollo11FlightProfile.Id)
-                ResumeApollo11(elapsed);
-            else if (profileId == Apollo8FlightProfile.Id)
-                ResumeApollo8(elapsed);
-            else if (profileId == Gemini8FlightProfile.Id)
-                ResumeGemini(elapsed);
-            else
-                Resume(
-                    elapsed,
-                    profileId == MercuryAtlasFlightProfile.Id);
-            // A save records where the flight is; the clock may not match the historical one.
-            AlignFlagsWithPhase(phase.Value);
-        }
+                or Apollo11FlightProfile.Id)
+            || runtime?.Director == null
+            || phase is null
+                or MissionPhase.PRE_LAUNCH
+                or MissionPhase.COUNTDOWN
+                or MissionPhase.IGNITION
+                or MissionPhase.LANDED
+                or MissionPhase.CRASHED)
+            return false;
+        double elapsed = runtime.Director.Evidence.ElapsedSeconds;
+        if (profileId == Apollo11FlightProfile.Id)
+            ResumeApollo11(elapsed);
+        else if (profileId == Apollo8FlightProfile.Id)
+            ResumeApollo8(elapsed);
+        else if (profileId == Gemini8FlightProfile.Id)
+            ResumeGemini(elapsed);
+        else
+            Resume(
+                elapsed,
+                profileId == MercuryAtlasFlightProfile.Id);
+        // A save records where the flight is; the clock may not match the historical one.
+        AlignFlagsWithPhase(phase.Value);
+        return true;
+    }
+
+    /// <summary>The stuck thruster is a disturbance on the vessel, which the save does not carry.</summary>
+    public void OnGuidanceResumed()
+    {
+        if (_active && _failureAnnounced && !_geminiThrusterIsolated
+            && SimulationBridge.Instance?.ActiveVessel is { } vessel)
+            Gemini8FlightProfile.StartStuckThruster(vessel);
     }
 
     /// <summary>

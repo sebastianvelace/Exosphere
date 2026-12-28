@@ -107,7 +107,6 @@ public partial class FlightBroadcastHUD : Control
         if (_snapshot == null || rewound || _snapshot.VesselId != snapshot.VesselId)
         {
             _events.Clear();
-            _launchEpoch = null;
             _enginePartIds.Clear();
             _engines.Clear();
             _boards = Array.Empty<FlightEngineBoard>();
@@ -128,6 +127,8 @@ public partial class FlightBroadcastHUD : Control
                     .Select(m => suborbital && m.Event == "ORBIT" ? ("COAST", "COAST") : m).ToArray();
             }
         }
+        _launchEpoch = _mission?.LiftoffTime;
+        if (_launchEpoch.HasValue) _events.Add("LIFTOFF");
         if (bridge.ActiveFlightProfileId == Flight15Mission.CatchProfileId)
         {
             _vehicleLabel = HudText.Get("STARSHIP FLIGHT 15 / ENTRY & CATCH");
@@ -212,14 +213,11 @@ public partial class FlightBroadcastHUD : Control
     {
         // Reached markers require actual observed events, not an enum rank or
         // the elapsed time in a planned broadcast timeline.
-        if (phase == "LIFTOFF" && !_launchEpoch.HasValue)
-            _launchEpoch = SimulationBridge.Instance?.Universe.CurrentTime;
         RecordPhase(phase);
     }
 
     private void RecordPhase(string phase)
     {
-        // A loaded current phase is visible evidence, but has no launch epoch.
         if (phase == "CAUGHT") _events.Add("LANDED");
         _events.Add(phase);
     }

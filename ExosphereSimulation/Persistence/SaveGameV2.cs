@@ -7,6 +7,7 @@ using Exosphere.Simulation.Parts;
 using Exosphere.Simulation.Propulsion;
 using Exosphere.Simulation.Systems;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 public sealed class SaveGameV2
 {
@@ -23,12 +24,19 @@ public sealed class SaveGameV2
     public string? EphemerisId { get; set; }
     /// <summary>The compensated clock's carried rounding (<see cref="Universe.ClockCompensationSeconds"/>); absent = 0.</summary>
     public double? ClockCompensationSeconds { get; set; }
+    /// <summary>Time left to the next guidance epoch; null when none was running.</summary>
+    public double? ControlSecondsUntilUpdate { get; set; }
     public double TimeScale { get; set; } = 1.0;
     public string? ActiveVesselId { get; set; }
     /// <summary>Pad of the flight (<c>data/launch_sites</c>); null in older saves (<see cref="SavedLaunchSite"/>).</summary>
     public string? LaunchSiteId { get; set; }
     /// <summary>Flight profile in force; null in older saves, which fly their mission's or none.</summary>
     public string? FlightProfileId { get; set; }
+    /// <summary>
+    /// Memory of each guidance that was in the flight (<see cref="GuidanceMemory"/>), by its key; null
+    /// in saves made before it was recorded.
+    /// </summary>
+    public Dictionary<string, JsonObject>? Guidance { get; set; }
     public List<VesselSaveV2> Vessels { get; set; } = new();
     public List<DockingConnectionSaveV2> DockingConnections { get; set; } = new();
     public MissionSaveV2 Mission { get; set; } = new();
@@ -65,6 +73,10 @@ public sealed class VesselSaveV2
     public OrbitalSaveV2? Orbit { get; set; }
     public string? ReferenceBodyId { get; set; }
     public double Throttle { get; set; }
+    /// <summary>Seconds left with both stages lit before a hot staging; null outside of one.</summary>
+    public double? HotStageOverlapRemaining { get; set; }
+    /// <summary>The overlap ended and the stage has still to be dropped.</summary>
+    public bool HotStageOverlapCompletedPending { get; set; }
     public VectorSaveV2 PitchYawRoll { get; set; } = new();
     /// <summary>Commanded main-tank vent flow (kg/s).</summary>
     public double PropellantVentRateKgPerS { get; set; }
@@ -237,7 +249,6 @@ public sealed class NavigationSaveV2
 {
     public string Mode { get; set; } = "SURF";
     public string? TargetVesselId { get; set; }
-    public List<JsonElement> ManeuverNodes { get; set; } = new();
 }
 
 public sealed class CampaignSaveV2
@@ -299,6 +310,7 @@ public static class SaveGameV2Codec
         save.SimulationTime = universe.CurrentTime;
         save.EphemerisId = universe.Environment.Ephemeris.Id;
         save.ClockCompensationSeconds = universe.ClockCompensationSeconds == 0.0 ? null : universe.ClockCompensationSeconds;
+        save.ControlSecondsUntilUpdate = universe.ControlSecondsUntilUpdate == 0.0 ? null : universe.ControlSecondsUntilUpdate;
         save.TimeScale = universe.TimeScale;
         save.ActiveVesselId = universe.ActiveVessel?.Id;
         save.Vessels = universe.Vessels.Select(CaptureVessel).ToList();
@@ -353,6 +365,7 @@ public static class SaveGameV2Codec
 
         universe.SetSimulationTime(save.SimulationTime);
         universe.ClockCompensationSeconds = save.ClockCompensationSeconds ?? 0.0;
+        universe.ControlSecondsUntilUpdate = save.ControlSecondsUntilUpdate ?? 0.0;
         universe.TimeScale = save.TimeScale;
         if (save.ActiveVesselId != null && !universe.SetActiveVessel(save.ActiveVesselId))
             throw new InvalidDataException($"Active vessel '{save.ActiveVesselId}' is missing.");
@@ -624,6 +637,8 @@ public static class SaveGameV2Codec
             Orbit = vessel.OrbitalState == null ? null : CaptureOrbit(vessel.OrbitalState),
             ReferenceBodyId = vessel.ReferenceBodyId,
             Throttle = vessel.Throttle,
+            HotStageOverlapRemaining = vessel.IsHotStageOverlapping ? vessel.HotStageOverlapRemaining : null,
+            HotStageOverlapCompletedPending = vessel.HotStageOverlapCompletedPending,
             PropellantVentRateKgPerS = vessel.PropellantVentRateKgPerS,
             TransportRelativeMomentum = vessel.TransportRelativeMomentumBody is { } momentum
                 ? VectorSaveV2.From(momentum) : null,
@@ -812,6 +827,8 @@ public static class SaveGameV2Codec
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
             { throw new InvalidDataException("Saved modal state has no positive coupled kinetic matrix.", exception); }
         }
+        if (saved.HotStageOverlapRemaining is { } overlap) vessel.BeginHotStageOverlap(overlap);
+        vessel.HotStageOverlapCompletedPending = saved.HotStageOverlapCompletedPending;
         vessel.Crew.AddRange(saved.Crew.Select(RestoreCrew));
         vessel.ConfigureLandingContactsFromParts();
         var flaps = saved.FlapActuators.ToVector();
@@ -975,7 +992,7 @@ public static class SaveGameV2Codec
         v.Position.X, v.Position.Y, v.Position.Z, v.Velocity.X, v.Velocity.Y, v.Velocity.Z,
         v.Orientation.W, v.Orientation.X, v.Orientation.Y, v.Orientation.Z,
         v.AngularVelocity.X, v.AngularVelocity.Y, v.AngularVelocity.Z,
-        v.Throttle, v.PitchYawRoll.X, v.PitchYawRoll.Y, v.PitchYawRoll.Z,
+        v.Throttle, v.HotStageOverlapRemaining ?? 0.0, v.PitchYawRoll.X, v.PitchYawRoll.Y, v.PitchYawRoll.Z,
         v.GroundNormal.X, v.GroundNormal.Y, v.GroundNormal.Z, v.GroundOffset,
         v.SurfaceSettledDuration,
         v.CrashImpactSpeed, v.CrashPosition.X, v.CrashPosition.Y, v.CrashPosition.Z,

@@ -14,7 +14,7 @@ using Exosphere.Simulation.Parts;
 /// <see cref="SimulationBridge.ActiveVessel"/>.
 /// </summary>
 [GlobalClass]
-public partial class BoosterReturnController : Node
+public partial class BoosterReturnController : Node, IResumedGuidance
 {
     public enum Phase
     {
@@ -39,6 +39,7 @@ public partial class BoosterReturnController : Node
     /// </summary>
     public double LastBoostbackDeltaVMps { get; private set; }
 
+    private string? _boosterId;
     private bool _wired;
     private Vector3d _boostbackStartVelocity;
     private const double CatchAbortMissM = 80.0;
@@ -147,6 +148,7 @@ public partial class BoosterReturnController : Node
             return;
 
         Booster = debris;
+        _boosterId = debris.Id;
         debris.SASEnabled = true;
         debris.ConfigureCatchContactsFromParts();
         debris.ConfigureLandingContactsFromParts();
@@ -159,6 +161,16 @@ public partial class BoosterReturnController : Node
         CurrentPhase = Phase.Boostback;
         StatusLine = "BOOSTER BOOSTBACK";
         GD.Print($"[R12] booster return armed on '{debris.Name}' ({debris.Id})");
+    }
+
+    public void OnGuidanceResumed()
+    {
+        var bridge = SimulationBridge.Instance;
+        Booster = CurrentPhase is Phase.Idle or Phase.Done
+            ? null : bridge?.Universe.Vessels.FirstOrDefault(v => v.Id == _boosterId);
+        if (Booster == null) return;
+        Booster.ConfigureCatchContactsFromParts();
+        if (CurrentPhase is Phase.EntryBurn or Phase.Catch) bridge!.ArmTowerCatchApproach(Booster);
     }
 
     private void DriveBoostback(
