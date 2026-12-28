@@ -9,6 +9,7 @@
   "fuel_capacity_mono": 610,
   "length_m": 6.5,
   "diameter_m": 3.91,
+  "life_support": {"oxygen_kg": 78.29, "water_production_kg_per_day": 16.3},
   "drag_coefficient": 0.24,
   "heat_tolerance": 1050,
   "fuel_capacity_lf": 5540.107423738,

@@ -106,10 +106,15 @@ public partial class SystemsHUD : Control
         DrawRect(new Rect2(Left, 31f, size.X - Left - Right, 1f), InterfaceTheme.EdgeStrong);
 
         float y = 46f;
-        y = DrawBar(Left, y, "O2",   (float)sys.LifeSupport.OxygenFraction,    sys.LifeSupport.OxygenAlert);
-        y = DrawBar(Left, y, "CO2",  1.0f - (float)sys.LifeSupport.CO2Fraction, sys.LifeSupport.CO2Alert);
-        y = DrawBar(Left, y, "H2O",  (float)sys.LifeSupport.WaterFraction,      false);
-        y = DrawBar(Left, y, "FOOD", (float)sys.LifeSupport.FoodFraction,       false);
+        // Only the stores this cabin declares; an uncrewed craft has none.
+        var cabin = sys.LifeSupport.Stores;
+        if (cabin.HasCabin)
+        {
+            y = DrawBar(Left, y, "O2",   (float)sys.LifeSupport.OxygenFraction,    sys.LifeSupport.OxygenAlert);
+            y = DrawBar(Left, y, "CO2",  1.0f - (float)sys.LifeSupport.CO2Fraction, sys.LifeSupport.CO2Alert);
+        }
+        if (cabin.WaterKg > 0.0) y = DrawBar(Left, y, "H2O", (float)sys.LifeSupport.WaterFraction, false);
+        if (cabin.FoodKg > 0.0) y = DrawBar(Left, y, "FOOD", (float)sys.LifeSupport.FoodFraction, false);
         y = DrawBar(Left, y, "PWR",  (float)sys.Power.BatteryFraction,           sys.Power.LowPowerAlert);
         y = DrawBar(Left, y, "TEMP", (float)sys.Thermal.ThermalFraction,         sys.Thermal.HotAlert || sys.Thermal.ColdAlert);
         y = DrawBar(Left, y, "COMM", (float)sys.Comms.SignalStrength,            sys.Comms.LossOfSignalAlert);

@@ -4,6 +4,7 @@ using Exosphere.Simulation;
 using Exosphere.Simulation.Campaign;
 using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Persistence;
+using Exosphere.Simulation.Systems;
 using Godot;
 
 /// <summary>
@@ -122,14 +123,7 @@ public partial class CampaignRuntime : Node
                 * body.Radius
             : 0.0;
         UpdateOrbitProgress(phase.Value, body.Id, up);
-        // Crew may be split between spacecraft (Collins in Columbia while Armstrong and
-        // Aldrin fly Eagle): every member must be alive aboard some intact vessel.
-        bool expectedCrewPresent = Director.Definition.CrewIds.Count == 0
-            || Director.Definition.CrewIds.All(id =>
-                universe.Vessels.Any(craft => !craft.IsDestroyed
-                    && craft.Crew.Any(crew =>
-                        string.Equals(crew.Id, id, StringComparison.Ordinal)
-                        && crew.Status != CrewStatus.Dead)));
+        bool expectedCrewPresent = CabinCrew.AreAlive(Director.Definition.CrewIds, universe.Vessels);
         bool hasLandingGear = vessel.Parts.Parts.Any(
             part => part.Definition.Category
                 == Exosphere.Simulation.Parts.PartCategory.Landing);

@@ -16,6 +16,7 @@
   "has_heat_shield": true,
   "heat_shield_normal": [0, -1, 0],
   "max_crew": 2,
+  "life_support": {"cabin_volume_m3": 2.265, "oxygen_kg": 5.897, "water_kg": 7.3, "food_kg": 4.63, "co2_sorbent_kg": 6.51},
   "rcs_attitude_starts_enabled": false,
   "deployable": true,
   "drag_chute": 450,

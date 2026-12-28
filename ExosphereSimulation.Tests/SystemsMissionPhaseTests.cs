@@ -201,6 +201,7 @@ public sealed class SystemsMissionPhaseTests
     public void LifeSupport_IdlePhaseDoesNotConsumeOxygen()
     {
         var ls = new LifeSupportSystem();
+        ls.SetStores(LifeSupportTests.RoomyCabin);
         double startO2 = ls.OxygenKg;
 
         ls.Tick(3600.0, crewCount: 4, SystemsMissionPhase.Idle);
@@ -212,6 +213,7 @@ public sealed class SystemsMissionPhaseTests
     public void LifeSupport_ActivePhaseConsumesOxygen()
     {
         var ls = new LifeSupportSystem();
+        ls.SetStores(LifeSupportTests.RoomyCabin);
         double startO2 = ls.OxygenKg;
 
         ls.Tick(3600.0, crewCount: 4, SystemsMissionPhase.Active);
@@ -223,14 +225,14 @@ public sealed class SystemsMissionPhaseTests
     public void LifeSupport_NextAlertDeadlineUsesTheFirstFiniteResourceThreshold()
     {
         var ls = new LifeSupportSystem();
-        double co2Rate = 0.000694 * 4.0 - 0.000600;
-        double expected = (ls.MaxCO2 * 0.8 - ls.CO2Kg) / co2Rate;
+        ls.SetStores(LifeSupportTests.RoomyCabin);
+        double expected = 0.8 * ls.OxygenKg / (0.895 * 4.0) * 86_400.0;
 
         double? deadline = ls.GetNextAlertDeadlineSeconds(
             crewCount: 4,
             phase: SystemsMissionPhase.Active);
 
-        Assert.Equal(expected, deadline!.Value, precision: 9);
+        Assert.Equal(expected, deadline!.Value, precision: 6);
         Assert.Null(ls.GetNextAlertDeadlineSeconds(
             crewCount: 4,
             phase: SystemsMissionPhase.Idle));

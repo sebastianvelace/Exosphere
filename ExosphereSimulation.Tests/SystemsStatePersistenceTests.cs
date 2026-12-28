@@ -12,6 +12,7 @@ public sealed class SystemsStatePersistenceTests
     public void SystemSnapshotsRestoreDeadlinesAndBlackoutState()
     {
         var lifeSupport = new LifeSupportSystem();
+        lifeSupport.SetStores(LifeSupportTests.RoomyCabin);
         lifeSupport.Tick(3_600.0, crewCount: 4, SystemsMissionPhase.Active);
 
         var power = new PowerSystem();
@@ -130,6 +131,7 @@ public sealed class SystemsStatePersistenceTests
         var vesselB = source.Materialize("vessel-b", epoch);
         vesselA.LifeSupport.RestoreState(new LifeSupportState
         {
+            Stores = LifeSupportTests.RoomyCabin,
             OxygenKg = 180.0,
             WaterKg = 450.0,
             FoodKg = 250.0,

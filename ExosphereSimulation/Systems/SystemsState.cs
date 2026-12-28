@@ -8,7 +8,13 @@ using System.IO;
 /// </summary>
 public sealed class VesselSystemsState
 {
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>
+    /// 2: life support holds the declared stores of the cabin. Schema 1 kept fixed 200/500/300 kg
+    /// stores drained at 80 times the real rate, so its life-support values (deaths included) say
+    /// nothing about the flight: they are ignored and the cabin starts with its own load.
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
+    private const int FixedStoresSchemaVersion = 1;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string VesselId { get; set; } = "";
@@ -23,15 +29,19 @@ public sealed class VesselSystemsState
     public ThermalState Thermal { get; set; } = new();
     public CommsState Comms { get; set; } = new();
 
+    /// <summary>False for a schema 1 save, whose life-support values are not usable.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasLifeSupportStores => SchemaVersion > FixedStoresSchemaVersion;
+
     public void Validate()
     {
-        if (SchemaVersion != CurrentSchemaVersion)
+        if (SchemaVersion is not (CurrentSchemaVersion or FixedStoresSchemaVersion))
             throw new InvalidDataException($"Unsupported systems schema {SchemaVersion}.");
         RequireId(VesselId, "systems vessel");
         RequireFinite(SimulationTime, nameof(SimulationTime));
         if (!Enum.IsDefined(Phase))
             throw new InvalidDataException("Invalid systems mission phase.");
-        LifeSupport?.Validate();
+        if (HasLifeSupportStores) LifeSupport?.Validate();
         Power?.Validate();
         Thermal?.Validate();
         Comms?.Validate();
@@ -54,19 +64,26 @@ public sealed class VesselSystemsState
 
 public sealed class LifeSupportState
 {
-    public double OxygenKg { get; set; } = 200.0;
+    /// <summary>Loads the cabin and its attached stores declare; the amounts below never exceed them.</summary>
+    public LifeSupportStores Stores { get; set; }
+    public double OxygenKg { get; set; }
+    /// <summary>Carbon dioxide in the cabin air.</summary>
     public double CO2Kg { get; set; }
-    public double WaterKg { get; set; } = 500.0;
-    public double FoodKg { get; set; } = 300.0;
+    /// <summary>Carbon dioxide the remaining lithium hydroxide can still absorb.</summary>
+    public double Co2SorbentKg { get; set; }
+    public double WaterKg { get; set; }
+    public double FoodKg { get; set; }
     public bool CrewAlive { get; set; } = true;
 
     public void Validate()
     {
-        RequireRange(OxygenKg, 0.0, 200.0, nameof(OxygenKg));
-        RequireRange(CO2Kg, 0.0, 100.0, nameof(CO2Kg));
-        RequireRange(WaterKg, 0.0, 500.0, nameof(WaterKg));
-        RequireRange(FoodKg, 0.0, 300.0, nameof(FoodKg));
-        if (CrewAlive && (OxygenKg <= 0.0 || CO2Kg >= 50.0))
+        Stores.Validate();
+        RequireRange(OxygenKg, 0.0, Stores.OxygenKg, nameof(OxygenKg));
+        RequireRange(CO2Kg, 0.0, double.MaxValue, nameof(CO2Kg));
+        RequireRange(Co2SorbentKg, 0.0, Stores.Co2SorbentKg, nameof(Co2SorbentKg));
+        RequireRange(WaterKg, 0.0, Stores.WaterKg, nameof(WaterKg));
+        RequireRange(FoodKg, 0.0, Stores.FoodKg, nameof(FoodKg));
+        if (CrewAlive && LifeSupportSystem.IsLethal(Stores, OxygenKg, CO2Kg))
             throw new InvalidDataException("CrewAlive conflicts with depleted life support.");
     }
 

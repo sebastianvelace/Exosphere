@@ -353,6 +353,9 @@ public partial class SimulationBridge : Node, IPhysicsStepController
             pendingIntent?.CampaignState
                 ?? SaveSystem.LastLoadedMetadata?.Campaign,
             continuingSave ? SaveSystem.LastLoadedMetadata?.Mission : null);
+        // Outside the campaign somebody still sits in the capsule.
+        if (ActiveVessel is { } craft && Universe.Vessels.All(vessel => vessel.Crew.Count == 0))
+            Exosphere.Simulation.Systems.CabinCrew.Seat(craft);
         GD.Print($"PERF_STARTUP phase=campaign_initialized ms={startup.Elapsed.TotalMilliseconds:F1}");
         SpawnPlanets();
         GD.Print($"PERF_STARTUP phase=planets_spawned ms={startup.Elapsed.TotalMilliseconds:F1}");

@@ -45,6 +45,24 @@ public class DryGyrationDef
 }
 
 /// <summary>
+/// What a part contributes to keeping its crew alive: the cabin itself, or stores that feed it
+/// (the Apollo service module's oxygen and fuel-cell water). Loads at launch, SI units.
+/// </summary>
+public class LifeSupportDef
+{
+    /// <summary>Free gas volume of the pressurized cabin; zero for a part that only holds stores.</summary>
+    [JsonPropertyName("cabin_volume_m3")] public double CabinVolumeM3 { get; set; }
+    [JsonPropertyName("oxygen_kg")] public double OxygenKg { get; set; }
+    /// <summary>Drinking water; zero when no published load was found.</summary>
+    [JsonPropertyName("water_kg")] public double WaterKg { get; set; }
+    /// <summary>Drinkable water the fuel cells add while the part is attached.</summary>
+    [JsonPropertyName("water_production_kg_per_day")] public double WaterProductionKgPerDay { get; set; }
+    [JsonPropertyName("food_kg")] public double FoodKg { get; set; }
+    /// <summary>CO2 the lithium hydroxide aboard can absorb.</summary>
+    [JsonPropertyName("co2_sorbent_kg")] public double Co2SorbentKg { get; set; }
+}
+
+/// <summary>
 /// A main-propellant tank along the part axis (+Y = forward). The settled liquid column
 /// fills it from <see cref="BottomYM"/>; its cylinder of <see cref="RadiusM"/> stands in for
 /// the real barrel and domes at equal volume.
@@ -389,6 +407,11 @@ public class PartDefinition
 
     // Crew / landing / parachute
     [JsonPropertyName("max_crew")]       public int    MaxCrew       { get; set; }
+    /// <summary>
+    /// Cabin and consumables (see <see cref="LifeSupportDef"/>). Fidelity data: requires a
+    /// <c>lifeSupport</c> provenance record. A cabin without it is not modelled and flies uncrewed.
+    /// </summary>
+    [JsonPropertyName("life_support")]   public LifeSupportDef? LifeSupport { get; set; }
     [JsonPropertyName("max_load")]       public double MaxLoad       { get; set; }
     [JsonPropertyName("deployable")]     public bool   Deployable    { get; set; }
     // Landing-contact properties use SI units. Aggregate gear parts may represent a ring of

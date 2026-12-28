@@ -10,6 +10,7 @@
   "dry_gyration_m": {"transverse_m": 1.8412055, "axial_m": 1.3935002},
   "length_m": 4.1148,
   "diameter_m": 3.91,
+  "life_support": {"oxygen_kg": 78.29, "water_production_kg_per_day": 16.3},
   "drag_coefficient": 0.24,
   "heat_tolerance": 1050,
   "fuel_capacity_lf": 7126.84331744,

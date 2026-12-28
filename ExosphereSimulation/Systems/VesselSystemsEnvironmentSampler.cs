@@ -64,7 +64,10 @@ public static class VesselSystemsEnvironmentSampler
                 HeatFluxWm2 = heatFlux,
                 DensityKgM3 = airDensity,
                 AirspeedMs = airspeed,
-            });
+            })
+        {
+            LifeSupport = LifeSupportStores.Of(vessel),
+        };
     }
 
     private static double ComputeSolarVisibility(

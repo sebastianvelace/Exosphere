@@ -8,6 +8,7 @@
   "mass_dry": 1809.45459471,
   "length_m": 2.4,
   "diameter_m": 4.2,
+  "life_support": {"oxygen_kg": 21.78, "water_kg": 151.0},
   "drag_coefficient": 1.1,
   "heat_tolerance": 800,
   "fuel_capacity_lf": 3157.700729615385,

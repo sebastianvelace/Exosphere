@@ -117,6 +117,7 @@ public sealed class VesselSystemsRuntimeTests
             SimulationTime = 25.0,
             LifeSupport = new LifeSupportState
             {
+                Stores = LifeSupportTests.RoomyCabin,
                 OxygenKg = 39.0,
                 CO2Kg = 0.0,
                 WaterKg = 500.0,
@@ -164,7 +165,7 @@ public sealed class VesselSystemsRuntimeTests
         Assert.Throws<InvalidDataException>(() => runtime.RestoreState(foreign));
         Assert.Equal("owner-a", runtime.VesselId);
         Assert.Equal(8.0, runtime.SimulationTime, 12);
-        Assert.Equal(200.0, runtime.LifeSupport.OxygenKg, 12);
+        Assert.Equal(0.0, runtime.LifeSupport.OxygenKg, 12);
     }
 
     private static VesselSystemsTickInput SampleInput(
@@ -194,7 +195,10 @@ public sealed class VesselSystemsRuntimeTests
                 or SystemsMissionPhase.PeakHeating,
             AtmosphericTemperatureK: 240.0,
             AeroHeatFluxWm2: aeroHeatFluxWm2,
-            EntryCondition: entryCondition);
+            EntryCondition: entryCondition)
+        {
+            LifeSupport = LifeSupportTests.RoomyCabin,
+        };
     }
 
     private static void AssertStateEqual(

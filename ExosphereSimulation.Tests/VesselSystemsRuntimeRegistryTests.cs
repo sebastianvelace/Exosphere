@@ -12,9 +12,9 @@ public sealed class VesselSystemsRuntimeRegistryTests
         var first = registry.Materialize("vessel-a", simulationTime: 50.0);
         var second = registry.Materialize("vessel-b", simulationTime: 50.0);
 
-        first.LifeSupport.RestoreState(new LifeSupportState { OxygenKg = 100.0 });
+        first.LifeSupport.RestoreState(new LifeSupportState { Stores = LifeSupportTests.RoomyCabin, OxygenKg = 100.0 });
         Assert.Equal(100.0, first.LifeSupport.OxygenKg, 12);
-        Assert.Equal(200.0, second.LifeSupport.OxygenKg, 12);
+        Assert.Equal(0.0, second.LifeSupport.OxygenKg, 12);
         Assert.Same(first, registry.Materialize("vessel-a", simulationTime: 50.0));
         Assert.Throws<InvalidOperationException>(
             () => registry.Materialize("vessel-a", simulationTime: 51.0));
@@ -64,7 +64,7 @@ public sealed class VesselSystemsRuntimeRegistryTests
     {
         var registry = new VesselSystemsRuntimeRegistry();
         var original = registry.Materialize("original", simulationTime: 40.0);
-        original.LifeSupport.RestoreState(new LifeSupportState { OxygenKg = 123.0 });
+        original.LifeSupport.RestoreState(new LifeSupportState { Stores = LifeSupportTests.RoomyCabin, OxygenKg = 123.0 });
 
         var invalid = new VesselSystemsState
         {

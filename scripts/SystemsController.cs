@@ -130,9 +130,7 @@ public partial class SystemsController : Node
         bool systemsAlert = (isActive && ControlLimited)
             || runtime.HasSystemsAlert
             || (!runtime.Comms.HasSignal && !runtime.Comms.PlasmaBlackout);
-        int crewCount = bridge?.IsGuidedStarshipExploration == true ? vessel.Crew.Count
-            : vessel.Crew.Count > 0 ? vessel.Crew.Count : 4;
-        double? systemsDeadline = runtime.GetNextAlertDeadlineSeconds(crewCount);
+        double? systemsDeadline = runtime.GetNextAlertDeadlineSeconds(vessel.Crew.Count);
 
         return new SimulationExternalInterestInputs(
             IsMissionControlled: missionControlled,
@@ -471,10 +469,12 @@ public partial class SystemsController : Node
         double processedSimDelta = bridge.LastProcessedSimulationSeconds;
         if (processedSimDelta > 0.0)
         {
-            int crewCount = bridge.IsGuidedStarshipExploration ? vessel.Crew.Count
-                : vessel.Crew.Count > 0 ? vessel.Crew.Count : 4;
             CurrentSystemsPhase = MapMissionPhase(
                 MissionManager.Instance?.Phase ?? MissionPhase.PRE_LAUNCH);
+            // Nobody hands a landed crew supplies away from Earth.
+            if (CurrentSystemsPhase == SystemsMissionPhase.Idle
+                && universe.GetDominantBody(vessel.Position).Id != "earth")
+                CurrentSystemsPhase = SystemsMissionPhase.Active;
 
             // The active vessel reuses SunController's shared 20 Hz eclipse sample so
             // power/thermal and the HUD lighting agree; everything else is read from the
@@ -484,12 +484,17 @@ public partial class SystemsController : Node
                 vessel,
                 processedSimDelta,
                 universe.CurrentTime,
-                crewCount,
+                vessel.Crew.Count,
                 CurrentSystemsPhase,
                 SunController.SolarVisibility));
         }
 
         AdvanceInactiveRuntimes(universe);
+        foreach (var craft in universe.Vessels)
+        {
+            if (RuntimeRegistry.TryGet(craft.Id, out var owned) && owned is { LifeSupport.CrewAlive: false })
+                CabinCrew.RecordLoss(craft);
+        }
 
         if (processedSimDelta > 0.0)
             ApplyGameplayConsequences(vessel);

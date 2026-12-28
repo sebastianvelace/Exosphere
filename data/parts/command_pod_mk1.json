@@ -13,6 +13,7 @@
   "drag_coefficient": 0.2,
   "heat_tolerance": 2400,
   "max_crew": 1,
+  "life_support": {"cabin_volume_m3": 1.019, "oxygen_kg": 3.6, "co2_sorbent_kg": 1.54},
   "has_heat_shield": true,
   "monopropellant_capacity": 10,
   "rcs_thrusters": [

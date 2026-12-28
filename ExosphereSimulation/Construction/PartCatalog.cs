@@ -74,6 +74,8 @@ public sealed class PartCatalog
                     throw new InvalidDataException(
                         $"Part '{part.Id}' dry gyration is not a physical mass distribution.");
             }
+            if (part.LifeSupport != null)
+                provenance.Require(part.Id, "lifeSupport");
             if (part.VentOutlet != null)
                 provenance.Require(part.Id, "ventOutlet");
             if (part.NozzleExit != null)

@@ -1,0 +1,259 @@
+{
+  "manifestId": "life-support-2026",
+  "records": [
+    {
+      "dataId": "life-support",
+      "field": "oxygenKgPerCrewDay",
+      "status": "published",
+      "value": 0.895,
+      "source": "NASA/TP-2015-218570 Rev 2, Life Support Baseline Values and Assumptions Document, table 3-31, https://ntrs.nasa.gov/citations/20210024855",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "Per crew member and day, nominal activity. Same rate in every flight phase away from the pad.",
+      "uncertainty": "The value is for an 82 kg crew member with daily exercise. Apollo planned 0.82 kg (SP-368, section VI chapter 5). Cabin leakage, purges and repressurizations are not modelled; on Apollo 8 they raised the use to 1.26 kg per man-day."
+    },
+    {
+      "dataId": "life-support",
+      "field": "co2KgPerCrewDay",
+      "status": "published",
+      "value": 1.085,
+      "source": "NASA/TP-2015-218570 Rev 2, Life Support Baseline Values and Assumptions Document, table 3-31, https://ntrs.nasa.gov/citations/20210024855",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "Per crew member and day, nominal activity.",
+      "uncertainty": "Same crew member as the oxygen rate."
+    },
+    {
+      "dataId": "life-support",
+      "field": "waterKgPerCrewDay",
+      "status": "published",
+      "value": 3.977,
+      "source": "NASA/TP-2015-218570 Rev 2, Life Support Baseline Values and Assumptions Document, table 3-31, https://ntrs.nasa.gov/citations/20210024855",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "3.217 kg of drinking water plus 0.760 kg in the food.",
+      "uncertainty": "Food of the 1960s was drier and took more of its water from the tank; the sum is what counts here."
+    },
+    {
+      "dataId": "life-support",
+      "field": "foodKgPerCrewDay",
+      "status": "published",
+      "value": 0.8,
+      "source": "NASA/TP-2015-218570 Rev 2, Life Support Baseline Values and Assumptions Document, table 3-31, https://ntrs.nasa.gov/citations/20210024855",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "Food solids per crew member and day.",
+      "uncertainty": "The loads of the parts include packaging and moisture, so they last somewhat less than a load divided by this rate."
+    },
+    {
+      "dataId": "life-support",
+      "field": "scrubberFlowM3PerCrewS",
+      "status": "derived",
+      "value": 0.005506,
+      "source": "NASA TN D-6718, Samonski and Tucker, Apollo Experience Report: Command and Service Module Environmental Control System, 1972, https://ntrs.nasa.gov/citations/19720012252 : 35 cu ft/min through the suit circuit of three",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "35 cu ft/min divided by three. All of the flow is taken to leave the lithium hydroxide without CO2.",
+      "uncertainty": "No flow was found for Mercury or Gemini; the Apollo flow per person is used for them. It gives 1 mm Hg in the cabin, against flight readings that seldom passed 3 mm Hg."
+    },
+    {
+      "dataId": "life-support",
+      "field": "co2AlertPressurePa",
+      "status": "published",
+      "value": 1013.0,
+      "source": "NASA SP-368, Biomedical Results of Apollo, section VI chapter 5, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch5.htm : removal limited to a partial pressure of 1013 N/m2 (7.6 mm Hg)",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "Limit of the command module; the LM changed canister at the same reading.",
+      "uncertainty": "Not exceeded in flight in the command module; Apollo 13 used its LM cartridges up to 15 mm Hg."
+    },
+    {
+      "dataId": "life-support",
+      "field": "co2LethalPressurePa",
+      "status": "derived",
+      "value": 10132.5,
+      "source": "NIOSH, IDLH documentation for carbon dioxide, https://www.cdc.gov/niosh/idlh/124389.html : a few minutes at 70,000 to 100,000 ppm produce unconsciousness",
+      "accessedDate": "2026-12-28",
+      "variant": "crew consumables, every cabin",
+      "conditions": "100,000 ppm of one standard atmosphere, taken as the point where the crew is lost.",
+      "uncertainty": "Upper end of the range. The cabin of the time was oxygen at a third of an atmosphere, for which no figure was found."
+    },
+    {
+      "dataId": "apollo8_command_module_csm103",
+      "field": "lifeSupport",
+      "status": "derived",
+      "source": "NASA TN D-6718, Samonski and Tucker, Apollo Experience Report: Command and Service Module Environmental Control System, 1972, https://ntrs.nasa.gov/citations/19720012252 ; CO2 per element: NASA SP-368, Biomedical Results of Apollo, section VI chapter 5, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch5.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "CSM-103 command module",
+      "conditions": "Free gas volume 320 cu ft; oxygen that stays for the entry, surge tank 3.7 lb plus repressurization pack 3 lb; potable tank 36 lb, launched full; twenty lithium hydroxide elements of 1.54 kg of CO2 each.",
+      "uncertainty": "Generic figures for 8 to 10 day missions, not the load sheet of this spacecraft. Apollo 15 launched with 13.2 kg in the potable tank."
+    },
+    {
+      "dataId": "apollo11_command_module_csm107",
+      "field": "lifeSupport",
+      "status": "derived",
+      "source": "NASA TN D-6718, Samonski and Tucker, Apollo Experience Report: Command and Service Module Environmental Control System, 1972, https://ntrs.nasa.gov/citations/19720012252 ; CO2 per element: NASA SP-368, Biomedical Results of Apollo, section VI chapter 5, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch5.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "CSM-107 command module",
+      "conditions": "Free gas volume 320 cu ft; oxygen that stays for the entry, surge tank 3.7 lb plus repressurization pack 3 lb; potable tank 36 lb, launched full; twenty lithium hydroxide elements of 1.54 kg of CO2 each.",
+      "uncertainty": "Generic figures for 8 to 10 day missions, not the load sheet of this spacecraft. Apollo 15 launched with 13.2 kg in the potable tank."
+    },
+    {
+      "dataId": "apollo8_command_module_csm103",
+      "field": "lifeSupport:food",
+      "status": "estimated",
+      "value": 16.0,
+      "source": "NASA TN D-7720, Smith and others, Apollo Experience Report: Food Systems, 1974, https://apollojournals.org/alsj/AERTND7720Food.pdf, table V: Apollo 7, 1.92 lb per man-day",
+      "accessedDate": "2026-12-28",
+      "variant": "CSM-103 command module",
+      "conditions": "Supply rate of Apollo 7 for three men and the 6.1 days flown.",
+      "uncertainty": "No table lists the food loaded on Apollo 8."
+    },
+    {
+      "dataId": "apollo11_command_module_csm107",
+      "field": "lifeSupport:food",
+      "status": "derived",
+      "value": 33.8,
+      "source": "NASA TN D-7720, Smith and others, Apollo Experience Report: Food Systems, 1974, https://apollojournals.org/alsj/AERTND7720Food.pdf, table V: Apollo 11, 2.26 lb per man-day; NASA SP-368, section VI chapter 1, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch1.htm : meals for five days and a pantry for six",
+      "accessedDate": "2026-12-28",
+      "variant": "CSM-107 command module",
+      "conditions": "Rate times three men and eleven days, packaging included.",
+      "uncertainty": "About 10 per cent."
+    },
+    {
+      "dataId": "apollo8_service_module_csm103",
+      "field": "lifeSupport",
+      "status": "published",
+      "source": "NASA SP-368, Biomedical Results of Apollo, section VI chapter 5, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch5.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "CSM-103 service module",
+      "conditions": "78.29 kg (172.6 lb) of the cryogenic oxygen allotted to the environmental control system for 14 days; the rest of the 290 kg feeds the fuel cells and is not counted here. Fuel cells made 0.68 to 0.91 kg of water per hour; the lower value is used.",
+      "uncertainty": "The allotment is a specification. The water rate follows the electrical load, which the game does not couple yet."
+    },
+    {
+      "dataId": "apollo11_service_module_csm107",
+      "field": "lifeSupport",
+      "status": "published",
+      "source": "NASA SP-368, Biomedical Results of Apollo, section VI chapter 5, https://www.nasa.gov/wp-content/uploads/static/history/SP-368/s6ch5.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "CSM-107 service module",
+      "conditions": "78.29 kg (172.6 lb) of the cryogenic oxygen allotted to the environmental control system for 14 days; the rest of the 290 kg feeds the fuel cells and is not counted here. Fuel cells made 0.68 to 0.91 kg of water per hour; the lower value is used.",
+      "uncertainty": "The allotment is a specification. The water rate follows the electrical load, which the game does not couple yet."
+    },
+    {
+      "dataId": "apollo11_lm5_ascent_stage",
+      "field": "lifeSupport",
+      "status": "derived",
+      "source": "Grumman Apollo News Reference, LM environmental control subsystem, pages EC-1 to EC-25, https://apollojournals.org/alsj/LM06_Environmental_Control_ppEC1-25.pdf",
+      "accessedDate": "2026-12-28",
+      "variant": "LM-5 ascent stage",
+      "conditions": "Cabin 195 cu ft; two oxygen tanks of 2.43 lb; two water tanks of 42.5 lb; cartridges installed for 41 and 18 man-hours, at the 1.54 kg of CO2 per 36 man-hours of the command module element (SP-368, TN D-6718).",
+      "uncertainty": "Spare cartridges stowed on LM-5 were not found and are not counted. Most of the water cooled the spacecraft in the sublimator, which is not modelled."
+    },
+    {
+      "dataId": "apollo11_lm5_ascent_stage",
+      "field": "lifeSupport:food",
+      "status": "derived",
+      "value": 1.37,
+      "source": "NASA TN D-7720, Smith and others, Apollo Experience Report: Food Systems, 1974, https://apollojournals.org/alsj/AERTND7720Food.pdf, table V; NASA SP-368, section VI chapter 1, table 3: four lunar-surface meals",
+      "accessedDate": "2026-12-28",
+      "variant": "LM-5 ascent stage",
+      "conditions": "Four meals at three per man-day and 2.26 lb per man-day.",
+      "uncertainty": "The extra items aboard are not counted."
+    },
+    {
+      "dataId": "apollo11_lm5_descent_stage",
+      "field": "lifeSupport",
+      "status": "published",
+      "source": "Grumman Apollo News Reference, LM environmental control subsystem, pages EC-1 to EC-25, https://apollojournals.org/alsj/LM06_Environmental_Control_ppEC1-25.pdf ; one oxygen tank before the extended missions: NASA/TM-2005-214007, Wieland, Historical ECLSS for U.S. and U.S.S.R./Russian Space Habitats, table 1, https://ntrs.nasa.gov/citations/20060005209",
+      "accessedDate": "2026-12-28",
+      "variant": "LM-5 descent stage",
+      "conditions": "One oxygen tank of 48.01 lb and one water tank of 333 lb.",
+      "uncertainty": "The same reservation on cooling water as the ascent stage."
+    },
+    {
+      "dataId": "gemini8_reentry_module",
+      "field": "lifeSupport",
+      "status": "derived",
+      "source": "NASA Project Gemini Familiarization Manual, environmental control system, https://en.wikisource.org/wiki/NASA_Project_Gemini_Familiarization_Manual : two secondary oxygen cylinders of 6.5 lb usable; water tank 7.3 l: NASA/TM-2005-214007, Wieland, Historical ECLSS for U.S. and U.S.S.R./Russian Space Habitats, table 1, https://ntrs.nasa.gov/citations/20060005209 ; cabin 80 cu ft: NASA TN D-6718, Samonski and Tucker, Apollo Experience Report: Command and Service Module Environmental Control System, 1972, https://ntrs.nasa.gov/citations/19720012252",
+      "accessedDate": "2026-12-28",
+      "variant": "Gemini 8 re-entry module",
+      "conditions": "Only the secondary oxygen is counted, enough for 3.3 days.",
+      "uncertainty": "No load was found for the primary oxygen tank in the adapter nor for the adapter water that refilled the cabin tank."
+    },
+    {
+      "dataId": "gemini8_reentry_module",
+      "field": "lifeSupport:co2Sorbent",
+      "status": "estimated",
+      "value": 6.51,
+      "source": "Sized for the planned mission: two men for three days, https://www.nasa.gov/gallery/gemini-viii",
+      "accessedDate": "2026-12-28",
+      "variant": "Gemini 8 re-entry module",
+      "conditions": "Two men, three days, at 1.085 kg per man-day.",
+      "uncertainty": "No canister capacity was found."
+    },
+    {
+      "dataId": "gemini8_reentry_module",
+      "field": "lifeSupport:food",
+      "status": "derived",
+      "value": 4.63,
+      "source": "NASA TN D-7720, Smith and others, Apollo Experience Report: Food Systems, 1974, https://apollojournals.org/alsj/AERTND7720Food.pdf : Gemini envelope 1.7 lb per man-day",
+      "accessedDate": "2026-12-28",
+      "variant": "Gemini 8 re-entry module",
+      "conditions": "Two men, three planned days, packaging included.",
+      "uncertainty": "The food actually stowed was not found."
+    },
+    {
+      "dataId": "mercury_capsule_freedom7",
+      "field": "lifeSupport",
+      "status": "derived",
+      "source": "NASA/TM-2005-214007, Wieland, Historical ECLSS for U.S. and U.S.S.R./Russian Space Habitats, table 1, https://ntrs.nasa.gov/citations/20060005209 : two 1.8 kg oxygen tanks, one of them the backup; cabin 36 cu ft: https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/198106/mercury-spacecraft/",
+      "accessedDate": "2026-12-28",
+      "variant": "Freedom 7",
+      "conditions": "Both tanks count. Water and food loads were not found and are not declared.",
+      "uncertainty": "Published cabin volumes run from 36 to 60 cu ft."
+    },
+    {
+      "dataId": "mercury_capsule_freedom7",
+      "field": "lifeSupport:co2Sorbent",
+      "status": "estimated",
+      "value": 1.54,
+      "source": "Mercury-Atlas 9 flew one man for more than 34 hours on the same system, https://www.nasa.gov/history/SP-4002/p3b.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Freedom 7",
+      "conditions": "One man for 34 hours at 1.085 kg per man-day.",
+      "uncertainty": "A lower bound taken from another flight; no canister capacity was found."
+    },
+    {
+      "dataId": "mercury_capsule_friendship7",
+      "field": "lifeSupport",
+      "status": "derived",
+      "source": "NASA/TM-2005-214007, Wieland, Historical ECLSS for U.S. and U.S.S.R./Russian Space Habitats, table 1, https://ntrs.nasa.gov/citations/20060005209 : two 1.8 kg oxygen tanks, one of them the backup; cabin 36 cu ft: https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/198106/mercury-spacecraft/",
+      "accessedDate": "2026-12-28",
+      "variant": "Friendship 7",
+      "conditions": "Both tanks count. Water and food loads were not found and are not declared.",
+      "uncertainty": "Published cabin volumes run from 36 to 60 cu ft."
+    },
+    {
+      "dataId": "mercury_capsule_friendship7",
+      "field": "lifeSupport:co2Sorbent",
+      "status": "estimated",
+      "value": 1.54,
+      "source": "Mercury-Atlas 9 flew one man for more than 34 hours on the same system, https://www.nasa.gov/history/SP-4002/p3b.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Friendship 7",
+      "conditions": "One man for 34 hours at 1.085 kg per man-day.",
+      "uncertainty": "A lower bound taken from another flight; no canister capacity was found."
+    },
+    {
+      "dataId": "command_pod_mk1",
+      "field": "lifeSupport",
+      "status": "estimated",
+      "source": "Generic part of the game: takes the Mercury loads, NASA/TM-2005-214007, Wieland, Historical ECLSS for U.S. and U.S.S.R./Russian Space Habitats, table 1, https://ntrs.nasa.gov/citations/20060005209",
+      "accessedDate": "2026-12-28",
+      "variant": "Command Pod Mk1",
+      "conditions": "One seat, like Mercury.",
+      "uncertainty": "The part is not a real spacecraft."
+    }
+  ]
+}

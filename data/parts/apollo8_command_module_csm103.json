@@ -18,6 +18,7 @@
   "has_heat_shield": true,
   "heat_shield_normal": [0, -1, 0],
   "max_crew": 3,
+  "life_support": {"cabin_volume_m3": 9.061, "oxygen_kg": 3.039, "water_kg": 16.33, "food_kg": 16.0, "co2_sorbent_kg": 30.8},
   "deployable": true,
   "drag_chute": 1250,
   "semi_deploy_altitude": 7300,

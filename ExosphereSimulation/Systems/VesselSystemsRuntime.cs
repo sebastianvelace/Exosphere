@@ -24,6 +24,9 @@ public readonly record struct VesselSystemsTickInput(
     double AeroHeatFluxWm2,
     PlasmaBlackoutInput EntryCondition)
 {
+    /// <summary>Cabin and consumables of the vessel as it is now; default for a craft without a cabin.</summary>
+    public LifeSupportStores LifeSupport { get; init; }
+
     /// <summary>True when all sampled values are finite and physically usable.</summary>
     public bool IsValid => DeltaSeconds > 0.0
         && double.IsFinite(DeltaSeconds)
@@ -137,6 +140,7 @@ public sealed class VesselSystemsRuntime
         }
 
         CurrentPhase = input.Phase;
+        LifeSupport.SetStores(input.LifeSupport);
         LifeSupport.Tick(input.DeltaSeconds, input.CrewCount, CurrentPhase);
 
         double loadKw = LifeSupport.GetEcLoadKw(input.CrewCount, CurrentPhase)
@@ -185,7 +189,7 @@ public sealed class VesselSystemsRuntime
             throw new InvalidDataException(
                 $"Systems state targets '{state.VesselId}', not '{VesselId}'.");
 
-        LifeSupport.RestoreState(state.LifeSupport);
+        LifeSupport.RestoreState(state.HasLifeSupportStores ? state.LifeSupport : new LifeSupportState());
         Power.RestoreState(state.Power);
         Thermal.RestoreState(state.Thermal);
         Comms.RestoreState(state.Comms);

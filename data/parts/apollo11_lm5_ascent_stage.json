@@ -14,6 +14,7 @@
   "fuel_capacity_ox": 1624.000251483077,
   "fuel_capacity_mono": 287,
   "max_crew": 2,
+  "life_support": {"cabin_volume_m3": 5.522, "oxygen_kg": 2.204, "water_kg": 38.56, "food_kg": 1.37, "co2_sorbent_kg": 2.52},
   "is_docking_port": true,
   "docking_node_id": "top",
   "docking_axis_local": [0, 1, 0],
