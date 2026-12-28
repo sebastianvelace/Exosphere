@@ -4,6 +4,7 @@ using Godot;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Math;
 using Exosphere.Simulation.Systems;
+using Exosphere.Simulation.Visual;
 
 /// <summary>
 /// Keeps scene lighting consistent with the Sun's true position each frame.
@@ -50,6 +51,11 @@ public partial class SunController : Node
     // Sun/Moon positions, ephemeris, gravity or the physical eclipse calculation.
     private bool _visualClearSolarOcclusion;
 
+    // Elevation of the Sun on the pad of a flight without a date, and how much of it is left.
+    private double? _padSunElevationDegrees;
+    private double _padDaylightShare = double.NaN;
+    private bool _arrivesAtPad;
+
     /// <summary>Requested presentation-only solar elevation, or null for physical time.</summary>
     public double? VisualSunElevationOverrideDegrees => _visualSunElevationOverrideDegrees;
 
@@ -77,11 +83,38 @@ public partial class SunController : Node
         _lastFedVisibility = -1f;
     }
 
+    /// <summary>
+    /// Sun elevation while an undated flight stands on its pad; null follows the simulated Sun from the start.
+    /// <see cref="PadDaylight"/> hands the Sun over to the simulation during the climb. A chapter that
+    /// only comes down to the pad keeps the pad's Sun (<paramref name="arrivesAtPad"/>).
+    /// </summary>
+    public void SetPadSunElevation(double? elevationDegrees, bool arrivesAtPad)
+    {
+        _padSunElevationDegrees = elevationDegrees;
+        _arrivesAtPad = arrivesAtPad;
+        RestartPadDaylight();
+    }
+
+    /// <summary>Another flight state was loaded: decide again whether it still belongs to its pad.</summary>
+    public void RestartPadDaylight() => _padDaylightShare = double.NaN;
+
+    private void UpdatePadDaylight(CelestialBody body, Vessel vessel)
+    {
+        if (!_padSunElevationDegrees.HasValue) return;
+        if (double.IsNaN(_padDaylightShare))
+            _padDaylightShare = (MissionManager.Instance?.Phase ?? MissionPhase.PRE_LAUNCH) < MissionPhase.ORBIT ? 1.0 : 0.0;
+        if (_arrivesAtPad) _padDaylightShare = 1.0;
+        else _padDaylightShare = body.Id == "earth"
+            ? System.Math.Min(_padDaylightShare, PadDaylight.Share(vessel.GetAltitude(body)))
+            : 0.0;
+    }
+
     /// <summary>Returns the physical or presentation-overridden direction toward the Sun.</summary>
     public Vector3d GetVisualSunDirection(
         CelestialBody body, Vector3d observer, Vector3d physicalDirection)
     {
-        if (!_visualSunElevationOverrideDegrees.HasValue)
+        bool padSun = _padSunElevationDegrees.HasValue && _padDaylightShare > 0.0;
+        if (!_visualSunElevationOverrideDegrees.HasValue && !padSun)
             return physicalDirection;
 
         Vector3d up = body.GetGeodeticUp(observer);
@@ -89,8 +122,10 @@ public partial class SunController : Node
         if (horizontal.MagnitudeSquared < 1e-12)
             horizontal = body.GetEastDirection(observer);
         horizontal = horizontal.Normalized;
-        double elevation = _visualSunElevationOverrideDegrees.Value
-            * System.Math.PI / 180.0;
+        double elevation = (_visualSunElevationOverrideDegrees ?? PadDaylight.ElevationDegrees(
+            _padSunElevationDegrees!.Value,
+            Mathf.RadToDeg(System.Math.Asin(System.Math.Clamp(physicalDirection.Dot(up), -1.0, 1.0))),
+            _padDaylightShare)) * System.Math.PI / 180.0;
         return (horizontal * System.Math.Cos(elevation)
             + up * System.Math.Sin(elevation)).Normalized;
     }
@@ -183,6 +218,7 @@ public partial class SunController : Node
         if (vessel == null || universe == null || sun == null) return;
 
         var atmosphereBody = universe.GetDominantBody(vessel.Position);
+        if (atmosphereBody != null) UpdatePadDaylight(atmosphereBody, vessel);
         Vector3d physicalDir = (sun.Position - vessel.Position).Normalized;
         Vector3d simDir = atmosphereBody == null
             ? physicalDir
@@ -210,13 +246,10 @@ public partial class SunController : Node
 
         string atmosphereBodyId = atmosphereBody?.Id ?? string.Empty;
         double sunDistance = (sun.Position - vessel.Position).Magnitude;
-        // When a presentation elevation override is active, occultation must use the
-        // same sun the sky and the directional light are aiming at. Otherwise the
-        // physical night-side Earth extinguishes a visually risen sun (J2000 Starbase
-        // is astronomical twilight; play daylight is a 28° override).
-        Vector3d sunSamplePosition = _visualSunElevationOverrideDegrees.HasValue
-            ? vessel.Position + simDir * sunDistance
-            : sun.Position;
+        // Occultation must use the same sun the sky and the directional light are aiming at.
+        // Otherwise the physical night-side Earth extinguishes a visually risen sun (J2000
+        // Starbase is astronomical twilight).
+        Vector3d sunSamplePosition = vessel.Position + simDir * sunDistance;
         double visibility = 1.0;
         double atmosphericVisibility = 1.0;
         CelestialBody? bestOccluder = null;

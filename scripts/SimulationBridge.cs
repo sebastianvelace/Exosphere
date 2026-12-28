@@ -127,6 +127,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
     private LaunchPadController? _launchPad      = null;
     private bool?                _lastLaunchPadVisibility;
     private bool                 _defaultPadDaylightApplied;
+    private bool                 _datedFlight;
 
     // ── Launch site ───────────────────────────────────────────────────────
     /// <summary>Id of the pad every vessel launches from (see data/launch_sites).</summary>
@@ -677,6 +678,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         var catalog = MissionDefinitionCatalog.LoadFromDirectory(System.IO.Path.Combine(dataPath, "missions"));
         if (!catalog.Definitions.TryGetValue(missionId, out var mission)) return false;
         bool applied = MissionEnvironment.Apply(Universe, mission, dataPath, setLaunchEpoch);
+        _datedFlight = applied;
         if (applied)
             GD.Print($"[Sim] {missionId}: dated environment, t = {Universe.CurrentTime:F1} s TDB from J2000");
         return applied;
@@ -1137,10 +1139,10 @@ public partial class SimulationBridge : Node, IPhysicsStepController
     public bool IsIgnitionActive => _ignitionActive;
 
     /// <summary>
-    /// Fresh pad flights start at J2000, which puts Starbase in astronomical twilight
-    /// (~−17°). That is why the play camera showed a black star field while the
-    /// DirectionalLight still looked like day. Presentation-only daylight keeps
-    /// ephemeris/forces unchanged.
+    /// Fresh pad flights start at J2000, which puts Starbase in astronomical twilight (~−17°), so a flight
+    /// without a date stands on its pad under the Sun of Settings → pad light and joins the simulated Sun
+    /// as it climbs. A dated mission has its own hour. The two entry chapters fly at −25° of simulated Sun
+    /// and end at the pad, so they keep its light.
     /// </summary>
     private void ApplyDefaultPadDaylightIfNeeded()
     {
@@ -1148,18 +1150,18 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         var sun = SunController.Instance;
         if (sun == null) return;
         _defaultPadDaylightApplied = true;
-        if (sun.VisualSunElevationOverrideDegrees.HasValue) return;
-        // Settings → pad light: forced day (default), forced night, or the real Sun.
+        if (_datedFlight) return;
         double? elevation = UserInterfaceSettings.PadLighting switch
         {
             PadLighting.Night => -20.0,
             PadLighting.RealSun => null,
             _ => 28.0,
         };
-        if (elevation is not { } padElevation) return;
-        sun.SetVisualSunElevationOverride(padElevation);
-        GD.Print($"PERF_SOLAR_CYCLE default_pad_daylight elevationDeg={padElevation:F1} "
-            + "presentationOnly=True");
+        sun.SetPadSunElevation(elevation,
+            arrivesAtPad: ActiveFlightProfileId is "starship-reentry-70km" or Flight15Mission.CatchProfileId);
+        if (elevation is { } padElevation)
+            GD.Print($"PERF_SOLAR_CYCLE default_pad_daylight elevationDeg={padElevation:F1} "
+                + "presentationOnly=True");
     }
 
     /// <summary>

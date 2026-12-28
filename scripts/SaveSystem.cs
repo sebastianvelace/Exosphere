@@ -230,6 +230,7 @@ public static partial class SaveSystem
 
             GD.Print(
                 $"[SaveSystem] Loaded schema {save.SchemaVersion} from {path}");
+            SunController.Instance?.RestartPadDaylight();
             return true;
         }
         catch (System.Exception ex)
