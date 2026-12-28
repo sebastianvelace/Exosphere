@@ -36,6 +36,7 @@ public partial class PhaseLightingController : Node
     private const float PadShadowMaxDistance = 1_100f;
     private const float AmbientSkyContribution = 0.72f;
     private const float SurfaceFogDensity = 0.34f;
+    private const float SurfaceFogSkyAffect = 0.08f;
     private const float SurfaceFogDepthBegin = 55f;
     private const float SurfaceFogDepthEnd = 3_200f;
     private const float GlowIntensityAir = 0.9f;
@@ -113,7 +114,7 @@ public partial class PhaseLightingController : Node
         float ambient = Mathf.Lerp(AmbientEnergyPad, AmbientEnergySpace, s);
         float sun     = Mathf.Lerp(SunEnergyPad, SunEnergySpace, s);
         float glow    = Mathf.Lerp(GlowIntensityAir, GlowIntensitySpace, s);
-        UpdateAerialPerspective(1.0f - s);
+        UpdateAerialPerspective(1.0f - s, (float)opticalAir);
 
         float reentry = _sampledReentry;
 
@@ -319,7 +320,6 @@ public partial class PhaseLightingController : Node
         _env.FogDepthEnd = SurfaceFogDepthEnd;
         _env.FogDepthCurve = 1.35f;
         _env.FogAerialPerspective = 0.78f;
-        _env.FogSkyAffect = 0.08f;
         _env.FogSunScatter = 0.10f;
 
         // SSAO is available in Compatibility and Forward+. SSIL and SSR require
@@ -348,7 +348,7 @@ public partial class PhaseLightingController : Node
                  $"ssao={_env.SsaoEnabled} ssil={_env.SsilEnabled} ssr={_env.SsrEnabled}");
     }
 
-    private void UpdateAerialPerspective(float atmosphericPresence)
+    private void UpdateAerialPerspective(float atmosphericPresence, float opticalAir)
     {
         if (_env == null) return;
 
@@ -369,6 +369,10 @@ public partial class PhaseLightingController : Node
         }
         bool enabled = density > 0.002f;
         if (_env.FogEnabled != enabled) _env.FogEnabled = enabled;
+        // The sky takes this share of the fog colour whatever the fog density is, so it has to
+        // thin out with the air itself or it lights a sky that should be black.
+        float skyAffect = SurfaceFogSkyAffect * Mathf.Clamp(opticalAir, 0f, 1f);
+        if (FloatDiffers(_env.FogSkyAffect, skyAffect)) _env.FogSkyAffect = skyAffect;
         if (FloatDiffers(_env.FogDensity, density)) _env.FogDensity = density;
         if (FloatDiffers(_env.FogAerialPerspective, aerial)) _env.FogAerialPerspective = aerial;
         if (FloatDiffers(_env.FogDepthBegin, depthBegin)) _env.FogDepthBegin = depthBegin;

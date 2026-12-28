@@ -26,19 +26,19 @@ rg -q 'uniform float ground_fill_strength' "$SHADER" \
   || fail "sky ground fill is not altitude-gated during the globe handoff"
 rg -q 'clamp\(ground_fill_strength, 0.0, 1.0\)' "$SHADER" \
   || fail "sky ground fill strength is not applied to the geometric ground"
-rg -q 'float daylight_tail_top = max\(55000.0, atmosphere_height \* 0\.86\);' "$SHADER" \
-  || fail "daylight pad/ascent tail is not coupled to the configured atmosphere shell"
-rg -q 'float thick_column = 1.0 - smoothstep\(8000.0, daylight_tail_top' "$SHADER" \
+rg -q 'air_column \+= density\.x \* step_length;' "$SHADER" \
+  || fail "daylight dome does not measure the air ahead of the ray"
+rg -q 'dome \*= hits_ground \? 1\.0 : air;' "$SHADER" \
+  || fail "daylight dome does not thin out with the air above the observer"
+rg -q 'stars \*= 1\.0 - sun_up \* air;' "$SHADER" \
   || fail "daylight pad/ascent does not occlude the starmap by optical column"
-rg -q 'float preserve_integrated = smoothstep\(0\.035, 0\.18, h\);' "$SHADER" \
+rg -q 'float preserve_integrated = max\(smoothstep\(0\.035, 0\.18, h\),' "$SHADER" \
   || fail "daylight floor does not restore integrated radiance over a finite limb interval"
 rg -q 'vec3 daylight_floor = mix\(dome, max\(atmosphere, dome\), preserve_integrated\);' "$SHADER" \
   || fail "daylight floor does not start at the shared dome radiance on the limb"
-rg -q 'float tangent_shell_width = max\(20000\.0, atmosphere_height\);' "$SHADER" \
-  || fail "tangent sky floor is not coupled to the full active atmosphere shell"
-rg -q 'float view_tangent_altitude = length\(origin \+ view_dir' "$SHADER" \
-  || fail "tangent sky floor does not classify the ray closest approach"
-rg -q 'float tangent_sky = hits_ground \? 0\.0' "$SHADER" \
-  || fail "tangent sky floor is not gated away from opaque ground hits"
+rg -q 'hits_ground \? smoothstep\(-0\.045, 0\.050, dot\(view_dir, up\)\)' "$SHADER" \
+  || fail "daylight dome is not gated away from opaque ground hits"
+rg -q 'return color \+ min\(vec3\(0\.0015\), 2\.0 \* color\)' "$SHADER" \
+  || fail "output dither adds light to a black sky"
 
 echo "space_sky_banding_contract_test: PASS (stable cloud jitter: global 24 samples, bounded local quadrature)"

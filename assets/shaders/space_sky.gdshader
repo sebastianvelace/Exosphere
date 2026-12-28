@@ -506,13 +506,12 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		ray_end = ground_hit.x;
 		hits_ground = true;
 	}
-	float view_tangent_altitude = length(origin + view_dir
-		* max(-dot(origin, view_dir), 0.0)) - planet_radius;
 
 	vec3 optical_depth = vec3(0.0);
 	vec3 in_scatter = vec3(0.0);
 	vec3 diffuse_scatter = vec3(0.0);
 	vec3 airglow_radiance = vec3(0.0);
+	float air_column = 0.0;
 	vec3 twilight_radiance = vec3(0.0);
 	if (crosses_atmosphere && ray_end > ray_start) {
 		float closest = max(-dot(origin, view_dir), 0.0);
@@ -541,6 +540,7 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 			vec3 sample_position = origin + view_dir * t;
 			float height = length(sample_position) - planet_radius;
 			vec3 density = density_at_height(height);
+			air_column += density.x * step_length;
 			vec3 sample_extinction = extinction(density);
 			vec3 segment_depth = sample_extinction * step_length;
 			vec3 view_throughput = transmittance(optical_depth + segment_depth * 0.5);
@@ -602,18 +602,17 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 	vec3 stars = texture(star_tex, dir_to_equirect(view_dir)).rgb * star_energy;
 	vec3 star_transmittance = crosses_atmosphere ? transmittance(optical_depth) : vec3(1.0);
 	if (hits_ground) stars = vec3(0.0);
-	// Play-camera daylight: the starmap must not punch through a thick column
-	// even if exposure still thinks the scene is dark (T=0 pad, 19 km ascent).
-	float sun_up = smoothstep(-0.06, 0.10, dot(up, to_sun));
-	// Keep a restrained daylight floor through the 40 km Starbase handoff. The
-	// previous 55 km tail still left a dark interpolation band below the geometric
-	// atmosphere edge. Fade the bounded floor against the configured atmosphere
-	// height so it follows the active body's optical shell and cannot persist in
-	// vacuum.
-	float daylight_tail_top = max(55000.0, atmosphere_height * 0.86);
-	float thick_column = 1.0 - smoothstep(8000.0, daylight_tail_top,
-		max(observer_altitude, 0.0));
-	stars *= 1.0 - sun_up * thick_column;
+	// Air ahead of this ray, in vertical columns of the whole atmosphere: one at the zenith from
+	// the ground, some 35 at the horizon, and next to none looking up from 60 km.
+	float airmass = surface_air_column > 0.0 ? air_column / surface_air_column : 0.0;
+	float air = min(airmass, 1.0);
+	// Sunlight reaches the air of this ray where the ray passes closest to the ground, which from
+	// orbit can be on the other side of the terminator.
+	vec3 closest_up = normalize(origin + view_dir * max(-dot(origin, view_dir), 0.0));
+	float sun_up = smoothstep(-0.06, 0.10, dot(closest_up, to_sun));
+	// Play-camera daylight: the starmap must not punch through the air ahead even if exposure
+	// still thinks the scene is dark (T=0 pad, 19 km ascent).
+	stars *= 1.0 - sun_up * air;
 
 	// Return one linear HDR radiance domain. Godot's environment applies exposure and
 	// tonemapping exactly once; compressing here previously clipped the limb before the
@@ -659,48 +658,32 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		vec3(0.60, 0.20, 0.055), twilight_warmth);
 	atmosphere += twilight_tint * (TWILIGHT_LUMINANCE_GAIN * twilight_depression
 		* twilight_band * twilight_horizon * sun_facing * twilight_column
-		* (hits_ground || surface_air_column <= 0.0 ? 0.0 : 1.0))
+		* (hits_ground ? 0.0 : air))
 		* atmospheric_solar_visibility * sun_illuminance;
-	// Closed-form daylight dome used as a luminance floor. The 28-step integral
-	// plus Incremental/Realtime cubemaps often under-fill the play camera, while
-	// VisualExposure still closes down for daylight. A 1/mu air-mass term blows
-	// the whole pad frame to white (the chase camera looks at the horizon, not
-	// the zenith), so this is a bounded elevation mix in the same HDR domain.
-	// Closed-form daylight dome used as a luminance floor. Apply it across both the
-	// mathematical horizon and the sub-horizon tangent shell: at 20–40 km a ray
-	// can miss the opaque globe while still pointing below local horizontal. Those
-	// rays are the visible atmosphere limb, not ground, and must not fall through
-	// the above-horizon floor into a dark interpolation band.
-	if (surface_air_column > 0.0) {
-		float elev = dot(view_dir, up);
-		// The tangent ray remains inside the active shell even when its closest
-		// approach is already tens of kilometres above the surface. Use the full
-		// configured shell here; a narrow fraction leaves the 40 km ray under-filled.
-		float tangent_shell_width = max(20000.0, atmosphere_height);
-		float tangent_sky = hits_ground ? 0.0
-			: 1.0 - smoothstep(0.0, tangent_shell_width,
-				max(view_tangent_altitude, 0.0));
-		float above = max(smoothstep(-0.045, 0.050, elev), tangent_sky);
-		// From altitude, the visible ground tangent lies below local horizontal.
-		// Clamping local elevation to zero made that whole interval one flat colour:
-		// a conspicuous stripe at 10 km and a pale limb during entry. Measure the
-		// existing bounded dome from the geometric tangent instead; its surface
-		// limit is unchanged and the spherical scattering integral remains intact.
-		float radius_ratio = planet_radius / max(length(origin), planet_radius);
-		float ground_tangent_mu = -sqrt(max(1.0 - radius_ratio * radius_ratio, 0.0));
-		float h = clamp((elev - ground_tangent_mu) / (1.0 - ground_tangent_mu), 0.0, 1.0);
+	// Clear daylight sky calibrated on the pad, where the finite integral under-fills the play
+	// camera. It is a function of the air ahead of the ray and of nothing else: a ray from any
+	// height gets the pad sky seen through the same airmass, and below one airmass the thin
+	// limit, brightness in proportion to the air. So it runs from the zenith down to the limb
+	// without a band, and goes black with the air.
+	if (airmass > 0.0) {
+		// Airmass of a spherical shell inverted to the sine of the elevation that has it.
+		float horizon_airmass_sq = 0.5 * PI * planet_radius / surface_air_column;
+		float cosecant = 1.0 / max(airmass, 1.0);
+		float h = hits_ground ? 0.0
+			: clamp(cosecant - 1.0 / (horizon_airmass_sq * cosecant), 0.0, 1.0);
 		vec3 dome = mix(vec3(0.58, 0.74, 0.94), vec3(0.08, 0.28, 0.72), pow(h, 0.38));
 		float sun_glare = 0.08 * max(dot(view_dir, to_sun), 0.0);
 		dome += vec3(sun_glare, sun_glare * 0.85, sun_glare * 0.55);
-		float pad_sky = sun_up * thick_column * above * atmospheric_solar_visibility;
-		// Treat the dome as a bounded daylight floor, not as a darkening blend.
-		// Force the mathematical limb to start at the same radiance as the opaque
-		// EarthGround horizon, then restore integrated multiple scattering over a
-		// finite elevation interval. This keeps sky/ground radiance continuous
-		// without erasing the physical atmosphere away from the limb.
-		float preserve_integrated = smoothstep(0.035, 0.18, h);
+		// Rays into the ground keep the horizon haze over the first degrees of the pad view.
+		dome *= hits_ground ? 1.0 : air;
+		float dome_weight = sun_up * atmospheric_solar_visibility
+			* (hits_ground ? smoothstep(-0.045, 0.050, dot(view_dir, up)) : 1.0);
+		// Low down, the limb starts at the radiance of the EarthGround horizon; the integral
+		// comes back over a finite elevation interval, and everywhere once that ground is gone.
+		float preserve_integrated = max(smoothstep(0.035, 0.18, h),
+			smoothstep(8000.0, 40000.0, observer_altitude));
 		vec3 daylight_floor = mix(dome, max(atmosphere, dome), preserve_integrated);
-		atmosphere = mix(atmosphere, daylight_floor, pad_sky);
+		atmosphere = mix(atmosphere, daylight_floor, dome_weight);
 	}
 	vec3 airglow = airglow_radiance * sun_illuminance;
 	float sky_luminance = dot(atmosphere, vec3(0.2126, 0.7152, 0.0722));
@@ -748,10 +731,9 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 	// The sky is finally quantised by the framebuffer/tonemapper. A tiny deterministic
 	// blue-noise-like offset prevents 8-bit twilight gradients from forming horizontal
 	// contour bands; it is view-stable (unlike TIME noise) and far below visible radiance.
-	// A body without air has no gradient to break up, and its sky must stay black.
-	float output_dither = surface_air_column > 0.0
-		? stable_jitter(view_dir * 4096.0 + up * 13.0) * 0.0015 : 0.0;
-	return max(color + vec3(output_dither), vec3(0.0));
+	// It never exceeds the radiance itself: clipping at zero would add light to a black sky.
+	return color + min(vec3(0.0015), 2.0 * color)
+		* stable_jitter(view_dir * 4096.0 + up * 13.0);
 }
 
 void sky() {
