@@ -145,17 +145,21 @@ public sealed class Apollo11DataTests
         var les = Assert.IsType<Exosphere.Simulation.Vessel>(
             vessel.DeployPayload(lesId, "Apollo 11 LES"));
         var sic = Assert.IsType<Exosphere.Simulation.Vessel>(vessel.Stage());
+        // The interstage goes on with the S-II and drops 30 s later.
+        var interstage = Assert.IsType<Exosphere.Simulation.Vessel>(vessel.DeployPayload(
+            vessel.Parts.Parts.Single(part => part.Definition.HasVehicleRole("sic_sii_interstage")).InstanceId, "Interstage"));
         var sii = Assert.IsType<Exosphere.Simulation.Vessel>(vessel.Stage());
         var sivb = Assert.IsType<Exosphere.Simulation.Vessel>(vessel.Stage());
 
         Assert.Equal(4_041.5080167, les.TotalMass, 8);
-        Assert.Equal(2287176.72029934, sic.TotalMass, 5);
+        Assert.Equal(4_582.64371411, interstage.TotalMass, 6);
+        Assert.Equal(2287176.72029934, sic.TotalMass + interstage.TotalMass, 5);
         Assert.Equal(484_097.36406724, sii.TotalMass, 5);
         Assert.Equal(137104.40021191, sivb.TotalMass, 5);
         Assert.Equal(28_799.94034841, vessel.TotalMass, 6);
         Assert.Equal(
             ignitionMass,
-            les.TotalMass + sic.TotalMass + sii.TotalMass
+            les.TotalMass + sic.TotalMass + interstage.TotalMass + sii.TotalMass
                 + sivb.TotalMass + vessel.TotalMass,
             5);
         Assert.DoesNotContain(vessel.Parts.Parts, part =>

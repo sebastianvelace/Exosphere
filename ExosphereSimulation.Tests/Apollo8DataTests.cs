@@ -53,7 +53,11 @@ public sealed class Apollo8DataTests
         Assert.Equal(ignitionMass, vessel.TotalMass + les.TotalMass, 6);
 
         Vessel sic = Assert.IsType<Vessel>(vessel.Stage());
-        Assert.Equal(2_181_053.5519075, sic.TotalMass, 5);
+        // The interstage goes on with the S-II and drops 30 s later.
+        Vessel interstage = Assert.IsType<Vessel>(vessel.DeployPayload(
+            vessel.Parts.Parts.Single(part => part.Definition.HasVehicleRole("sic_sii_interstage")).InstanceId, "Interstage"));
+        Assert.Equal(5_719.7997857, interstage.TotalMass, 6);
+        Assert.Equal(2_181_053.5519075, sic.TotalMass + interstage.TotalMass, 5);
         Assert.Contains(vessel.Parts.ActiveEngines, part =>
             part.Definition.HasVehicleRole("sii_engine_cluster"));
 
@@ -67,7 +71,7 @@ public sealed class Apollo8DataTests
         Assert.Equal(28_814.00171188, vessel.TotalMass, 6);
         Assert.Equal(
             ignitionMass,
-            les.TotalMass + sic.TotalMass + sii.TotalMass
+            les.TotalMass + sic.TotalMass + interstage.TotalMass + sii.TotalMass
                 + sivb.TotalMass + vessel.TotalMass,
             5);
         Assert.DoesNotContain(vessel.Parts.Parts, part =>
