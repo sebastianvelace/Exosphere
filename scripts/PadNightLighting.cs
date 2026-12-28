@@ -51,7 +51,7 @@ public partial class PadNightLighting : Node3D
 
     private static readonly string[] StructureNames =
     {
-        "TowerCol", "ServiceTower", "TowerDeck", "LightningMast", "LightningTower", "CrewAccessArm",
+        "TowerCol", "ServiceTower", "TowerDeck", "LightningMast", "LightningTower",
         "Chopstick", "QuickDisconnect", "Mount", "OLM", "TankFarm", "CommodityTank", "Pad2Tower", "Pad2Mount",
     };
 

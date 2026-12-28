@@ -1,0 +1,87 @@
+{
+  "manifestId": "service-arms-2026",
+  "records": [
+    {
+      "dataId": "service-arms",
+      "field": "armStationsIn",
+      "status": "published",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "vehicle stations of the nine umbilicals in inches: 772.0, 1516.6, 1606.2, 1771.0 (arm 4 also joins at 1767.0 and 1905.0), 2506.0, 2760.0, 3203.555, 3721.552, 3797.5; height above the F-1 exits is station x 0.0254 + 2.93 m",
+      "uncertainty": "secondary page that quotes the launch vehicle manuals; the manuals themselves could not be opened"
+    },
+    {
+      "dataId": "service-arms",
+      "field": "retractSeconds",
+      "status": "published",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "longest retract times of the five in-flight arms 4 to 8: 6.4, 7.4, 7.7, 8.4 and 9.0 s after the lift-off switch of the hold-down arms",
+      "uncertainty": "published as maxima, so the real arms moved a little faster"
+    },
+    {
+      "dataId": "service-arms",
+      "field": "preflightArms",
+      "status": "published",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm ; https://apolloexplorer.co.uk/books/sp-4204/ch13-3.html (NASA SP-4204)",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "arms 1, 2, 3 and 9 leave before liftoff: arm 2 at T-19 s in 8 s, arm 9 fully back from T-4 min, arm 1 by T-10 s, arm 3 earlier; the pad countdown of the game starts at T-10 s, when all four are back",
+      "uncertainty": "the page gives T-10 s as the general rule for these arms"
+    },
+    {
+      "dataId": "service-arms",
+      "field": "releaseTrigger",
+      "status": "published",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "arms 4 to 8 are released by the lift-off switches of the hold-down arms; NASA SP-4204 words it as moving away between ignition and liftoff",
+      "uncertainty": "the game starts the swing when its hold-downs let go; the switch closes a few hundredths of a second later"
+    },
+    {
+      "dataId": "service-arms",
+      "field": "TipClearanceM",
+      "status": "estimated",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "gap between the umbilical carrier of a joined arm and the skin",
+      "uncertainty": "0 to 1 m; no published gap was found",
+      "value": 0.6
+    },
+    {
+      "dataId": "service-arms",
+      "field": "armSectionM",
+      "status": "estimated",
+      "source": "https://apolloexplorer.co.uk/books/sp-4204/ch13-3.html (NASA SP-4204: each arm wide enough for a jeep to drive across)",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "width and depth of the truss of every arm, 2.0 x 2.0 m",
+      "uncertainty": "+-0.5 m; the arms differed in size"
+    },
+    {
+      "dataId": "service-arms",
+      "field": "swingRampFraction",
+      "status": "estimated",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "part of the retract time spent starting and stopping, with a steady turn between them",
+      "uncertainty": "no motion record was found; the ends of the motion are the published ones",
+      "value": 0.1
+    },
+    {
+      "dataId": "service-arms",
+      "field": "hingeAndParkedAngle",
+      "status": "estimated",
+      "source": "https://apollomaniacs.com/apollo/mobile_launcher_en.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506 on Launch Complex 39",
+      "conditions": "hinges at the tower corner; the parked arm lies along the tower face",
+      "uncertainty": "the length of the arms follows the tower that is drawn, 9.2 to 12.3 m; NASA SP-4208 gives 18 m"
+    }
+  ]
+}

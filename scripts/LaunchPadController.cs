@@ -118,6 +118,7 @@ public partial class LaunchPadController : Node3D
         UpdateStarbaseFarField();
         UpdateHeroGeospatialFade();
         UpdatePadExhaustFx(delta);
+        UpdateServiceArms();
 
         bool night = SunController.SolarPhase is "ASTRONOMICAL_TWILIGHT" or "NIGHT";
         if (!_lastNightFloodlightsState.HasValue || _lastNightFloodlightsState.Value != night)
@@ -410,16 +411,9 @@ public partial class LaunchPadController : Node3D
                 },
                 darkSteel, new Vector3(towerEastM * U, y * U, 0));
         }
-        Spawn("CrewAccessArm",
-            new BoxMesh
-            {
-                Size = new Vector3(
-                    System.Math.Abs(towerEastM) * U,
-                    1.1f * U,
-                    2.2f * U),
-            },
-            darkSteel,
-            new Vector3(towerEastM * 0.5f * U, towerHeightM * 0.72f * U, 0));
+        // The Mercury and Gemini pads had no arm of this kind.
+        if (newGlenn || LaunchSiteId == "kennedy")
+            BuildServiceArms(-towerEastM - (newGlenn ? 10f : 8f), newGlenn ? 7f : 5f, towerHeightM * 0.72f - interfaceM);
 
         for (int i = 0; i < 4; i++)
         {
