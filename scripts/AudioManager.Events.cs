@@ -95,9 +95,6 @@ public partial class AudioManager
             Trigger(440f, 0.12f, 0.45f);  // plain tick: short blip
     }
 
-    /// <summary>Plays a swelling rumble cue at liftoff.</summary>
-    public void PlayLiftoff() => TriggerAtVehicle(70f, 1.4f, 0.7f);
-
     /// <summary>Plays a stage-separation clunk + burst (short noise envelope).</summary>
     public void PlayStaging() => TriggerAtVehicle(0f, 0.5f, 0.7f);
 

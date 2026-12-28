@@ -488,7 +488,6 @@ public partial class MissionManager : Node
         // COAST is set by AutopilotController on deorbit arm / post-burn — do not override here.
         switch (newPhase)
         {
-            case MissionPhase.LIFTOFF:     AudioManager.Instance?.PlayLiftoff(); break;
             case MissionPhase.SEPARATION:  AudioManager.Instance?.PlayStaging(); break;
             case MissionPhase.RETRO_BURN:  AudioManager.Instance?.PlayRetroBurn(); break;
             case MissionPhase.ENTRY:       AudioManager.Instance?.PlayEntryInterface(); break;
