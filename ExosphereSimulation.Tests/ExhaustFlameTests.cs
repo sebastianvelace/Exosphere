@@ -28,6 +28,9 @@ public sealed class ExhaustFlameTests
             { "exhaust-flame", "airSlope", ExhaustFlame.AirSlope },
             { "exhaust-flame", "vacuumSlope", ExhaustFlame.VacuumSlope },
             { "exhaust-flame", "typicalChamberPa", ExhaustFlame.TypicalChamberPa },
+            { "exhaust-flame", "separatedSlope", ExhaustFlame.SeparatedSlope },
+            { "exhaust-flame", "separatedOpacity", ExhaustFlame.SeparatedOpacity },
+            { "exhaust-flame", "separatedGlow", ExhaustFlame.SeparatedGlow },
         };
         foreach (var p in ExhaustFlame.All)
         {
@@ -106,6 +109,32 @@ public sealed class ExhaustFlameTests
         Assert.True(At(SeaLevelPa, 0.5).LengthM < 0.8 * At(SeaLevelPa).LengthM);
         Assert.Equal(6.4, At(0.0).RadiusAt(0.0), 6);
         Assert.True(double.IsFinite(At(0.0).FullRadiusM));
+    }
+
+    /// <summary>Deere et al. (NTRS 20110004015), table 1 and text: 3 m at 20 km, 15 m at 40 km, 33 m at 60 km.</summary>
+    [Fact]
+    public void ExhaustClimbsApollo11AsFarAsTheTrackingFilmShows()
+    {
+        var flow = Catalog.Clusters["f1-five-as506-1969"].SeparatedFlow!;
+        Assert.Equal(0.0, flow.ReachM(15_000.0));
+        Assert.Equal(3.0, flow.ReachM(20_000.0), 6);
+        Assert.InRange(flow.ReachM(40_000.0), 13.5, 16.5);
+        Assert.InRange(flow.ReachM(60_000.0), 29.7, 36.3);
+        Assert.Equal(flow.ReachM(60_000.0), flow.ReachM(66_000.0));
+    }
+
+    [Fact]
+    public void OnlyTheFilmedSaturnsHaveSeparatedFlow() => Assert.Equal(
+        ["f1-five-as503-1968", "f1-five-as506-1969"],
+        Catalog.Clusters.Values.Where(c => c.SeparatedFlow != null).Select(c => c.Id).Order());
+
+    [Fact]
+    public void SeparatedFlowHugsTheHullAtItsFrontAndOpensTowardsTheBase()
+    {
+        var flow = ExhaustFlame.Separated(5.05, 36.0);
+        Assert.InRange(flow.RadiusAt(0.0), 5.05, 5.15);
+        Assert.InRange((flow.RadiusAt(36.0) - flow.RadiusAt(0.0)) / 36.0, 0.15, 0.30);
+        Assert.True(flow.LengthM > 36.0);
     }
 
     private static double Opacity(ExhaustFlame.Shape flame) => 1.0 - Math.Exp(-flame.OpticalDepth);

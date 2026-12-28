@@ -395,6 +395,59 @@
       "variant": "drawn flame of every engine outside the Starship family",
       "conditions": "Linear colours in scripts/PlumeSystem.Flames.cs.",
       "uncertainty": "Photographs differ in exposure and white balance."
+    },
+    {
+      "dataId": "f1-five-as506-1969",
+      "field": "separatedFlow",
+      "status": "derived",
+      "source": "Deere, Elmiligui and Abdol-Hamid, USM3D simulations of Saturn V plume induced flow separation (NTRS 20110004015), https://ntrs.nasa.gov/citations/20110004015, figure 3(c), which is figure 17-7 of the AS-506 flight evaluation report, read off by eye; times turned into altitudes with its table 1 (20 km at 100 s, 40 km at 126 s, 60 km at 150 s). Station zero 116.6 in ahead of the nozzle exits: figure 4",
+      "accessedDate": "2026-12-27",
+      "variant": "Apollo 11 S-IC",
+      "conditions": "Reach ahead of vehicle station zero against altitude, by straight lines between the points; the last one holds until cutoff. Presentation only: no force or heating reads it.",
+      "uncertainty": "The authors give at least 10 percent on the reach; the points scatter by 5 m between 125 and 145 s, and the altitudes are good to 2 km."
+    },
+    {
+      "dataId": "f1-five-as503-1968",
+      "field": "separatedFlow",
+      "status": "derived",
+      "source": "Boeing D5-15796-1, Saturn V base environments (NTRS 20160013592), https://ntrs.nasa.gov/citations/20160013592, section 6.1.1 and figure 6-3, read off by eye; times turned into altitudes with the two that it gives (28.0 km at 106 s, 36.6 km at 119 s). Station zero as in Deere, Elmiligui and Abdol-Hamid, USM3D simulations of Saturn V plume induced flow separation (NTRS 20110004015), https://ntrs.nasa.gov/citations/20110004015, figure 4",
+      "accessedDate": "2026-12-27",
+      "variant": "Apollo 8 S-IC",
+      "conditions": "Reach ahead of vehicle station zero against altitude, by straight lines between the points; the last one holds until cutoff. Presentation only: no force or heating reads it.",
+      "uncertainty": "5 m on the reach. Altitudes above 40 km are extrapolated and good to 4 km."
+    },
+    {
+      "dataId": "exhaust-flame",
+      "field": "separatedSlope",
+      "status": "estimated",
+      "value": 0.25,
+      "source": "No measurement found: drawn dashed at about this angle in figure 6-3 of Boeing D5-15796-1, Saturn V base environments (NTRS 20160013592), https://ntrs.nasa.gov/citations/20160013592",
+      "accessedDate": "2026-12-27",
+      "variant": "drawn separated flow of the Saturn V",
+      "conditions": "Slope of the outer edge against the hull.",
+      "uncertainty": "A factor of 1.5."
+    },
+    {
+      "dataId": "exhaust-flame",
+      "field": "separatedOpacity",
+      "status": "estimated",
+      "value": 0.3,
+      "source": "No measurement found: matched by eye so that the hull still shows through, as in the tracking films",
+      "accessedDate": "2026-12-27",
+      "variant": "drawn separated flow of the Saturn V",
+      "conditions": "Share of the light behind it that the gas stops at the base.",
+      "uncertainty": "A factor of two."
+    },
+    {
+      "dataId": "exhaust-flame",
+      "field": "separatedGlow",
+      "status": "estimated",
+      "value": 0.15,
+      "source": "No measurement found: matched by eye to a grey haze that is orange towards the base, dimmer than 15 percent of the sea-level flame",
+      "accessedDate": "2026-12-27",
+      "variant": "drawn separated flow of the Saturn V",
+      "conditions": "Share of the kerosene flame's own colour in the gas round the hull.",
+      "uncertainty": "A factor of two."
     }
   ]
 }

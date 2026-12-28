@@ -46,7 +46,11 @@ public partial class PlumeSystem
     }
 
     /// <summary>Engines with the same propellants whose exits stand at the same height.</summary>
-    private sealed record FlameCluster(List<FlameEngine> Engines, Flame Merged, OmniLight3D Light);
+    private sealed record FlameCluster(List<FlameEngine> Engines, Flame Merged, OmniLight3D Light)
+    {
+        /// <summary>Exhaust that climbs the hull, on the vehicles whose films show how far.</summary>
+        public Flame? Separated;
+    }
 
     // Nozzle exits this far apart along the vehicle belong to different stages.
     private const float SameStageM = 3f;
@@ -80,6 +84,7 @@ public partial class PlumeSystem
                 AddChild(light);
                 _flameClusters.Add(cluster = new(new(), BuildFlame($"Flame{_flameClusters.Count}", propellant), light));
             }
+            if (mount.SeparatedFlow != null) cluster.Separated ??= BuildFlame("SeparatedFlow", propellant);
             cluster.Engines.Add(new(mount, BuildFlame($"Flame_{mount.InstanceId.Replace(':', '_')}", propellant)));
         }
     }
@@ -104,13 +109,14 @@ public partial class PlumeSystem
         return new Flame { Mesh = mesh, Material = material };
     }
 
-    private void UpdateFlames(IReadOnlyDictionary<string, double> throttles)
+    private void UpdateFlames(IReadOnlyDictionary<string, double> throttles, double altitudeM)
     {
         foreach (var cluster in _flameClusters)
         {
             var burning = cluster.Engines.Where(e => throttles.GetValueOrDefault(e.Mount.InstanceId) > 0.01).ToList();
             foreach (var engine in cluster.Engines) engine.Own.Mesh.Visible = false;
             cluster.Merged.Mesh.Visible = cluster.Light.Visible = false;
+            if (cluster.Separated != null) cluster.Separated.Mesh.Visible = false;
             if (burning.Count == 0) continue;
 
             float Throttle(FlameEngine e) => Mathf.Clamp((float)throttles[e.Mount.InstanceId], 0f, 1f);
@@ -134,6 +140,13 @@ public partial class PlumeSystem
                     burning.Average(Throttle), takeover, Never);
             }
 
+            if (lead.Mount is { SeparatedFlow: { } separated } && separated.ReachM(altitudeM) is > 0.0 and var reach)
+            {
+                float length = (float)(reach + separated.StationZeroAboveExitM);
+                Draw(cluster.Separated!, ExhaustFlame.Separated(lead.Mount.HullRadius / Units, length),
+                    new Vector3(centre.X, lead.ExitM.Y + length, centre.Z), new Vector2(-0.15f, 0.6f) * length, Never);
+            }
+
             LightUp(cluster.Light, lead.Mount.Engine, centre, burning.Sum(e => e.ExitDiameterM), burning.Average(Throttle));
         }
     }
@@ -144,11 +157,19 @@ public partial class PlumeSystem
     private void Place(Flame flame, EngineModelDefinition engine, double engines, double exitDiameterM,
         Vector3 exitM, double startRadiusM, float throttle, Vector2 takeover, Vector2 handover)
     {
-        var shape = ExhaustFlame.Of(engine, engines, exitDiameterM, startRadiusM, _ambientPa, throttle);
+        Draw(flame, ExhaustFlame.Of(engine, engines, exitDiameterM, startRadiusM, _ambientPa, throttle),
+            exitM, takeover, handover);
+        flame.Material.SetShaderParameter("front_offset", (float)engine.FlameFrontOffsetM);
+        flame.Material.SetShaderParameter("shock_cell", engines == 1.0
+            ? (float)ExhaustJet.ShockCellLengthM(engine, _ambientPa, throttle) : 0f);
+    }
+
+    private void Draw(Flame flame, ExhaustFlame.Shape shape, Vector3 startM, Vector2 takeover, Vector2 handover)
+    {
         float length = Mathf.Min((float)shape.LengthM, handover.Y);
         flame.LengthM = length;
         flame.Mesh.Visible = true;
-        flame.Mesh.Position = exitM * Units;
+        flame.Mesh.Position = startM * Units;
         float reach = 1.3f * (float)shape.RadiusAt(length);
         flame.Mesh.CustomAabb = new Aabb(new Vector3(-reach, -length, -reach), new Vector3(2f * reach, length, 2f * reach));
 
@@ -160,15 +181,12 @@ public partial class PlumeSystem
         material.SetShaderParameter("growth", (float)shape.GrowthM);
         material.SetShaderParameter("optical_depth", (float)shape.OpticalDepth);
         material.SetShaderParameter("glow", (float)shape.Glow);
-        material.SetShaderParameter("front_offset", (float)engine.FlameFrontOffsetM);
         material.SetShaderParameter("merge_range", takeover);
         material.SetShaderParameter("handover_range", handover);
-        material.SetShaderParameter("shock_cell", engines == 1.0
-            ? (float)ExhaustJet.ShockCellLengthM(engine, _ambientPa, throttle) : 0f);
         material.SetShaderParameter("flow", _visualTimeSeconds * EddyRate);
         Vector3 up = GlobalBasis.Inverse() * _groundUp;
         material.SetShaderParameter("ground_up", up);
-        material.SetShaderParameter("ground_height", _heightM + exitM.Dot(up));
+        material.SetShaderParameter("ground_height", _heightM + startM.Dot(up));
         BindClouds(material);
     }
 

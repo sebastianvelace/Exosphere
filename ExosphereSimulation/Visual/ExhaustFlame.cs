@@ -65,6 +65,18 @@ public static class ExhaustFlame
             + (FullRadiusM - StartRadiusM) * (1.0 - System.Math.Exp(-distanceM / GrowthM));
     }
 
+    /// <summary>Exhaust round the hull: slope of its edge, light it stops and its share of a flame's glow.</summary>
+    public const double SeparatedSlope = 0.25, SeparatedOpacity = 0.30, SeparatedGlow = 0.15;
+
+    /// <summary>
+    /// Exhaust round the hull, from the point where the air leaves it to below the engines, where
+    /// it is lost in the plume.
+    /// </summary>
+    /// <param name="lengthM">From that point to the nozzle exits.</param>
+    public static Shape Separated(double hullRadiusM, double lengthM) => new(2.0 * lengthM, 1.01 * hullRadiusM,
+        1.01 * hullRadiusM + 2.0 * SeparatedSlope * lengthM, 2.0 * lengthM,
+        -System.Math.Log(1.0 - SeparatedOpacity), SeparatedGlow);
+
     /// <summary>The flame of some equal engines that burn as one.</summary>
     /// <param name="engines">How many; not whole when a neighbour of another size burns with them.</param>
     /// <param name="exitDiameterM">Nozzle exit of one of them.</param>

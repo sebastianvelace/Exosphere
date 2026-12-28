@@ -35,7 +35,9 @@ public partial class PlumeSystem : Node3D
         string InstanceId,
         Vector3 Position,
         float ExitRadius,
-        EngineModelDefinition Engine);
+        EngineModelDefinition Engine,
+        SeparatedFlowDefinition? SeparatedFlow = null,
+        float HullRadius = 0f);
 
     // One render unit ≈ 2.8 metres in this project. Plume sizing below is in
     // render units, scaled relative to the engine bell radii VesselRenderer passes.
@@ -298,7 +300,7 @@ public partial class PlumeSystem : Node3D
         foreach (double throttle in engineThrottles.Values)
             LastMaximumThrottle = Mathf.Max(LastMaximumThrottle, (float)throttle);
         SampleGround();
-        UpdateFlames(engineThrottles);
+        UpdateFlames(engineThrottles, altitude);
         RefreshDiagnostics();
     }
 

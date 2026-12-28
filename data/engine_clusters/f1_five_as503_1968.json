@@ -20,5 +20,10 @@
       {"engineInstanceId": "f1-c", "maximumFlowKgS": 2700},
       {"engineInstanceId": "f1-d", "maximumFlowKgS": 2700}
     ]
+  },
+  "separatedFlow": {
+    "stationZeroAboveExitM": 2.96,
+    "altitudesM": [24000, 28000, 33000, 41000, 43000, 49000, 54000, 61000],
+    "reachesM": [0, 15, 28, 31, 22, 28, 45, 46]
   }
 }

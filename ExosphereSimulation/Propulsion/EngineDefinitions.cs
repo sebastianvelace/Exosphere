@@ -320,8 +320,11 @@ public sealed class EngineClusterDefinition
     public string EngineModelId { get; set; } = "";
     public List<EngineMountDefinition> Engines { get; set; } = new();
     public FeedNetwork FeedNetwork { get; set; } = new();
+    /// <summary>For drawing, and only where films of the flight were measured. Requires provenance.</summary>
+    public SeparatedFlowDefinition? SeparatedFlow { get; set; }
 
-    public void Validate(IReadOnlyDictionary<string, EngineModelDefinition> models)
+    public void Validate(IReadOnlyDictionary<string, EngineModelDefinition> models,
+        DataProvenanceRegistry? provenance = null)
     {
         if (string.IsNullOrWhiteSpace(Id)
             || string.IsNullOrWhiteSpace(Name)
@@ -344,6 +347,40 @@ public sealed class EngineClusterDefinition
                 throw new InvalidDataException($"Engine cluster '{Id}' has an invalid mount.");
         }
         FeedNetwork.Validate(Engines.Select(e => e.InstanceId));
+        if (SeparatedFlow == null) return;
+        SeparatedFlow.Validate(Id);
+        provenance?.RequireFields(Id, "separatedFlow");
+    }
+}
+
+/// <summary>
+/// How far exhaust climbs the vehicle ahead of its engines: high up, the wide plumes push the air
+/// off the hull and gas from the base fills the space that is left.
+/// </summary>
+public sealed class SeparatedFlowDefinition
+{
+    /// <summary>Height (m) above the nozzle exits of the station that the reaches count from.</summary>
+    public double StationZeroAboveExitM { get; set; }
+    public double[] AltitudesM { get; set; } = [];
+    public double[] ReachesM { get; set; } = [];
+
+    /// <summary>Reach (m) at an altitude: none below the first of the table, the last one above it.</summary>
+    public double ReachM(double altitudeM)
+    {
+        int next = Array.FindIndex(AltitudesM, a => a > altitudeM);
+        if (next == 0) return 0.0;
+        if (next < 0) return ReachesM[^1];
+        double share = (altitudeM - AltitudesM[next - 1]) / (AltitudesM[next] - AltitudesM[next - 1]);
+        return ReachesM[next - 1] + share * (ReachesM[next] - ReachesM[next - 1]);
+    }
+
+    public void Validate(string clusterId)
+    {
+        if (!double.IsFinite(StationZeroAboveExitM) || AltitudesM.Length < 2
+            || AltitudesM.Length != ReachesM.Length
+            || AltitudesM.Zip(AltitudesM.Skip(1)).Any(p => !(p.Second > p.First))
+            || ReachesM.Any(r => !double.IsFinite(r) || r < 0.0))
+            throw new InvalidDataException($"Engine cluster '{clusterId}' has an invalid separated flow.");
     }
 }
 
@@ -732,7 +769,7 @@ public sealed class EngineDefinitionCatalog
 
         var clusters = LoadDirectory<EngineClusterDefinition>(clusterDirectory, options)
             .ToDictionary(c => c.Id, StringComparer.Ordinal);
-        foreach (var cluster in clusters.Values) cluster.Validate(models);
+        foreach (var cluster in clusters.Values) cluster.Validate(models, provenance);
         return new EngineDefinitionCatalog(models, clusters);
     }
 

@@ -855,7 +855,8 @@ public partial class VesselRenderer : Node3D
                     (float)((partPosition.Z + local.Z) / MetresPerUnit));
                 string id = enginePart.EngineStates[i].InstanceId;
                 plumeMounts.Add(new PlumeSystem.EnginePlumeMount(
-                    id, position, plumeRadius / MetresPerUnit, model));
+                    id, position, plumeRadius / MetresPerUnit, model,
+                    cluster.SeparatedFlow, (float)(0.5 * enginePart.Definition.DiameterM / MetresPerUnit)));
                 if (!TryAddHistoricalEngineBell(id, position, cluster.EngineModelId))
                     AddGenericEngineBell(
                         id, position, exitRadius / MetresPerUnit, vacuum);
