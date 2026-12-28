@@ -1641,6 +1641,24 @@ public partial class SimulationBridge : Node, IPhysicsStepController
             emit();
     }
 
+    /// <summary>
+    /// An entry that starts in the air comes long after its booster came down, so the booster leaves the
+    /// scene. It used to stay on the pad, sunk in the ground beside the ship that the tower catches.
+    /// </summary>
+    private void StageForEntrySeed()
+    {
+        int before = Universe.Vessels.Count;
+        TriggerStaging();
+        if (Universe.Vessels.Count <= before || Universe.Vessels[^1] is not { } booster
+            || ReferenceEquals(booster, ActiveVessel)) return;
+        if (GetTree().Root.FindChild("FloatingOrigin", true, false) is FloatingOrigin origin)
+        {
+            origin.GetVesselNode(booster.Id)?.QueueFree();
+            origin.UnregisterVesselNode(booster.Id);
+        }
+        Universe.RemoveVessel(booster);
+    }
+
     private void SpawnDebrisRenderer(Vessel debris, string namePrefix)
     {
         var fo          = GetTree().Root.FindChild("FloatingOrigin", true, false) as FloatingOrigin;
@@ -1682,7 +1700,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
                 p => p.Definition.IsStarshipFamily
                     && p.Definition.HasVehicleRole("booster")))
         {
-            TriggerStaging();
+            StageForEntrySeed();
             vessel = ActiveVessel;
         }
         if (vessel == null || !vessel.Parts.Parts.Any(
@@ -2043,7 +2061,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
                 part.Definition.IsStarshipFamily
                 && part.Definition.HasVehicleRole("booster")))
         {
-            TriggerStaging();
+            StageForEntrySeed();
             vessel = ActiveVessel;
         }
         if (vessel == null || !vessel.Parts.Parts.Any(part =>
