@@ -894,7 +894,7 @@ public partial class HUDController : Control
             // safety data visible alongside the dedicated thermal/load instruments.
             _guidanceLabel.Text = _snapshot is { } data
                 ? $"{edl}  ·  {HudText.Get("LANDING RESERVE")} {100.0 * System.Math.Min(data.LiquidFuelReserve, data.OxidizerReserve):F0}%"
-                    + $"  ·  q {data.DynamicPressurePa / 1000.0:F1} kPa"
+                    + $"  ·  q {_qValue.Text}"
                 : edl;
             return;
         }

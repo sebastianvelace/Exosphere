@@ -103,6 +103,7 @@ public sealed class FlightHudPresenter
     private bool _launchCaptured;
     private double _smoothedG;
     private string? _activeVesselId;
+    private FlightHudSnapshot? _lastFlying;
     private readonly List<EngineReadout> _engineReadoutScratch = new(39);
     private readonly List<FlightAlertSnapshot> _alertScratch = new(6);
 
@@ -125,6 +126,18 @@ public sealed class FlightHudPresenter
 
         if (!string.Equals(_activeVesselId, vessel.Id, StringComparison.Ordinal))
             ResetForVessel(vessel.Id);
+
+        // A lost vehicle no longer moves through anything: its last readings stay, and the
+        // quantities that need a vehicle in the air have no value.
+        if (vessel.IsDestroyed && _lastFlying != null)
+            return _lastFlying with
+            {
+                MissionPhase = missionPhase, ViewMode = viewMode, TimeScale = universe.TimeScale,
+                ProperAccelerationG = double.NaN, DynamicPressurePa = double.NaN, MachNumber = double.NaN,
+                AngleOfAttackDeg = double.NaN, AerodynamicBankDeg = double.NaN, StagnationHeatFluxWPerM2 = double.NaN,
+                CurrentThrustN = 0.0, ThrustToWeightRatio = 0.0, Throttle = 0.0, ActiveEngineCount = 0,
+                Alerts = Array.Empty<FlightAlertSnapshot>(),
+            };
 
         var body = universe.GetDominantBody(vessel.Position);
         double altitude = vessel.GetAltitude(body);
@@ -238,7 +251,7 @@ public sealed class FlightHudPresenter
             oxidizerCapacity,
             oxidizerReserve,
             impactTrajectory,
-            verticalSpeed > 0.0 && engineTelemetry.ThrustN > 1.0,
+            verticalSpeed > 0.0 && (engineTelemetry.ThrustN > 1.0 || missionPhase is "MECO" or "SEPARATION"),
             nominalEngines,
             failedEngines,
             vessel.Crew.Count > 0);
@@ -248,7 +261,7 @@ public sealed class FlightHudPresenter
             ? engineTelemetry.ThrustN / engineWeightN
             : 0.0;
 
-        return new FlightHudSnapshot
+        var snapshot = new FlightHudSnapshot
         {
             VesselId = vessel.Id,
             VesselName = vessel.Name,
@@ -295,6 +308,8 @@ public sealed class FlightHudPresenter
             IsImpactTrajectory = impactTrajectory,
             Alerts = alerts,
         };
+        if (!vessel.IsDestroyed) _lastFlying = snapshot;
+        return snapshot;
     }
 
     /// <summary>
@@ -350,6 +365,7 @@ public sealed class FlightHudPresenter
     private void ResetForVessel(string vesselId)
     {
         _activeVesselId = vesselId;
+        _lastFlying = null;
         _launchCaptured = false;
         _launchSurfacePoint = Vector3d.Zero;
         _smoothedG = 0.0;
@@ -368,7 +384,7 @@ public sealed class FlightHudPresenter
         double oxidizerCapacity,
         double oxidizerFraction,
         bool impactTrajectory,
-        bool poweredClimb,
+        bool expectedClimb,
         int nominalEngines,
         int failedEngines,
         bool crewAboard)
@@ -411,8 +427,9 @@ public sealed class FlightHudPresenter
         if (_latchedAlerts.Contains("TRAJECTORY"))
         {
             // An osculating orbit assumes thrust stops now. Below-surface periapsis
-            // is expected during a powered launch, but must remain visible as context.
-            bool expectedAscent = poweredClimb && phase is
+            // is expected during a powered launch and between its stages, but must remain
+            // visible as context.
+            bool expectedAscent = expectedClimb && phase is
                 "LIFTOFF" or "ASCENT_SH" or "MAX_Q" or "MECO" or "SEPARATION" or "ASCENT_SHIP";
             _alertScratch.Add(new FlightAlertSnapshot(
                 "TRAJECTORY",

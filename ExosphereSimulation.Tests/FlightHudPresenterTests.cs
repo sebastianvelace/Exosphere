@@ -44,6 +44,45 @@ public sealed class FlightHudPresenterTests
     }
 
     [Fact]
+    public void LostVehicleKeepsItsLastReadingsAndShowsNoLoads()
+    {
+        var (universe, body, vessel, _) = CreateVehicle();
+        vessel.Position = body.GetPositionAlongDirection(Vector3d.Right, 40_000.0);
+        vessel.Velocity = body.Velocity + new Vector3d(900.0, 0.0, 2_000.0);
+        var presenter = new FlightHudPresenter();
+        var flying = presenter.Capture(universe, vessel, "ASCENT_SHIP", FlightHudViewMode.Exterior);
+
+        // The wreck keeps falling in the simulation, down through the ground.
+        vessel.IsDestroyed = true;
+        vessel.Position = body.GetPositionAlongDirection(Vector3d.Right, -348_000.0);
+        vessel.Velocity = body.Velocity + new Vector3d(-2_667.0, 0.0, 0.0);
+        var lost = presenter.Capture(universe, vessel, "CRASHED", FlightHudViewMode.Exterior);
+
+        Assert.Equal("CRASHED", lost.MissionPhase);
+        Assert.Equal(flying.AltitudeM, lost.AltitudeM);
+        Assert.Equal(flying.SurfaceSpeedMps, lost.SurfaceSpeedMps);
+        Assert.Equal(double.NaN, lost.DynamicPressurePa);
+        Assert.Equal(double.NaN, lost.ProperAccelerationG);
+        Assert.Empty(lost.Alerts);
+    }
+
+    [Theory]
+    [InlineData("MECO")]
+    [InlineData("SEPARATION")]
+    public void CoastBetweenStagesIsNoImpactAlarmWhileItClimbs(string phase)
+    {
+        var (universe, body, vessel, _) = CreateVehicle();
+        vessel.Position = body.GetPositionAlongDirection(Vector3d.Right, 60_000.0);
+        vessel.Velocity = body.Velocity + new Vector3d(900.0, 0.0, 2_000.0);
+        var climbing = new FlightHudPresenter().Capture(universe, vessel, phase, FlightHudViewMode.Exterior);
+        vessel.Velocity = body.Velocity + new Vector3d(-100.0, 0.0, 2_000.0);
+        var falling = new FlightHudPresenter().Capture(universe, vessel, phase, FlightHudViewMode.Exterior);
+
+        Assert.Equal(FlightAlertSeverity.Advisory, Assert.Single(climbing.Alerts, a => a.Code == "TRAJECTORY").Severity);
+        Assert.Equal(FlightAlertSeverity.Critical, Assert.Single(falling.Alerts, a => a.Code == "TRAJECTORY").Severity);
+    }
+
+    [Fact]
     public void ControlledReturnClearsEarlierImpactLatchAndUncontrolledCoastWarnsAgain()
     {
         var (universe, body, vessel, _) = CreateVehicle();
