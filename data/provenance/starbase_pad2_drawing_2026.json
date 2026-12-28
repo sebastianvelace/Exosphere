@@ -1,0 +1,91 @@
+{
+  "manifestId": "starbase-pad2-drawing-2026",
+  "records": [
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "structure",
+      "status": "estimated",
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), files of the Starbase launch pad; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "Tower, carriage, both arms, ship arm, square mount and two-sided trench of an artist's model, 1 unit = 1 m, packed into 16 pieces by tools/assets/pack_starbase_pad2.py. No drawing by the builder of the pad is public.",
+      "uncertainty": "Overall sizes agree with public photographs to a few metres; member sections and details are the author's reading."
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "slabTopM",
+      "status": "estimated",
+      "value": 5.5,
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), files of the Starbase launch pad; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "Height of the slab over the ground of the game. Set so that the engines of the simulated booster, whose exits stand 19.812 m up, hang 2.2 m inside the deck of the mount, 16.5 m over the slab in the model.",
+      "uncertainty": "+/-2 m; the real pad stands on raised ground of unpublished height"
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "trenchDepthM",
+      "status": "derived",
+      "value": 5.35,
+      "source": "SLAB_RAISE - 0.15 m in tools/assets/pack_starbase_pad2.py",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "The model digs its trench 5.6 m under the slab. It is squeezed to 5.35 m so that it ends above the flat ground of the game.",
+      "uncertainty": "0.25 m shallower than the model"
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "bermWidthM",
+      "status": "estimated",
+      "value": 13,
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), files of the Starbase launch pad; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "Horizontal width of the slope from the slab to the ground, which replaces a vertical wall 5.5 m high.",
+      "uncertainty": "Chosen for a slope of about 23 deg; not measured on the real pad"
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "towerPlacement",
+      "status": "derived",
+      "source": "ExosphereSimulation/LaunchComplexSpec.cs StarbasePostDeluge; data/launch_sites/starbase_openmap.json",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "The hinge of the drawn arms stands on the base of the simulated arms, 29 m west of the mount; the tower follows from the model. OpenStreetMap has the real tower 2 north of its mount, so the drawn pad keeps the distance and not the azimuth.",
+      "uncertainty": "Azimuth 90 deg from the real one until the site coordinates move and the catch is qualified again"
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "shipArmStretch",
+      "status": "derived",
+      "value": 1.174,
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), files of the Starbase launch pad; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "Length of the ship arm over the length in the model, so that its head meets the ship on the simulated mount, 29 m from the tower face.",
+      "uncertainty": "The real arm is not measured"
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "shipArmRateDegPerSecond",
+      "status": "estimated",
+      "value": 9,
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), files of the Starbase launch pad; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "Swing of the drawn ship arm from the hull to 48 deg away once the vehicle has risen 0.3 m.",
+      "uncertainty": "Chosen so that the arm is clear before the aft flaps pass; no measurement of the real arm was made"
+    },
+    {
+      "dataId": "starbase-pad2-drawing",
+      "field": "catchArmRateDegPerSecond",
+      "status": "estimated",
+      "value": 12,
+      "source": "SpaceX-Blender (github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944), files of the Starbase launch pad; assets/third_party/spacex_blender/NOTICE.md",
+      "accessedDate": "2026-12-28",
+      "variant": "Starbase Pad 2, picture only",
+      "conditions": "Upper limit of the swing of the drawn catch arms. They close while the pins of the ship come down from 19 m to 3 m over the rails, after the aft flaps have gone through. The simulated rails already close on the hull and do not read this value.",
+      "uncertainty": "No published rate; the arms reach the hull at contact in the menu catch"
+    }
+  ]
+}

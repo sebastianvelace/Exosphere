@@ -41,6 +41,14 @@
       "source": "NOAA NCEI ETOPO 2022; see data/provenance/earth_etopo2022_relief.json",
       "commercialUse": "permitted_under_license",
       "notes": "Generated offline from the documented source; visual scaled-space backdrop only, not physics or collision authority."
+    },
+    {
+      "path": "assets/third_party/spacex_blender/",
+      "category": "third_party_model",
+      "license": "unknown",
+      "source": "https://github.com/elproximoframework/SpaceX-Blender, commit a13f09be10481be06fbc4b7763bb5078a0541944, by El Próximo Framework en el Espacio",
+      "commercialUse": "unknown",
+      "notes": "The author told the project owner on 2026-12-27 that the project may use the models. The repository has no licence file; see NOTICE.md in the folder."
     }
   ],
   "fonts": [

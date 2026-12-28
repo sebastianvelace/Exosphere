@@ -127,7 +127,8 @@ public partial class LaunchPadController : Node3D
                 light.Visible = night;
         }
 
-        if (_chopstickArmNodes.Count == 0) return;
+        UpdatePad2((float)System.Math.Max(0.0, delta));
+        if (_chopstickArmNodes.Count == 0 && _pad2ArmL == null) return;
 
         double safeDelta = System.Math.Max(0.0, delta);
         _catchStateTimer -= safeDelta;
@@ -155,6 +156,7 @@ public partial class LaunchPadController : Node3D
             pos.Y = idleY + dy;
             node.Position = pos;
         }
+        PoseHoist(heightM);
     }
 
     /// <summary>
@@ -165,8 +167,6 @@ public partial class LaunchPadController : Node3D
     /// </summary>
     private void UpdateChopstickCatchFeedback(double delta)
     {
-        if (_chopstickArmNodes.Count == 0) return;
-
         string visualState = CatchVisualState;
         if (visualState != _lastCatchVisualState)
         {
@@ -252,9 +252,12 @@ public partial class LaunchPadController : Node3D
         }
 
         // Tanks, bunkers and roads around the mount come from the map, over the photograph of the site.
-        BuildStarbaseCivilWorks(gravel, tarmac, concDark);
-        BuildOrbitalLaunchMount(darkSteel, concDark);
-        BuildMechazillaTower(steel, darkSteel);
+        if (!IsPad2 || !BuildStarbasePad2())
+        {
+            BuildStarbaseCivilWorks(gravel, tarmac, concDark);
+            BuildOrbitalLaunchMount(darkSteel, concDark);
+            BuildMechazillaTower(steel, darkSteel);
+        }
         BuildStarbaseGeospatialContext();
         ApplyLaunchSurfaceMaterials();
         BuildNightFloodlights();
@@ -537,6 +540,7 @@ public partial class LaunchPadController : Node3D
             (new Vector3(-28f, 24f,  32f), new Vector3(-42f, 3f, 38f)),
             (new Vector3( 30f, 24f,  38f), new Vector3( 52f, 3f, 48f)),
         };
+        if (_pad2ArmL != null) fixtures = Pad2Floodlights();
         foreach (var (position, target) in fixtures)
         {
             var light = new SpotLight3D

@@ -46,10 +46,13 @@ public partial class PadNightLighting : Node3D
     private const int MaxWorkLights = 3000;
     private const float BeaconPeriodSeconds = 1.5f;
 
+    /// <summary>Metadata of a mesh: the box whose edges carry its lamps, where the box of the mesh is wider.</summary>
+    public const string LampBoxMeta = "lamp_box";
+
     private static readonly string[] StructureNames =
     {
         "TowerCol", "ServiceTower", "TowerDeck", "LightningMast", "LightningTower", "CrewAccessArm",
-        "Chopstick", "QuickDisconnect", "Mount", "OLM", "TankFarm", "CommodityTank",
+        "Chopstick", "QuickDisconnect", "Mount", "OLM", "TankFarm", "CommodityTank", "Pad2Tower", "Pad2Mount",
     };
 
     private readonly List<MeshInstance3D> _cones = new();
@@ -212,7 +215,8 @@ public partial class PadNightLighting : Node3D
         foreach (var mesh in Descendants(complex))
         {
             if (mesh.Mesh == null || !IsStructure(mesh.Name)) continue;
-            var box = (inverse * mesh.GlobalTransform) * mesh.Mesh.GetAabb();
+            var box = (inverse * mesh.GlobalTransform)
+                * (mesh.HasMeta(LampBoxMeta) ? mesh.GetMeta(LampBoxMeta).AsAabb() : mesh.Mesh.GetAabb());
             float heightM = box.Size.Y / U;
             var top = box.Position.Y + box.Size.Y;
             if (heightM > 12f)
