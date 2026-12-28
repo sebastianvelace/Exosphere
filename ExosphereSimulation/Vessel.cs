@@ -14,7 +14,7 @@ public enum VesselDestructionCause
     FlightTermination,
 }
 
-public class Vessel
+public partial class Vessel
 {
     /// <summary>
     /// Fallback relative separation opening rate (m/s) used when a decoupler part does not
@@ -1435,7 +1435,7 @@ public class Vessel
         // ThrottleLevel ya fue avanzado por ApplyThrottle(dt) en Tick() antes de este subpaso,
         // así que aquí solo leemos el valor spooled sin modificarlo.
         double pressure = refBody?.GetAtmosphericPressure(pos) ?? 0.0;
-        var thrust = Orientation.Rotate(Parts.GetTotalThrust(pressure) + RcsThrusterForceBody)
+        var thrust = Orientation.Rotate(Parts.GetTotalThrust(pressure) + RcsThrusterForceBody + SeparationMotorForceBody)
             / TranslationalMassKg;
 
         var drag = refBody != null
@@ -1456,7 +1456,7 @@ public class Vessel
         if (TotalMass <= 0.0) return gravity;
 
         double pressure = refBody?.GetAtmosphericPressure(pos) ?? 0.0;
-        var thrust = Orientation.Rotate(Parts.GetTotalThrust(pressure) + RcsThrusterForceBody)
+        var thrust = Orientation.Rotate(Parts.GetTotalThrust(pressure) + RcsThrusterForceBody + SeparationMotorForceBody)
             / TranslationalMassKg;
         var drag = refBody != null
             ? ComputeDragAt(pos, vel, refBody) / TranslationalMassKg
@@ -1776,6 +1776,7 @@ public class Vessel
             double pressure = refBody?.GetAtmosphericPressure(Position) ?? 0.0;
             ConsumePropellants(dt, pressure);
             AdvanceHotStageOverlap(dt);
+            AdvanceStageClocks(dt);
 
             foreach (var crew in Crew)
                 crew.TickEVA(dt);
@@ -2136,6 +2137,8 @@ public class Vessel
         if (detached == null) return null;
 
         var debris = CreateDebrisVessel(detached, Name + " (debris)");
+        StartStageClock(decoupler!);
+        foreach (var part in detached.Parts) StartStageClock(part);
 
         // Every part keeps its place at the instant of separation; each fragment's datum
         // moves to its own new lowest point and inherits the rigid-body velocity there.

@@ -140,6 +140,7 @@ public sealed class PartSaveV2
     public bool IsBroken { get; set; }
     public bool IsDeployed { get; set; }
     public bool IsStagingActive { get; set; }
+    public double? StageClockS { get; set; }
     public double ThrottleLevel { get; set; }
     public VectorSaveV2 GimbalOffset { get; set; } = new();
     public double ActiveEngineFraction { get; set; } = 1.0;
@@ -835,6 +836,7 @@ public static class SaveGameV2Codec
         IsBroken = part.IsBroken,
         IsDeployed = part.IsDeployed,
         IsStagingActive = part.IsStagingActive,
+        StageClockS = part.StageClockS,
         ThrottleLevel = part.ThrottleLevel,
         GimbalOffset = VectorSaveV2.From(part.GimbalOffset),
         ActiveEngineFraction = part.ActiveEngineFraction,
@@ -885,6 +887,7 @@ public static class SaveGameV2Codec
             IsBroken = state.IsBroken,
             IsDeployed = state.IsDeployed,
             IsStagingActive = state.IsStagingActive,
+            StageClockS = state.StageClockS,
             ThrottleLevel = state.ThrottleLevel,
             GimbalOffset = state.GimbalOffset.ToVector(),
             ActiveEngineFraction = state.ActiveEngineFraction,

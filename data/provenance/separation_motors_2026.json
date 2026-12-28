@@ -1,0 +1,86 @@
+{
+  "manifestId": "separation-motors-2026",
+  "records": [
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "siiUllage",
+      "status": "published",
+      "source": "U.S. Manned Rocket Propulsion Evolution, part 8.20, https://enginehistory.org/Rockets/RPE08.20/RPE08.20.shtml",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "S-II ullage motors on the first interstage: 22,700 lbf (100,975 N) for 3.7 s each, 337 lb of propellant, canted 10 degrees outward",
+      "uncertainty": "secondary source; four motors on AS-506, as the Apollo Flight Journal also says"
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "siiUllageCountAs503",
+      "status": "published",
+      "source": "U.S. Manned Rocket Propulsion Evolution, part 8.20, https://enginehistory.org/Rockets/RPE08.20/RPE08.20.shtml",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "the interstage had room for eight motors and most flights used four; the drawn AS-503 already carries eight",
+      "uncertainty": "the first flight with four was not checked in a flight evaluation report",
+      "value": 8
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "sicRetro",
+      "status": "published",
+      "source": "A. Shira Teitel, How the Saturn V Broke into Pieces Launching to the Moon, https://www.popsci.com/how-saturn-v-broke-into-pieces-launching-to-moon-0/",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "eight S-IC retro-rockets of 88,600 lbf (394,112 N) for 0.666 s in the fairings at the base of the stage",
+      "uncertainty": "secondary source; its count of S-II ullage motors is the early one. No cant was found and none is applied"
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "siiRetro",
+      "status": "published",
+      "source": "U.S. Manned Rocket Propulsion Evolution, part 8.20, https://enginehistory.org/Rockets/RPE08.20/RPE08.20.shtml",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "four TE-M-29-4 on the S-II/S-IVB interstage: 34,800 lbf (154,798 N) for 1.52 s, 268.2 lb of propellant, nozzles canted 9.2 degrees outward",
+      "uncertainty": "secondary source"
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "motorStations",
+      "status": "estimated",
+      "source": "Apollo Flight Journal, Apollo 11 launch chapter, https://apollojournals.org/afj/ap11fj/01launch.html",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "height and radius of the nozzle rings: S-II ullage 0.6 m above the interstage bottom, as the drawn pods; S-IC retros 4.65 m above the bottom of the tank part; S-II retros at the middle of their interstage",
+      "uncertainty": "+-1 m; the force acts along the stack axis, so only the drawn flames depend on it"
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "sequence",
+      "status": "published",
+      "source": "Apollo Flight Journal, Apollo 11 launch chapter, https://apollojournals.org/afj/ap11fj/01launch.html",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "from the S-IC outboard cutoff: ullage motors at 0.5 s, first separation and retro-rockets at 0.7 s, J-2 start command at 1.4 s; the interstage leaves 30 s after the first separation",
+      "uncertainty": "rounded to a tenth of a second by the source"
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "propellantMass",
+      "status": "estimated",
+      "source": "U.S. Manned Rocket Propulsion Evolution, part 8.20, https://enginehistory.org/Rockets/RPE08.20/RPE08.20.shtml",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "the motors push without losing mass: their propellant is inside the published dry weight of each part",
+      "uncertainty": "0.1 % of the upper stack for the S-II ullage motors, 0.6 % of the spent S-IC for its retro-rockets"
+    },
+    {
+      "dataId": "saturn5-separation-motors",
+      "field": "interstageSplit",
+      "status": "estimated",
+      "source": "NASA Apollo launch vehicle weights, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/",
+      "accessedDate": "2026-12-28",
+      "variant": "Saturn V AS-503 and AS-506",
+      "conditions": "the small ring that stays on the S-IC (1,353 lb, 614 kg) goes with the large one until this drops",
+      "uncertainty": "0.1 % of the mass of the S-II stack during 30 s"
+    }
+  ]
+}

@@ -533,6 +533,12 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         QueueRequiredPlanetPresentation();
         SyncStructuralDebrisRenderers();
 
+        if (av?.PartDueToFallOff is { } spent)
+        {
+            DeployPartAsVessel(spent.InstanceId, spent.Definition.Name, Vector3d.Zero);
+            GD.Print($"[Sim] {spent.Definition.Name} dropped.");
+        }
+
         // Hot-stage overlap finished in sim time → mechanical separation this frame.
         if (!IsGuidedStarshipExploration && av != null && av.HotStageOverlapCompletedPending)
         {

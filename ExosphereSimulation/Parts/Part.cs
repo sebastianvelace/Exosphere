@@ -138,6 +138,12 @@ public class Part
     public bool   IsBroken        { get; set; }
     public bool   IsDeployed      { get; set; }
     public bool   IsStagingActive { get; set; } = true;
+    /// <summary>
+    /// Seconds since the separation sequence of this part started, which lights its
+    /// <see cref="PartDefinition.SeparationMotors"/>; null before it and once it has nothing left to do.
+    /// </summary>
+    public double? StageClockS { get; set; }
+    public bool SeparationMotorsBurning => Definition.SeparationMotors is { } motors && StageClockS < motors.BurnS;
     public double ThermalRatio => Definition.HeatTolerance > 0.0
         ? Temperature / Definition.HeatTolerance
         : 0.0;

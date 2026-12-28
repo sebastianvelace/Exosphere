@@ -75,7 +75,8 @@ public static class RigidBodyForceEvaluator
         // Engine back-pressure reads the single atmosphere point, as aerodynamics does.
         double pressure = context.ReferenceBody?.GetAtmosphericPressure(state.Position) ?? 0.0;
         var mainPropulsionBody = vessel.Parts.GetTotalThrust(pressure);
-        var propulsionBody = mainPropulsionBody + vessel.RcsThrusterForceBody;
+        var propulsionBody = mainPropulsionBody + vessel.RcsThrusterForceBody
+            + vessel.SeparationMotorForceBody;
         forceWorld += state.Orientation.Rotate(propulsionBody);
 
         Vector3d distributedTorqueBody = Vector3d.Zero;
@@ -134,6 +135,7 @@ public static class RigidBodyForceEvaluator
         torqueBody += state.Orientation.Inverse().Rotate(context.ExternalTorqueWorld);
         torqueBody += vessel.DisturbanceTorqueBody;
         torqueBody += vessel.RcsThrusterTorqueBody;
+        torqueBody += (vessel.SeparationMotorPointBody - massProperties.CenterOfMassBody).Cross(vessel.SeparationMotorForceBody);
         torqueBody += distributed
             ? distributedTorqueBody + (context.PhysicalBodyFlaps && vessel.Parts.GetBodyFlaps().Count > 0
                 ? Vector3d.Zero

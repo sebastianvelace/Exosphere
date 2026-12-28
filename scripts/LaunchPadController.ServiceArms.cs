@@ -15,14 +15,16 @@ public partial class LaunchPadController
     private double _armReleaseTime = double.NegativeInfinity;
     private float _armDatumY;
 
+    private static bool SaturnVOnPad => SimulationBridge.Instance?.ActiveVessel?.Parts.Parts
+        .Any(p => p.Definition.HasVehicleRole("sic_tank")) == true;
+
     /// <summary>
     /// <paramref name="faceM"/> is the distance from the vehicle axis to the tower face, on the -X
     /// side, and <paramref name="halfWidthM"/> where the hinges stand on that face.
     /// </summary>
     private void BuildServiceArms(float faceM, float halfWidthM, float otherVehicleArmM)
     {
-        bool saturnV = SimulationBridge.Instance?.ActiveVessel?.Parts.Parts
-            .Any(p => p.Definition.Id.StartsWith("saturn5_sic_tank", System.StringComparison.Ordinal)) == true;
+        bool saturnV = SaturnVOnPad;
         IReadOnlyList<ServiceArm> arms = saturnV
             ? ServiceArms.SaturnV
             : new[] { new ServiceArm(1, "Access", (otherVehicleArmM - 2.93) / 0.0254, 2.0) };

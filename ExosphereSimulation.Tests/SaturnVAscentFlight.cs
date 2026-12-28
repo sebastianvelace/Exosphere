@@ -67,7 +67,7 @@ internal static class SaturnVAscentFlight
 
         double liftoff = double.NaN;
         bool sicSeparated = false, towerJettisoned = false, siiSeparated = false, inserted = false;
-        double insertionTime = double.NaN, sicCutoff = double.NaN;
+        double insertionTime = double.NaN, sicCutoff = double.NaN, siiStart = double.NaN;
         for (int step = 0; step < 50 * 1_200 && !vessel.IsDestroyed && !inserted; step++)
         {
             if (vessel.IsGroundHeld)
@@ -93,11 +93,12 @@ internal static class SaturnVAscentFlight
                     ?.SelectEngineCount(elapsed >= schedule.SicCenterEngineCutoffSeconds ? 4 : 5);
                 if (double.IsNaN(sicCutoff) && schedule.IsSicCutoff(vessel, elapsed)) sicCutoff = elapsed;
                 vessel.Throttle = double.IsNaN(sicCutoff) ? 1.0 : 0.0;
+                schedule.FireUllageMotorsWhenDue(vessel, elapsed - sicCutoff);
                 if (elapsed >= sicCutoff + schedule.SicSeparationDelaySeconds)
                 {
                     universe.AddVessel(vessel.Stage()!);
                     sicSeparated = true;
-                    vessel.Throttle = 1.0;
+                    siiStart = elapsed + SaturnVAscentSchedule.SiiStartDelaySeconds;
                 }
             }
             else
@@ -122,7 +123,9 @@ internal static class SaturnVAscentFlight
                     vessel.AngularVelocity += vessel.Orientation.Rotate(
                         new Vector3d(separationRateRadPerS, 0.0, 0.5 * separationRateRadPerS));
                 }
-                vessel.Throttle = siiSeparated || elapsed < schedule.SiiCutoffSeconds ? 1.0 : 0.0;
+                vessel.Throttle = siiSeparated || elapsed >= siiStart && elapsed < schedule.SiiCutoffSeconds ? 1.0 : 0.0;
+                if (vessel.PartDueToFallOff is { } interstage)
+                    universe.AddVessel(vessel.DeployPayload(interstage.InstanceId, "interstage", Vector3d.Zero)!);
                 if (siiSeparated && ClosedLoopInsertionGuidance.IsInserted(
                         vessel, earth, MinimumParkingPeriapsisM, universe.CurrentTime))
                 {

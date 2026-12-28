@@ -130,6 +130,27 @@ public class RcsThrusterDef
     [JsonPropertyName("isp_s")] public double IspS { get; set; }
 }
 
+/// <summary>
+/// Ring of identical solid motors that push the part along the stack when it stages: retro-rockets on
+/// the spent stage, ullage motors under the next one. Their propellant is part of the dry mass.
+/// </summary>
+public class SeparationMotorDef
+{
+    [JsonPropertyName("count")] public int Count { get; set; }
+    [JsonPropertyName("thrust_n")] public double ThrustN { get; set; }
+    [JsonPropertyName("burn_s")] public double BurnS { get; set; }
+    /// <summary>Outward cant of the nozzles; the sideways parts of a full ring cancel.</summary>
+    [JsonPropertyName("cant_deg")] public double CantDeg { get; set; }
+    /// <summary>Force on the part: +1 toward the nose, -1 toward the tail.</summary>
+    [JsonPropertyName("direction_y")] public double DirectionY { get; set; } = 1.0;
+    /// <summary>Nozzle ring, metres from the part centre.</summary>
+    [JsonPropertyName("position_y_m")] public double PositionYM { get; set; }
+    [JsonPropertyName("radius_m")] public double RadiusM { get; set; }
+
+    [JsonIgnore] public double AxialForceN => Count * ThrustN
+        * System.Math.Cos(CantDeg * System.Math.PI / 180.0) * System.Math.Sign(DirectionY);
+}
+
 public class AttachmentNodeDef
 {
     [JsonPropertyName("id")]
@@ -229,6 +250,9 @@ public class PartDefinition
     /// <summary>Reaction-control thrusters (see <see cref="RcsThrusterDef"/>).</summary>
     [JsonPropertyName("rcs_thrusters")]
     public List<RcsThrusterDef> RcsThrusters { get; set; } = [];
+    [JsonPropertyName("separation_motors")] public SeparationMotorDef? SeparationMotors { get; set; }
+    /// <summary>Seconds after its stage clock starts when the part is cut loose; 0 keeps it.</summary>
+    [JsonPropertyName("falls_off_after_s")] public double FallsOffAfterS { get; set; }
     [JsonPropertyName("heat_tolerance")]   public double HeatTolerance   { get; set; } = 1200;
     [JsonPropertyName("has_heat_shield")]  public bool   HasHeatShield   { get; set; }
     /// <summary>

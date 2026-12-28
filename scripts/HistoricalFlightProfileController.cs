@@ -72,6 +72,8 @@ public partial class HistoricalFlightProfileController : Node
     private bool _apolloSicSeparated;
     private bool _apolloSiiSeparated;
     private bool _apolloParkingOrbit;
+    // A resumed S-II is already running.
+    private double _apolloSiiStartElapsed = double.NegativeInfinity;
     private double _apolloSicCutoffElapsed = double.NaN;
     private bool _apolloTliStarted;
     private bool _apolloTliComplete;
@@ -328,6 +330,7 @@ public partial class HistoricalFlightProfileController : Node
         _apolloSiiSeparated = false;
         _apolloParkingOrbit = false;
         _apolloSicCutoffElapsed = double.NaN;
+        _apolloSiiStartElapsed = double.NegativeInfinity;
         _apolloTliStarted = false;
         _apolloTliComplete = false;
         _apolloCsmSeparated = false;
@@ -794,14 +797,15 @@ public partial class HistoricalFlightProfileController : Node
             if (double.IsNaN(_apolloSicCutoffElapsed) && ascent.IsSicCutoff(vessel, elapsed))
                 _apolloSicCutoffElapsed = elapsed;
             vessel.Throttle = double.IsNaN(_apolloSicCutoffElapsed) ? 1.0 : 0.0;
+            ascent.FireUllageMotorsWhenDue(vessel, elapsed - _apolloSicCutoffElapsed);
             if (elapsed >= _apolloSicCutoffElapsed + ascent.SicSeparationDelaySeconds)
             {
                 bridge.TriggerStaging();
                 _apolloSicSeparated = true;
+                _apolloSiiStartElapsed = elapsed + SaturnVAscentSchedule.SiiStartDelaySeconds;
                 vessel = bridge.ActiveVessel ?? vessel;
-                vessel.Throttle = 1.0;
                 MissionManager.Instance?.EnterPhase(MissionPhase.SEPARATION);
-                GD.Print($"[HISTORICAL] {SaturnLabel} S-IC separation; S-II ignition.");
+                GD.Print($"[HISTORICAL] {SaturnLabel} S-IC separation.");
             }
             return;
         }
@@ -811,8 +815,8 @@ public partial class HistoricalFlightProfileController : Node
             GuideApolloInsertion(vessel, earth, downrange, launchPlane);
             vessel.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("sii_engine_cluster"))
                 ?.SelectEngineCount(ascent.SiiEngineCount(elapsed));
-            vessel.Throttle = elapsed
-                < ascent.SiiCutoffSeconds ? 1.0 : 0.0;
+            vessel.Throttle = elapsed >= _apolloSiiStartElapsed
+                && elapsed < ascent.SiiCutoffSeconds ? 1.0 : 0.0;
             if (!_towerJettisoned
                 && elapsed >= ascent.EscapeTowerJettisonSeconds)
             {

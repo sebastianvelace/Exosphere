@@ -348,7 +348,8 @@ public partial class LaunchPadController : Node3D
     {
         float interfaceM = (float)VehicleInterfaceElevationM;
         float deckRadiusM = newGlenn ? 18f : 13f;
-        float towerHeightM = newGlenn ? 110f : 75f;
+        // The umbilical tower of a Saturn V stood 380 ft above the deck of its launcher.
+        float towerHeightM = newGlenn ? 110f : SaturnVOnPad ? interfaceM + 380f * 0.3048f : 75f;
         float towerEastM = newGlenn ? -30f : -22f;
 
         Spawn("SpaceportApron",

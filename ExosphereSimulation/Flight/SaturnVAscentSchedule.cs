@@ -45,6 +45,22 @@ public sealed record SaturnVAscentSchedule(
     /// <summary>Seconds from S-IC outboard cutoff to S-IC/S-II separation.</summary>
     public double SicSeparationDelaySeconds => SicSeparationSeconds - SicOutboardCutoffSeconds;
 
+    /// <summary>
+    /// Sequence around the first separation, Apollo Flight Journal, Apollo 11 launch chapter: the S-II
+    /// ullage motors light a fifth of a second before the stages part and the J-2s are started 0.7 s after.
+    /// </summary>
+    public const double UllageLeadSeconds = 0.2;
+    public const double SiiStartDelaySeconds = 0.7;
+
+    /// <summary>Lights the S-II ullage motors on the interstage when they are due.</summary>
+    public void FireUllageMotorsWhenDue(Vessel vessel, double secondsSinceSicCutoff)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        if (!(secondsSinceSicCutoff >= SicSeparationDelaySeconds - UllageLeadSeconds)) return;
+        foreach (var part in vessel.Parts.Parts)
+            if (part.Definition.HasVehicleRole("sic_sii_interstage")) Vessel.StartStageClock(part);
+    }
+
     public static double SicPropellantKg(Vessel vessel) =>
         vessel.Parts.Parts.Where(part => part.Definition.HasVehicleRole("sic_tank"))
             .Sum(part => part.LiquidFuel + part.Oxidizer + part.HeaderPropellantKg.Sum());

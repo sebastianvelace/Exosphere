@@ -119,6 +119,7 @@ public static class MissionSaveSerializer
                 Monopropellant  = part.Monopropellant,
                 Temperature     = part.Temperature,
                 IsStagingActive = part.IsStagingActive,
+                StageClockS = part.StageClockS,
                 IsBroken        = part.IsBroken,
             });
         }
@@ -175,6 +176,7 @@ public static class MissionSaveSerializer
                 Monopropellant  = ps.Monopropellant,
                 Temperature     = ps.Temperature,
                 IsStagingActive = ps.IsStagingActive,
+                StageClockS = ps.StageClockS,
                 IsBroken        = ps.IsBroken,
             };
             part.SetHeaderPropellant(ps.HeaderPropellantKg ?? (IReadOnlyList<double>)new double[part.Definition.HeaderTanks.Count]);

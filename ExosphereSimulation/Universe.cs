@@ -1580,6 +1580,7 @@ public partial class Universe
         || vessel.DisturbanceTorqueBody.MagnitudeSquared > 1e-12
         || vessel.PropellantVentRateKgPerS > 0
         || vessel.DisturbanceMassFlowKgPerS > 0
+        || vessel.HasRunningStageClock
         || HasRetainedTransportMomentum(vessel)
         || HasRetainedSloshSchedule(vessel)
         || HasCoastingSasActuator(vessel);

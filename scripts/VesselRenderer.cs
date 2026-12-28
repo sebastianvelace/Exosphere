@@ -237,6 +237,7 @@ public partial class VesselRenderer : Node3D
         if (!Visible || TargetVessel == null) return;
         if (TargetVessel.DestructionCause == VesselDestructionCause.FlightTermination)
         { Visible = false; return; }
+        UpdateSeparationMotorFlames();
 
         _presentationSampleTimer -= System.Math.Max(0.0, delta);
         if (_presentationSampleTimer <= 0.0)
@@ -826,6 +827,7 @@ public partial class VesselRenderer : Node3D
                 (float)(localPos.Z / MetresPerUnit));
             AddChild(node);
             _partNodes[part.InstanceId] = node;
+            AddSeparationMotorFlames(part, node);
         }
 
         var catalog = GetEngineCatalog();
@@ -1505,6 +1507,7 @@ public partial class VesselRenderer : Node3D
             child.QueueFree();
         }
         _partNodes.Clear();
+        _motorFlames.Clear();
         _parachuteVisuals.Clear();
         _tileZoneMats.Clear();
         _shipSteelMats.Clear();
