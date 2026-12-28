@@ -1766,6 +1766,9 @@ public partial class VesselRenderer
     {
         var spec = GetHistoricalBellSpec(engineModelId);
         if (spec == null) return false;
+        // The inside of the lip, not the outside, is the exit the engine file declares.
+        if (GetEngineCatalog()?.Models.GetValueOrDefault(engineModelId)?.BellExitDiameterM is { } exit)
+            spec = spec with { ExitDiameter = (float)exit / 0.965f };
         string key = engineModelId.Split('-')[0] + "_" + engineModelId.Split('-').ElementAtOrDefault(1);
         var mesh = BuildHistoricalBellMesh(key, spec);
         if (mesh == null) return false;
