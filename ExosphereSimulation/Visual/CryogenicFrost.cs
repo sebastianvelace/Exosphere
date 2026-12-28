@@ -39,7 +39,6 @@ public static class CryogenicFrost
     public const double BareSteelCoverage = 1.0;
     public const double PaintedTankCoverage = 0.6;
     public const double CompositeOrFoamCoverage = 0.4;
-    public const double InternallyInsulatedCoverage = 0.12;
 
     public static IReadOnlyList<FrostSpan> Spans(PartDefinition part)
     {
@@ -52,17 +51,13 @@ public static class CryogenicFrost
             return [Oxygen(SicTankStation, SicOxygenBottomM, SaturnVExterior.ForwardPanelBottomM, BareSteelCoverage, 0.3)];
         if (part.HasVehicleRole("sii_tank"))
             return [Oxygen(SiiTankStation, SaturnVExterior.AftRingBottomM, SiiOxygenEquatorM, CompositeOrFoamCoverage, 0.0)];
-        if (part.HasVehicleRole("sivb_tank"))
-            return [Aft(HydrogenKgM3, InternallyInsulatedCoverage)];
         return part.Id switch
         {
             "falcon9_first_stage_tank" or "falcon9_second_stage_tank" =>
                 [new(true, Bulkhead(part.FuelCapacityLF / KeroseneKgM3, part.FuelCapacityOx / OxygenKgM3), top, PaintedTankCoverage, 0.6)],
             "newglenn_first_stage_tank" =>
                 [Aft(MethaneKgM3, CompositeOrFoamCoverage), Forward(MethaneKgM3, CompositeOrFoamCoverage)],
-            "newglenn_second_stage_tank" =>
-                [Aft(HydrogenKgM3, InternallyInsulatedCoverage), Forward(HydrogenKgM3, InternallyInsulatedCoverage)],
-            _ => [],
+            _ => [], // the S-IVB and the New Glenn second stage are insulated: photographs show no frost on their paint
         };
 
         double Bulkhead(double aftVolume, double forwardVolume) =>

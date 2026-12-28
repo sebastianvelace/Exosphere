@@ -16,7 +16,7 @@ public sealed class CryogenicFrostTests
 
     /// <summary>
     /// Bottom and top of the oxygen tank skin in metres from the part centre: photographed edge on
-    /// the Atlas and the S-IC, drawing station on the S-II, tank data of the part on the S-IVB.
+    /// the Atlas and the S-IC, drawing station on the S-II.
     /// </summary>
     [Theory]
     [InlineData("atlas_109d_propellant_stage_ma6", -2.77, 8.35)]
@@ -24,8 +24,6 @@ public sealed class CryogenicFrostTests
     [InlineData("saturn5_sic_tank_as506", 2.07, 15.05)]
     [InlineData("saturn5_sii_tank_as503", -10.40, -9.08)]
     [InlineData("saturn5_sii_tank_as506", -10.40, -9.08)]
-    [InlineData("saturn5_sivb_tank_as503", -5.42, -2.92)]
-    [InlineData("saturn5_sivb_tank_as506", -5.42, -2.92)]
     public void FrostCoversTheOxygenTankAndStopsAtItsBulkheads(string part, double bottom, double top)
     {
         var span = Assert.Single(Spans(part));
@@ -47,11 +45,17 @@ public sealed class CryogenicFrostTests
         Assert.Equal(part.LengthM * 0.5, span.TopM, 9);
     }
 
+    /// <summary>No frost can be told from the white paint of these tanks in the launch photographs.</summary>
     [Theory]
-    [InlineData("newglenn_first_stage_tank")]
+    [InlineData("saturn5_sivb_tank_as503")]
+    [InlineData("saturn5_sivb_tank_as506")]
     [InlineData("newglenn_second_stage_tank")]
-    public void BothCryogenicTanksOfNewGlennFrostOver(string id)
+    public void InsulatedUpperStagesStayClean(string id) => Assert.Empty(Spans(id));
+
+    [Fact]
+    public void BothCryogenicTanksOfTheNewGlennFirstStageFrostOver()
     {
+        const string id = "newglenn_first_stage_tank";
         Catalog.TryGet(id, out var part);
         var spans = Spans(id);
         Assert.Equal([true, false], spans.Select(s => s.Oxidizer));
@@ -83,7 +87,6 @@ public sealed class CryogenicFrostTests
         Assert.Equal(Coverage("atlas_109d_propellant_stage_ma6"), Coverage("saturn5_sic_tank_as506"));
         Assert.True(Coverage("saturn5_sic_tank_as506") > Coverage("falcon9_first_stage_tank"));
         Assert.True(Coverage("falcon9_first_stage_tank") > Coverage("saturn5_sii_tank_as506"));
-        Assert.True(Coverage("saturn5_sii_tank_as506") > Coverage("saturn5_sivb_tank_as506"));
     }
 
     [Theory]
@@ -92,7 +95,6 @@ public sealed class CryogenicFrostTests
     [InlineData("bareSteelCoverage", CryogenicFrost.BareSteelCoverage)]
     [InlineData("paintedTankCoverage", CryogenicFrost.PaintedTankCoverage)]
     [InlineData("compositeOrFoamCoverage", CryogenicFrost.CompositeOrFoamCoverage)]
-    [InlineData("internallyInsulatedCoverage", CryogenicFrost.InternallyInsulatedCoverage)]
     public void FrostConstantMatchesItsProvenanceRecord(string field, double codeValue)
     {
         var record = DataProvenanceRegistry.LoadFromDirectory(Path.Combine(Data, "provenance"))

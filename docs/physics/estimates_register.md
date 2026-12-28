@@ -8,7 +8,7 @@ provenance record is upgraded to `published` with a cited source.
 | Status | Records |
 | --- | ---: |
 | calibrated | 311 |
-| estimated | 325 |
+| estimated | 324 |
 | derived | 161 |
 | regulatory_envelope | 5 |
 | published | 172 |
@@ -395,7 +395,6 @@ provenance record is upgraded to `published` with a cited source.
 | command_pod_mk1 | rcsThrusters |  | generic gameplay part, no flight reference | Exosphere generic sandbox part | reaction_control_2026.json |
 | cryogenic-frost | bareSteelCoverage | 1 | visual estimate: opaque white from the bulkhead up on both; on the Atlas it breaks into patches over the last 1.4 m below the adapter | NASA GPN-2000-000686 (Mercury-Atlas 6 launch), https://commons.wikimedia.org/wiki/File:Launch_of_Friendship_7_-_GPN-2000-000686.jpg; NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; NASA Ap8-KSC-68PC-329 (Apollo 8 launch), https://commons.wikimedia.org/wiki/File:Ap8-KSC-68PC-329.jpg | cryogenic_frost_2026.json |
 | cryogenic-frost | compositeOrFoamCoverage | 0.4 | visual estimate, 0.2 to 0.6: streaks over the black ring of the S-II; on New Glenn only the vapour on one side is seen and no photograph close enough to show the ice was found | NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; Apollo 11 launch from the tower camera, https://commons.wikimedia.org/wiki/File:Apollo11-Launch-Tower-Camera.jpg; New Glenn flight 2, https://commons.wikimedia.org/wiki/File:Blue_Origin_New_Glenn_flight_2_cropped.jpg; New Glenn BlueBird 7 launch, https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(cropped).jpg | cryogenic_frost_2026.json |
-| cryogenic-frost | internallyInsulatedCoverage | 0.12 | visual estimate, 0 to 0.2: no frost can be told from the white paint in the photographs | Apollo 11 launch from the tower camera, https://commons.wikimedia.org/wiki/File:Apollo11-Launch-Tower-Camera.jpg; NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; New Glenn flight 2, https://commons.wikimedia.org/wiki/File:Blue_Origin_New_Glenn_flight_2_cropped.jpg; New Glenn BlueBird 7 launch, https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(cropped).jpg | cryogenic_frost_2026.json |
 | cryogenic-frost | paintedTankCoverage | 0.6 | visual estimate, 0.4 to 0.8: white ice on white paint, seen where it breaks up and streams off at lift-off | SpaceX Demo-2 liftoff, NASA, https://commons.wikimedia.org/wiki/File:Liftoff_of_SpaceX_Demo-2.jpg; Bangabandhu Satellite-1 launch, SpaceX 42025498972, https://commons.wikimedia.org/wiki/File:Bangabandhu_Satellite-1_Mission_(42025498972).jpg | cryogenic_frost_2026.json |
 | distributed-aerodynamics | slenderBodyMinimumFineness | 3 | the theory degrades gradually between L/D 2 and 4 | Exosphere validity bound for slender-body theory | rigid_body_fidelity_2026.json |
 | engine_liquid_sl | thrust_vac |  | ±3%; not explicitly published | SpaceX Falcon User's Guide, May 2025; simulator pressure correction | falcon9_block5_2025.json |

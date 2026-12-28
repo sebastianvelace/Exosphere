@@ -58,17 +58,6 @@
     },
     {
       "dataId": "cryogenic-frost",
-      "field": "internallyInsulatedCoverage",
-      "status": "estimated",
-      "source": "Apollo 11 launch from the tower camera, https://commons.wikimedia.org/wiki/File:Apollo11-Launch-Tower-Camera.jpg; NASA GPN-2000-000630 (Apollo 11 launch), https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg; New Glenn flight 2, https://commons.wikimedia.org/wiki/File:Blue_Origin_New_Glenn_flight_2_cropped.jpg; New Glenn BlueBird 7 launch, https://commons.wikimedia.org/wiki/File:New_Glenn_-_BlueBird_7_Launch_(cropped).jpg",
-      "accessedDate": "2026-12-27",
-      "variant": "S-IVB and New Glenn second stage",
-      "conditions": "share of the skin under frost with a full tank",
-      "uncertainty": "visual estimate, 0 to 0.2: no frost can be told from the white paint in the photographs",
-      "value": 0.12
-    },
-    {
-      "dataId": "cryogenic-frost",
       "field": "oxygenBulkheads",
       "status": "derived",
       "source": "propellant loads of the parts; densities at the normal boiling point from the NIST Chemistry WebBook (oxygen 1141, methane 422, hydrogen 70.85 kg/m3), RP-1 807 kg/m3",
