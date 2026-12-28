@@ -36,7 +36,7 @@ uniform bool transmittance_lut_enabled = false;
 uniform float transmittance_lut_min_solar_sin = -0.04;
 uniform float transmittance_lut_height = 96.0;
 // Global order-two radiance, built from the same C# profile as the transmittance LUT.
-uniform sampler2D multiple_scattering_lut : filter_linear;
+uniform sampler2D multiple_scattering_lut : filter_linear, repeat_disable;
 uniform bool multiple_scattering_lut_enabled = false;
 // The 4D angular LUT is packed as [mu][view][solar] rows in the same 2D texture.
 // Dimensions are uniforms so a diagnostic build can use a smaller atlas without
@@ -298,8 +298,11 @@ vec3 angular_multiple_scattering_slice(
 		+ solar_v * (multiple_scattering_solar_layers - 1.0) + 0.5;
 	float packed_height = multiple_scattering_solar_layers
 		* multiple_scattering_view_layers * multiple_scattering_mu_layers;
+	// The ground and the top of the air are the centres of the first and last columns.
+	float columns = float(textureSize(multiple_scattering_lut, 0).x);
 	return max(textureLod(multiple_scattering_lut,
-		vec2(altitude_u, row / max(packed_height, 1.0)), 0.0).rgb, vec3(0.0));
+		vec2((altitude_u * (columns - 1.0) + 0.5) / columns, row / max(packed_height, 1.0)),
+		0.0).rgb, vec3(0.0));
 }
 
 vec3 angular_multiple_scattering_radiance(
@@ -635,11 +638,12 @@ vec3 integrate_atmosphere(vec3 view_dir, bool lighting_pass, vec4 clouds) {
 		* atmospheric_solar_visibility
 		+ cloud_radiance) * sun_illuminance;
 	// The angular LUT transports orders two/three through the complete column and
-	// resolves the view zenith and view/sun phase coordinates. Groundward rays are
-	// rejected by the LUT itself, so a planet cannot leak atmospheric fill through
-	// its opaque surface.
+	// resolves the view zenith and view/sun phase coordinates. Rays into the ground are
+	// rejected by the LUT itself, so a planet cannot leak atmospheric fill through its
+	// opaque surface; from altitude, those that pass between the local horizontal and the
+	// limb keep the light of the horizontal instead of a dark band.
 	float observer_solar_sin = dot(up, to_sun);
-	float observer_view_cosine = dot(view_dir, up);
+	float observer_view_cosine = hits_ground ? dot(view_dir, up) : max(dot(view_dir, up), 1e-4);
 	float observer_view_sun_cosine = dot(view_dir, to_sun);
 	vec3 global_multiple = angular_multiple_scattering_radiance(
 		max(observer_altitude, 0.0), observer_solar_sin,

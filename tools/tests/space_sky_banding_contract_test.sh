@@ -38,6 +38,8 @@ rg -q 'vec3 daylight_floor = mix\(dome, max\(atmosphere, dome\), preserve_integr
   || fail "daylight floor does not start at the shared dome radiance on the limb"
 rg -q 'hits_ground \? smoothstep\(-0\.045, 0\.050, dot\(view_dir, up\)\)' "$SHADER" \
   || fail "daylight dome is not gated away from opaque ground hits"
+rg -q 'uniform sampler2D multiple_scattering_lut : filter_linear, repeat_disable;' "$SHADER" \
+  || fail "multiple scattering at the ground is blended with the top of the air"
 rg -q 'return color \+ min\(vec3\(0\.0015\), 2\.0 \* color\)' "$SHADER" \
   || fail "output dither adds light to a black sky"
 
