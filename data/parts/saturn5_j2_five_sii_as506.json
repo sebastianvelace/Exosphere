@@ -5,6 +5,9 @@
   "category": "engine",
   "vehicle_family": "apollo",
   "vehicle_role": "sii_engine_cluster",
+  "engine_chill_seconds": 1,
+  "engine_spin_prime_seconds": 0.53,
+  "engine_startup_seconds": 1.66,
   "mass_dry": 7900,
   "length_m": 3.4,
   "diameter_m": 8.8,
@@ -19,7 +22,7 @@
   "engine_count": 5,
   "engine_model_id": "j2-sii-as506-1969",
   "engine_cluster_id": "j2-five-sii-as506-1969",
-  "mixture_ratio": 5,
+  "mixture_ratio": 5.5,
   "min_throttle": 1,
   "thrust_position_y_m": -1.7,
   "attachment_nodes": [

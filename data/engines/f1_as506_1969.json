@@ -6,18 +6,20 @@
   "fuel": "RP-1",
   "oxidizer": "LOX",
   "acousticEfficiency": 0.0066,
-  "mixtureRatioOxidizerToFuel": 2.27,
-  "ratedThrustSeaLevelN": 6809207.760569608,
-  "ratedThrustVacuumN": 8085460.368868843,
+  "mixtureRatioOxidizerToFuel": 2.343,
+  "ratedThrustSeaLevelN": 6718593.9,
+  "ratedThrustVacuumN": 7695751.9,
+  "boostFlowGain": 0.0376,
   "specificImpulseSeaLevelS": 265.4,
-  "specificImpulseVacuumS": 304.0,
+  "specificImpulseVacuumS": 304,
   "chamberPressurePa": 6777546,
   "flameFrontOffsetM": 2.667,
   "minimumThrottle": 1.0,
   "maximumThrottle": 1.0,
   "gimbalRangeDeg": 6.0,
   "gimbalRateDegPerS": 2.0,
-  "gimbalAccelerationDegPerS2": 5.0,
+  "gimbalResponseM1S": 0.047,
+  "gimbalResponseM2S2": 0.0011,
   "startupSeconds": 8.9,
   "shutdownSeconds": 1.2,
   "restartLimit": 0,
@@ -27,7 +29,7 @@
   "cooldownTimeConstantSeconds": 28.0,
   "nozzle_exit_diameter_m": 3.556,
   "performanceMap": [
-    {"ambientPressurePa": 101325, "throttle": 1.0, "thrustN": 6809207.760569608, "specificImpulseS": 265.4},
-    {"ambientPressurePa": 0, "throttle": 1.0, "thrustN": 8085460.368868843, "specificImpulseS": 304.0}
+    {"ambientPressurePa": 101325, "throttle": 1.0, "thrustN": 6718593.9, "specificImpulseS": 265.4},
+    {"ambientPressurePa": 0, "throttle": 1.0, "thrustN": 7695751.9, "specificImpulseS": 304}
   ]
 }

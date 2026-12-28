@@ -54,7 +54,6 @@ public sealed class EngineMassFlowInvariantTests
             ["j2-sivb-as503-1968"] = 0.139384,
             ["j2-sii-as503-1968"] = 0.128907,
             ["titan2-lr87-glv8-1966"] = 0.044982,
-            ["f1-as506-1969"] = 0.035362,
             ["titan2-lr91-glv8-1966"] = 0.020143,
             ["merlin1d-block5-2025"] = 0.019581,
             ["be4-newglenn-public-2026"] = 0.006909,
@@ -113,6 +112,27 @@ public sealed class EngineMassFlowInvariantTests
         }
 
         Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    /// <summary>
+    /// The F-1 is the one engine whose flow grows during the boost, by a declared and sourced fraction:
+    /// nothing at sea level, all of it in vacuum, and no change of specific impulse.
+    /// </summary>
+    [Fact]
+    public void OnlyTheF1GrowsItsFlowDuringTheBoostAndOnlyByItsDeclaredFraction()
+    {
+        var models = LoadCatalog().Models.Values.ToList();
+        Assert.Equal(["f1-as503-1968", "f1-as506-1969"],
+            models.Where(m => m.BoostFlowGain != null).Select(m => m.Id).Order(StringComparer.Ordinal));
+        foreach (var model in models.Where(m => m.BoostFlowGain != null))
+        {
+            double rated = model.RatedThrustSeaLevelN / (model.SpecificImpulseSeaLevelS * StandardGravity);
+            var ground = EnginePerformanceEvaluator.Evaluate(model, SeaLevelPressure, 1.0);
+            var vacuum = EnginePerformanceEvaluator.Evaluate(model, 0.0, 1.0);
+            Assert.Equal(rated, ground.MassFlowKgS, 6);
+            Assert.InRange(vacuum.MassFlowKgS / rated / (1.0 + model.BoostFlowGain!.Value), 0.9999, 1.0001);
+            Assert.Equal(model.SpecificImpulseVacuumS, vacuum.SpecificImpulseS, 6);
+        }
     }
 
     /// <summary>

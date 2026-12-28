@@ -5,6 +5,9 @@
   "category": "engine",
   "vehicle_family": "apollo",
   "vehicle_role": "sivb_engine",
+  "engine_chill_seconds": 3,
+  "engine_spin_prime_seconds": 0.53,
+  "engine_startup_seconds": 1.66,
   "mass_dry": 1788,
   "length_m": 2.5,
   "diameter_m": 3.0,
@@ -19,7 +22,7 @@
   "engine_count": 1,
   "engine_model_id": "j2-sivb-as503-1968",
   "engine_cluster_id": "j2-single-sivb-as503-1968",
-  "mixture_ratio": 4.93,
+  "mixture_ratio": 4.816,
   "min_throttle": 1,
   "thrust_position_y_m": -1.25,
   "attachment_nodes": [

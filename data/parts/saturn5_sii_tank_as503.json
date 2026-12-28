@@ -5,13 +5,13 @@
   "category": "fuel_tank",
   "vehicle_family": "apollo",
   "vehicle_role": "sii_tank",
-  "mass_dry": 32288.283982,
+  "mass_dry": 32889.74746462,
   "length_m": 15.9,
   "diameter_m": 10.1,
   "drag_coefficient": 0.2,
   "heat_tolerance": 950,
-  "fuel_capacity_lf": 66239.838377138,
-  "fuel_capacity_ox": 364319.111074262,
+  "fuel_capacity_lf": 70264.63325959,
+  "fuel_capacity_ox": 360059.35534415,
   "attachment_nodes": [
     {"id": "top", "position": [0, 7.95, 0], "size": 3, "type": "stack"},
     {"id": "bottom", "position": [0, -7.95, 0], "size": 3, "type": "stack"}

@@ -12,6 +12,9 @@ using Exosphere.Simulation.Propulsion;
 
 public sealed class Apollo11DataTests
 {
+    private const double Pound = 0.45359237, PoundForce = 4.4482216152605;
+    /// <summary>Adapter with LM-5 and the separation ring, kept at the press-kit masses.</summary>
+    private const double SlaAndLmMassKg = 16_879.98645718 + 100.0;
     private static readonly DirectoryInfo Root = FindRepoRoot();
 
     [Fact]
@@ -114,12 +117,14 @@ public sealed class Apollo11DataTests
 
         Assert.Equal("Apollo-Saturn V", variant.Family);
         Assert.Equal(new DateOnly(1969, 7, 16), variant.AsOfDate);
-        Assert.Equal(2_941_219.9329436, metrics.WetMass, 5);
+        // NASA SP-4029, Ground Ignition Weights: 6,477,875 lb. The spacecraft keeps its press-kit and SP-238 masses.
+        Assert.InRange(metrics.WetMass - 6_477_875.0 * Pound, -100.0, 100.0);
         // Published upper-module spans plus the unchanged lower assembly datum.
         Assert.Equal(110.7144198, graph.VehicleLength, 9);
         Assert.Equal(10.1, graph.MaximumDiameter, 9);
-        Assert.Equal(34_046_038.80284804, metrics.SeaLevelThrust, 5);
-        Assert.InRange(metrics.SeaLevelTwr, 1.179, 1.181);
+        // NASA SP-4029, Key Facts: 7,552,000 lbf at 35 to 38 s.
+        Assert.InRange(metrics.SeaLevelThrust - 7_552_000.0 * PoundForce, -1.0, 1.0);
+        Assert.InRange(metrics.SeaLevelTwr, 1.165, 1.167);
 
         double csmMass = assembly.Parts
             .Skip(1)
@@ -152,10 +157,11 @@ public sealed class Apollo11DataTests
         var sivb = Assert.IsType<Exosphere.Simulation.Vessel>(vessel.Stage());
 
         Assert.Equal(4_041.5080167, les.TotalMass, 8);
-        Assert.Equal(4_582.64371411, interstage.TotalMass, 6);
-        Assert.Equal(2287176.72029934, sic.TotalMass + interstage.TotalMass, 5);
-        Assert.Equal(484_097.36406724, sii.TotalMass, 5);
-        Assert.Equal(137104.40021191, sivb.TotalMass, 5);
+        // Stage weights of NASA SP-4029, Ground Ignition Weights (lb).
+        Assert.Equal(11_477.0 * Pound, interstage.TotalMass, 4);
+        Assert.Equal(5_023_648.0 * Pound, sic.TotalMass, 2);
+        Assert.Equal((1_058_140.0 + 8_076.0) * Pound, sii.TotalMass, 2);
+        Assert.Equal((262_613.0 + 4_275.0) * Pound + SlaAndLmMassKg, sivb.TotalMass, 2);
         Assert.Equal(28_799.94034841, vessel.TotalMass, 6);
         Assert.Equal(
             ignitionMass,
@@ -210,10 +216,10 @@ public sealed class Apollo11DataTests
         Assert.False(
             engines.Clusters["f1-five-as506-1969"].Engines[^1].Gimballed);
         Assert.Equal(
-            34_046_038.80284804,
+            7_552_000.0 * PoundForce,
             engines.Clusters["f1-five-as506-1969"].Engines.Sum(mount =>
                 engines.Models["f1-as506-1969"].RatedThrustSeaLevelN),
-            5);
+            0);
         // AS-506 S-II flight reconstruction: 5,141,516 N total at ESC+61 s (MPR-SAT-FE-69-9).
         Assert.Equal(
             5_141_516.0,

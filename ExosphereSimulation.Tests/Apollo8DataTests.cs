@@ -12,6 +12,9 @@ using Exosphere.Simulation.Propulsion;
 
 public sealed class Apollo8DataTests
 {
+    private const double Pound = 0.45359237, PoundForce = 4.4482216152605;
+    /// <summary>Adapter with LTA-B and the separation ring, kept at the mission-report masses.</summary>
+    private const double SlaAndLtaMassKg = 10_726.488163 + 100.0;
     private static readonly DirectoryInfo Root = FindRepoRoot();
 
     [Fact]
@@ -25,11 +28,13 @@ public sealed class Apollo8DataTests
 
         Assert.Equal("Apollo-Saturn V", variant.Family);
         Assert.Equal(new DateOnly(1968, 12, 21), variant.AsOfDate);
-        Assert.Equal(2_821_241.12233964, metrics.WetMass, 5);
+        // NASA SP-4029, Ground Ignition Weights: 6,221,823 lb. The spacecraft keeps its mission-report masses.
+        Assert.InRange(metrics.WetMass - 6_221_823.0 * Pound, -100.0, 100.0);
         Assert.Equal(110.7, graph.VehicleLength, 9);
         Assert.Equal(10.1, graph.MaximumDiameter, 9);
-        Assert.Equal(33_850_000.0, metrics.SeaLevelThrust, 5);
-        Assert.InRange(metrics.SeaLevelTwr, 1.223, 1.225);
+        // NASA SP-4029, Key Facts: 7,560,000 lbf at 35 to 38 s.
+        Assert.InRange(metrics.SeaLevelThrust - 7_560_000.0 * PoundForce, -1.0, 1.0);
+        Assert.InRange(metrics.SeaLevelTwr, 1.214, 1.216);
 
         double spacecraftMass = assembly.Parts
             .Take(6)
@@ -56,18 +61,19 @@ public sealed class Apollo8DataTests
         // The interstage goes on with the S-II and drops 30 s later.
         Vessel interstage = Assert.IsType<Vessel>(vessel.DeployPayload(
             vessel.Parts.Parts.Single(part => part.Definition.HasVehicleRole("sic_sii_interstage")).InstanceId, "Interstage"));
-        Assert.Equal(5_719.7997857, interstage.TotalMass, 6);
-        Assert.Equal(2_181_053.5519075, sic.TotalMass + interstage.TotalMass, 5);
+        // Stage weights of NASA SP-4029, Ground Ignition Weights (lb).
+        Assert.Equal(12_436.0 * Pound, interstage.TotalMass, 4);
+        Assert.Equal(4_797_126.0 * Pound, sic.TotalMass, 2);
         Assert.Contains(vessel.Parts.ActiveEngines, part =>
             part.Definition.HasVehicleRole("sii_engine_cluster"));
 
         Vessel sii = Assert.IsType<Vessel>(vessel.Stage());
-        Assert.Equal(474_720.7025946, sii.TotalMass, 5);
+        Assert.Equal((1_038_628.0 + 8_731.0) * Pound, sii.TotalMass, 2);
         Assert.Contains(vessel.Parts.ActiveEngines, part =>
             part.Definition.HasVehicleRole("sivb_engine"));
 
         Vessel sivb = Assert.IsType<Vessel>(vessel.Stage());
-        Assert.Equal(132_625.1113554, sivb.TotalMass, 5);
+        Assert.Equal((263_787.0 + 4_842.0) * Pound + SlaAndLtaMassKg, sivb.TotalMass, 2);
         Assert.Equal(28_814.00171188, vessel.TotalMass, 6);
         Assert.Equal(
             ignitionMass,
@@ -90,19 +96,19 @@ public sealed class Apollo8DataTests
         Assert.False(
             engines.Clusters["f1-five-as503-1968"].Engines[^1].Gimballed);
         Assert.Equal(
-            33_850_000.0,
+            7_560_000.0 * PoundForce,
             engines.Clusters["f1-five-as503-1968"].Engines.Sum(mount =>
                 engines.Models[string.IsNullOrWhiteSpace(mount.EngineModelId)
                     ? engines.Clusters["f1-five-as503-1968"].EngineModelId
                     : mount.EngineModelId].RatedThrustSeaLevelN),
-            5);
+            0);
         Assert.Equal(
-            5_004_249.0,
+            1_143_578.0 * PoundForce,
             engines.Clusters["j2-five-sii-as503-1968"].Engines.Sum(mount =>
                 engines.Models[string.IsNullOrWhiteSpace(mount.EngineModelId)
                     ? engines.Clusters["j2-five-sii-as503-1968"].EngineModelId
                     : mount.EngineModelId].RatedThrustVacuumN),
-            5);
+            0);
         Assert.Equal(423.7,
             engines.Models["j2-sii-as503-1968"].SpecificImpulseVacuumS, 8);
         Assert.Equal(428.8,

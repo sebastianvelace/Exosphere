@@ -5,14 +5,14 @@
   "category": "fuel_tank",
   "vehicle_family": "apollo",
   "vehicle_role": "sivb_tank",
-  "mass_dry": 9311.80925,
+  "mass_dry": 9995.82654396,
   "fuel_capacity_mono": 240,
   "length_m": 10.7,
   "diameter_m": 6.6,
   "drag_coefficient": 0.2,
   "heat_tolerance": 950,
-  "fuel_capacity_lf": 19731.268095,
-  "fuel_capacity_ox": 87100.16766451,
+  "fuel_capacity_lf": 19780.25607096,
+  "fuel_capacity_ox": 87315.17044789,
   "rcs_attitude_starts_enabled": false,
   "rcs_arms_with_stage": true,
   "rcs_thrusters": [
@@ -23,8 +23,8 @@
     {"id": "aps_III_yaw_roll_a", "position": [0.0, -4.75, -3.65], "direction": [1.0, 0.0, 0.0], "thrust_n": 653.89, "isp_s": 285},
     {"id": "aps_III_yaw_roll_b", "position": [0.0, -4.75, -3.65], "direction": [-1.0, 0.0, 0.0], "thrust_n": 653.89, "isp_s": 285}
   ],
-  "dry_mass_center_y_m": -3.5724,
-  "dry_gyration_m": {"transverse_m": 5.449, "axial_m": 2.912},
+  "dry_mass_center_y_m": -3.6058,
+  "dry_gyration_m": {"transverse_m": 5.297, "axial_m": 2.811},
   "propellant_tanks": [
     {"resource": "oxidizer", "bottom_y_m": -5.42, "top_y_m": -2.92, "radius_m": 3.3, "density_kg_m3": 1141, "slosh_damping_ratio": 0.03},
     {"resource": "liquid_fuel", "bottom_y_m": -2.92, "top_y_m": 5.35, "radius_m": 3.3, "density_kg_m3": 70.85, "slosh_damping_ratio": 0.03}
