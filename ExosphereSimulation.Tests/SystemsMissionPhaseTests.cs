@@ -398,17 +398,25 @@ public sealed class SystemsMissionPhaseTests
     public void PilotCommandRouting_CrewedLocalPathIgnoresGroundLinkDown()
     {
         // Crewed + intact: onboard FCS. Link-down must not force the ground uplink path.
-        Assert.True(PilotCommandRouting.UsesOnboardStick(crewAlive: true, structuralControlLost: false));
-        Assert.False(PilotCommandRouting.UsesGroundUplink(crewAlive: true, structuralControlLost: false));
+        Assert.True(PilotCommandRouting.UsesOnboardStick(crewInControl: true, structuralControlLost: false));
+        Assert.False(PilotCommandRouting.UsesGroundUplink(crewInControl: true, structuralControlLost: false));
 
         // Unmanned: ground uplink (may drop on LOS).
-        Assert.False(PilotCommandRouting.UsesOnboardStick(crewAlive: false, structuralControlLost: false));
-        Assert.True(PilotCommandRouting.UsesGroundUplink(crewAlive: false, structuralControlLost: false));
+        Assert.False(PilotCommandRouting.UsesOnboardStick(crewInControl: false, structuralControlLost: false));
+        Assert.True(PilotCommandRouting.UsesGroundUplink(crewInControl: false, structuralControlLost: false));
 
         // Structural dead-stick: neither path claims authority (Vessel.Tick zeros stick).
-        Assert.False(PilotCommandRouting.UsesOnboardStick(crewAlive: true, structuralControlLost: true));
-        Assert.False(PilotCommandRouting.UsesGroundUplink(crewAlive: true, structuralControlLost: true));
+        Assert.False(PilotCommandRouting.UsesOnboardStick(crewInControl: true, structuralControlLost: true));
+        Assert.False(PilotCommandRouting.UsesGroundUplink(crewInControl: true, structuralControlLost: true));
     }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]   // Apollo 8 behind the Moon
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)] // Starship out of contact
+    public void PilotCommandRouting_OnlyAnUncrewedCraftNeedsTheLink(bool crew, bool link, bool accepts) =>
+        Assert.Equal(accepts, PilotCommandRouting.AcceptsCommands(crew, link));
 
     [Fact]
     public void GroundCommandRelay_ThrottleDeltaAppliesAfterDelay()

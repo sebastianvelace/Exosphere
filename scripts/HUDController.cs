@@ -646,8 +646,8 @@ public partial class HUDController : Control
         {
             // ── Attitude / throttle ─────────────────────────────────────────────
             // Crewed craft fly an onboard FCS: stick writes the vessel directly and
-            // must not be gated by ground LOS/blackout. Unmanned / deep-space ground
-            // mode still rides GroundCommandRelay (light-time + link drop).
+            // must not be gated by ground LOS/blackout. An uncrewed craft is flown from
+            // the ground through GroundCommandRelay (light-time + link drop).
             double pitchIn = 0, yawIn = 0, rollIn = 0;
             if (Input.IsKeyPressed(Key.W)) pitchIn += 1.0;
             if (Input.IsKeyPressed(Key.S)) pitchIn -= 1.0;
@@ -657,9 +657,8 @@ public partial class HUDController : Control
             if (Input.IsKeyPressed(Key.E)) rollIn  += 1.0;
             var stick = new Vector3d(pitchIn, yawIn, rollIn);
 
-            bool crewAlive = SystemsController.Instance?.LifeSupport.CrewAlive ?? true;
-            bool groundUplink = SystemsController.Instance != null
-                && PilotCommandRouting.UsesGroundUplink(crewAlive, vessel.StructuralControlLost);
+            bool groundUplink = SystemsController.Instance is { } systems
+                && PilotCommandRouting.UsesGroundUplink(systems.CrewInControl, vessel.StructuralControlLost);
 
             // Onboard (crewed) or structural dead-stick (Vessel.Tick zeros authority): local write.
             // Unmanned only: ground relay. An idle stick does not overwrite an engaged
@@ -708,7 +707,9 @@ public partial class HUDController : Control
                 if (Input.IsKeyPressed(Key.Pagedown)) normal -= 1.0;
                 // Shift: fine control at 20 % thrust for the last metres (KSP's fine controls).
                 double fine = Input.IsKeyPressed(Key.Shift) ? 0.2 : 1.0;
-                vessel.TranslationCommand = new Vector3d(lateral, fore, normal) * fine;
+                vessel.TranslationCommand = SystemsController.Instance?.RefusesCommands == true
+                    ? Vector3d.Zero
+                    : new Vector3d(lateral, fore, normal) * fine;
             }
 
         }
@@ -911,11 +912,25 @@ public partial class HUDController : Control
 
         if (HistoricalFlightProfileController.Instance?.IsEngaged == true)
         {
-            _guidanceLabel.Text = HudText.Get("HISTORICAL");
+            _guidanceLabel.Text = HudText.Get("HISTORICAL") + RadioCue();
             return;
         }
 
-        _guidanceLabel.Text = HudText.Get("MANUAL");
+        _guidanceLabel.Text = HudText.Get("MANUAL") + RadioCue();
+    }
+
+    /// <summary>Why the ground, or everybody, has lost the vehicle; empty in ordinary flight.</summary>
+    private static string RadioCue()
+    {
+        if (SystemsController.Instance is not { } systems) return "";
+        string cue = systems.ControlLimited ? "CONTROL LIMITED"
+            : systems.RefusesCommands ? "NO RADIO CONTACT, COMMANDS CANNOT REACH THE CRAFT"
+            : !systems.Comms.HasSignal ? "NO RADIO CONTACT, ONBOARD CONTROL CONTINUES"
+            : "";
+        if (cue.Length > 0) return $"  ·  {HudText.Get(cue)}";
+        return systems.GroundDelayActive
+            ? $"  ·  {HudText.Get("COMMAND DELAY")} {systems.Comms.SignalDelaySeconds:F1} s"
+            : "";
     }
 
     private void UpdateBoosterLine()
@@ -1350,6 +1365,21 @@ public partial class HUDController : Control
         }
         _lastPhaseTrackPhase = current;
         _lastPhaseTrackAfterEntry = afterEntryInterface;
+    }
+
+    /// <summary>
+    /// The keys that command the craft. Without a crew aboard they travel by radio, so out of contact
+    /// they stop here; whatever was already loaded goes on.
+    /// </summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (SystemsController.Instance is not { RefusesCommands: true }
+            || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        bool command = key.Keycode is Key.Space or Key.T or Key.Y or Key.G or Key.H or Key.P
+            || key.Keycode is Key.Enter or Key.KpEnter && MapViewController.Instance?.Visible == true;
+        if (!command) return;
+        PushToast(HudText.Get("NO RADIO CONTACT, COMMAND NOT SENT"));
+        GetViewport().SetInputAsHandled();
     }
 
     // ── Keyboard input ──────────────────────────────────────────────────────

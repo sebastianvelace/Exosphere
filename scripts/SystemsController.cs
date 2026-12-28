@@ -46,9 +46,22 @@ public partial class SystemsController : Node
     /// </summary>
     public void ClearPendingGroundCommandsForTeleport() => GroundRelay.Clear();
 
+    /// <summary>True with a living crew aboard the controlled vessel; without one the ground flies it.</summary>
+    public bool CrewInControl =>
+        SimulationBridge.Instance?.ControlledVessel is { Crew.Count: > 0 } && LifeSupport.CrewAlive;
+
+    /// <summary>
+    /// The path ground commands take. Entry plasma does not cut it: the only uncrewed craft that comes
+    /// back from orbit here is Starship, and Flight 3 sent through the plasma over its satellite link.
+    /// </summary>
+    private bool GroundLinkUp => Comms.HasSignal || Comms.PlasmaBlackout;
+
+    /// <summary>True while an uncrewed craft is out of contact: nothing new reaches it.</summary>
+    public bool RefusesCommands => !PilotCommandRouting.AcceptsCommands(CrewInControl, GroundLinkUp);
+
     /// <summary>True when one-way light time is large enough to delay ground stick/throttle.</summary>
     public bool GroundDelayActive =>
-        Comms.HasSignal && Comms.SignalDelaySeconds >= GroundCommandRelay.ImmediateThresholdSeconds;
+        !CrewInControl && Comms.HasSignal && Comms.SignalDelaySeconds >= GroundCommandRelay.ImmediateThresholdSeconds;
 
     /// <summary>Mapped systems phase for the active mission phase (for HUD / tests).</summary>
     public SystemsMissionPhase CurrentSystemsPhase { get; private set; } = SystemsMissionPhase.Idle;
@@ -553,20 +566,23 @@ public partial class SystemsController : Node
     }
 
     /// <summary>
-    /// Enqueue a ground-link attitude sample. No-ops during LOS/blackout.
+    /// Enqueue a ground-link attitude sample. Out of contact the stick reads centred, unless an
+    /// onboard program holds the attitude.
     /// Onboard controllers must set <c>vessel.PitchYawRoll</c> directly.
     /// </summary>
     public void SubmitGroundAttitude(Vector3d pitchYawRoll)
     {
-        var universe = SimulationBridge.Instance?.Universe;
-        var vessel = SimulationBridge.Instance?.ControlledVessel;
+        var bridge = SimulationBridge.Instance;
+        var universe = bridge?.Universe;
+        var vessel = bridge?.ControlledVessel;
         if (universe == null || vessel == null) return;
+        if (!GroundLinkUp && !bridge!.IsAttitudeAutopilotEngaged()) vessel.PitchYawRoll = Vector3d.Zero;
 
         GroundRelay.SubmitAttitude(
             universe.CurrentTime,
             Comms.SignalDelaySeconds,
             pitchYawRoll,
-            linkUp: Comms.HasSignal,
+            linkUp: GroundLinkUp,
             applyNow: pyr => vessel.PitchYawRoll = pyr);
     }
 
@@ -583,7 +599,7 @@ public partial class SystemsController : Node
             universe.CurrentTime,
             Comms.SignalDelaySeconds,
             deltaThrottle,
-            linkUp: Comms.HasSignal,
+            linkUp: GroundLinkUp,
             applyNow: d =>
             {
                 vessel.Throttle = System.Math.Clamp(vessel.Throttle + d, 0.0, 1.0);
@@ -604,20 +620,15 @@ public partial class SystemsController : Node
     private void ApplyGameplayConsequences(Exosphere.Simulation.Vessel vessel)
     {
         bool structuralLost = vessel.StructuralControlLost;
-        // A plasma blackout is a comms outage, not a control outage: entry guidance is flown
-        // onboard precisely BECAUSE the ground link is unavailable through the sheath. Every
-        // real orbital entry is flown with the radio dead. Excluding it here also keeps the
-        // blackout purely presentational for ControlLimited, while GroundCommandRelay still
-        // drops uplink samples when HasSignal is false.
-        bool geometricLos = !Comms.HasSignal && !Comms.PlasmaBlackout;
-        ControlLimited = Power.NoPowerAlert || geometricLos || !LifeSupport.CrewAlive
-            || structuralLost;
+        // Losing the radio, behind a body or in entry plasma, is a comms outage and not a control
+        // outage: crew and onboard guidance fly through it, and only the ground is cut off.
+        ControlLimited = Power.NoPowerAlert || !LifeSupport.CrewAlive || structuralLost;
 
-        // LOS/blackout clears the ground uplink queue only. Local stick (crewed FCS)
+        // Loss of contact clears the ground uplink queue only. Local stick (crewed FCS)
         // must not be zeroed here — Systems runs before physics (prio −50), so wiping
         // PitchYawRoll would kill the player's command for the whole tick. Structural
         // dead-stick is enforced in Vessel.Tick via ControlAuthority.
-        if (!Comms.HasSignal)
+        if (!GroundLinkUp)
             GroundRelay.Clear();
 
         if (ControlLimited)
