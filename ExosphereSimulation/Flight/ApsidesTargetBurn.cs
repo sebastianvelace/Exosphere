@@ -21,7 +21,13 @@ public sealed class ApsidesTargetBurn
     private const double AlignmentToleranceRad = 3.0 * MathUtils.DEG_TO_RAD;
     private const double SettledAngularRateRadPerS = 0.02;
 
-    private readonly double _targetPeriapsisAltitudeM;
+    /// <summary>
+    /// How far below the target periapsis the orbit may already be (m). No burn there raises it; the
+    /// burn then keeps the periapsis it has and brings the apoapsis to its target.
+    /// </summary>
+    public const double PeriapsisShortfallToleranceM = 10_000.0;
+
+    private double _targetPeriapsisAltitudeM;
     private readonly double _targetApoapsisAltitudeM;
     private readonly double _maximumBurnSeconds;
     private double _burnSeconds;
@@ -122,6 +128,9 @@ public sealed class ApsidesTargetBurn
 
         if (Status != PeriapsisCaptureBurnStatus.Burning)
         {
+            if (PeriapsisAltitudeM < _targetPeriapsisAltitudeM
+                && PeriapsisAltitudeM > _targetPeriapsisAltitudeM - PeriapsisShortfallToleranceM)
+                _targetPeriapsisAltitudeM = PeriapsisAltitudeM - 100.0;
             double timeToPeriapsis = PeriapsisCaptureBurn.TimeToPeriapsis(relative, velocity, body.GM);
             // Estimate the burn from the difference at periapsis, where it is centred.
             var periapsisDirection = OrbitalElementsDirection(relative, velocity, body.GM);

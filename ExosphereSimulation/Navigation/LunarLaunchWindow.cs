@@ -20,6 +20,14 @@ public readonly record struct LunarLaunchWindowSolution(
 /// </summary>
 public static class LunarLaunchWindow
 {
+    /// <summary>
+    /// How far ahead of the Moon, in time along its orbit, a transfer to a low far-side perilune aims:
+    /// the Moon pulls the approaching craft back over some 10 000 km, so the plane of a coplanar
+    /// injection holds the place the Moon reaches this much after the arrival (s). Estimated from the
+    /// arrival that a free injection of Apollo 8 finds by itself.
+    /// </summary>
+    public const double FarSideAimLeadSeconds = 2.6 * 3_600.0;
+
     public static LunarLaunchWindowSolution? FindNext(
         CelestialBody earth,
         OrbitalElements moonEphemeris,
@@ -31,7 +39,8 @@ public static class LunarLaunchWindow
         double searchSpanSeconds = 86_400.0,
         double stepSeconds = 30.0,
         double parkingCoastSeconds = 0.0,
-        double parkingAltitudeM = 0.0)
+        double parkingAltitudeM = 0.0,
+        double aimLeadSeconds = 0.0)
     {
         ArgumentNullException.ThrowIfNull(earth);
         ArgumentNullException.ThrowIfNull(moonEphemeris);
@@ -44,7 +53,7 @@ public static class LunarLaunchWindow
         for (double t = earliestLiftoffTime; t <= earliestLiftoffTime + searchSpanSeconds; t += stepSeconds)
         {
             var solution = Evaluate(earth, moonEphemeris, site, t, liftoffToArrivalSeconds,
-                parkingCoastSeconds, parkingAltitudeM);
+                parkingCoastSeconds, parkingAltitudeM, aimLeadSeconds);
             if (solution is { } s
                 && s.AzimuthDegrees >= minimumAzimuthDegrees
                 && s.AzimuthDegrees <= maximumAzimuthDegrees)
@@ -59,6 +68,7 @@ public static class LunarLaunchWindow
     /// </summary>
     /// <param name="parkingCoastSeconds">Time spent in the parking orbit before the injection (s).</param>
     /// <param name="parkingAltitudeM">Altitude of that circular orbit (m).</param>
+    /// <param name="aimLeadSeconds">Aim at the Moon this much later (<see cref="FarSideAimLeadSeconds"/>).</param>
     public static LunarLaunchWindowSolution? Evaluate(
         CelestialBody earth,
         OrbitalElements moonEphemeris,
@@ -66,10 +76,12 @@ public static class LunarLaunchWindow
         double liftoffTime,
         double liftoffToArrivalSeconds,
         double parkingCoastSeconds = 0.0,
-        double parkingAltitudeM = 0.0)
+        double parkingAltitudeM = 0.0,
+        double aimLeadSeconds = 0.0)
     {
         var pad = (site.GetPosition(earth, liftoffTime) - earth.Position).Normalized;
-        var (moonPosition, _) = moonEphemeris.GetStateAtTime(liftoffTime + liftoffToArrivalSeconds, earth.GM);
+        var (moonPosition, _) = moonEphemeris.GetStateAtTime(
+            liftoffTime + liftoffToArrivalSeconds + aimLeadSeconds, earth.GM);
         var frame = site.GetLocalFrame(earth, liftoffTime);
 
         Vector3d? PlaneThrough(Vector3d direction)

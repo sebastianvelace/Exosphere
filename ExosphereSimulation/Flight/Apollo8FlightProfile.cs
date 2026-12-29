@@ -1,5 +1,7 @@
 namespace Exosphere.Simulation.Flight;
 
+using Exosphere.Simulation.Navigation;
+
 /// <summary>
 /// Published Apollo 8 event schedule and bounded guidance reconstruction.
 /// Times are range time (s; hold-down release at +0.27 s); distances, velocities and impulses are SI.
@@ -29,10 +31,17 @@ public static class Apollo8FlightProfile
     public const double TliCutoffSeconds = 10_555.5;
     public const double CsmSivbSeparationSeconds = 12_059.3;
 
+    /// <summary>The only translunar correction of any size, at 10:59:59 (NASA SP-4029, Apollo 8 timeline).</summary>
+    public const double MidcourseIgnitionSeconds = 39_599.2;
     public const double LoiIgnitionSeconds = 248_900.4;
     public const double LoiCutoffSeconds = 249_147.3;
     public const double CircularizationIgnitionSeconds = 264_907.0;
     public const double CircularizationCutoffSeconds = 264_916.2;
+    /// <summary>
+    /// Coast from the insertion cutoff before the second burn looks for its perilune, two revolutions
+    /// after the first: half an hour before the flown ignition.
+    /// </summary>
+    public const double CircularizationWaitSeconds = CircularizationIgnitionSeconds - LoiCutoffSeconds - 1_800.0;
     public const double TeiIgnitionSeconds = 321_556.6;
     public const double TeiCutoffSeconds = 321_760.3;
     public const double CsmSeparationSeconds = 527_328.0;
@@ -53,6 +62,36 @@ public static class Apollo8FlightProfile
 
     /// <summary>Historical TEI cutoff to entry interface (s).</summary>
     public const double TransearthTimeOfFlightSeconds = EntryInterfaceSeconds - TeiCutoffSeconds;
+
+    /// <summary>
+    /// The future landing site the flight was aimed to pass over with the Sun 6.74° high, which fixes
+    /// the plane of its lunar orbit (NASA SP-4029, Apollo 8 summary; the Sun is there at 82.3 h).
+    /// </summary>
+    public const double LandingSiteLatitudeDeg = 2.63;
+    public const double LandingSiteLongitudeDeg = 34.03;
+    public const double LandingSitePassSeconds = 82.3 * 3_600.0;
+
+    /// <summary>Hour and plane of the flown arrival, for a launch at <paramref name="liftoffTime"/>.</summary>
+    public static LunarArrivalTarget Arrival(CelestialBody moon, double liftoffTime) => LunarArrivalTarget.For(moon,
+        LandingSiteLatitudeDeg, LandingSiteLongitudeDeg, liftoffTime + LandingSitePassSeconds,
+        liftoffTime + 0.5 * (LoiIgnitionSeconds + LoiCutoffSeconds));
+
+    /// <summary>
+    /// The entry interface of the flight, geodetic, and the recovery point (NASA SP-4029, entry,
+    /// splashdown and recovery).
+    /// </summary>
+    public const double EntryLatitudeDeg = 20.83;
+    public const double EntryLongitudeDeg = -179.89;
+    public const double EntryFlightPathAngleDeg = -6.50;
+    public const double SplashdownLatitudeDeg = 8.10;
+    public const double SplashdownLongitudeDeg = -165.00;
+
+    /// <summary>The injection is looked for from this long before the flown one, over one revolution (s).</summary>
+    public const double TeiWindowSeconds = 3_600.0;
+
+    /// <summary>Hour, place and steepness of the flown return, for a launch at <paramref name="liftoffTime"/>.</summary>
+    public static EarthReturnTarget Return(CelestialBody earth, double liftoffTime) => EarthReturnTarget.For(earth,
+        EntryLatitudeDeg, EntryLongitudeDeg, EntryInterfaceAltitudeM, EntryFlightPathAngleDeg, liftoffTime + EntryInterfaceSeconds);
 
     /// <summary>Longest transearth coast the TEI planner may trade for a smaller burn (s).</summary>
     public const double MaximumTransearthTimeOfFlightSeconds = 1.5 * TransearthTimeOfFlightSeconds;

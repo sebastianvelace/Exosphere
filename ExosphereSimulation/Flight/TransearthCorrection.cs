@@ -1,6 +1,7 @@
 namespace Exosphere.Simulation.Flight;
 
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
 
 /// <summary>
 /// Transearth midcourse corrections: <see cref="PeriapsisCorrection"/> burns that move the
@@ -30,4 +31,20 @@ public static class TransearthCorrection
     public static LambertGuidedBurn Create(Vessel vessel, CelestialBody earth, double epoch,
         double targetPerigeeRadius, double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0) =>
         PeriapsisCorrection.Create(vessel, earth, epoch, targetPerigeeRadius, cutoffDeltaVMps, maximumBurnSeconds);
+
+    /// <summary>
+    /// The first correction of a return with a place and an hour to meet: it closes the plane and the
+    /// entry time besides the perigee.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The aim did not converge.</exception>
+    public static LambertGuidedBurn Create(Vessel vessel, CelestialBody earth, double epoch, EarthReturnTarget target,
+        double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        ArgumentNullException.ThrowIfNull(earth);
+        var position = vessel.CenterOfMass - earth.Position;
+        var (velocity, perigee) = target.Close(earth, position, vessel.CenterOfMassVelocity - earth.Velocity, epoch, earth);
+        return PeriapsisCorrection.ToConic(earth, position, velocity, epoch, perigee.Time - epoch,
+            cutoffDeltaVMps, maximumBurnSeconds);
+    }
 }

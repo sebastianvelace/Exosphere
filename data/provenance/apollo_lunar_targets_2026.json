@@ -1,0 +1,102 @@
+{
+  "manifestId": "apollo-lunar-targets-2026",
+  "records": [
+    {
+      "dataId": "Apollo11FlightProfile",
+      "field": "LandingSiteLatitudeDeg",
+      "value": 0.67408,
+      "status": "published",
+      "source": "NASA SP-4029 (Orloff, Apollo by the Numbers), Apollo 11 summary, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 11, LM-5",
+      "conditions": "Landing point, north selenographic latitude; east longitude 23.47297 deg (LandingSiteLongitudeDeg); touchdown at 102:45:39.9 with the Sun 10.8 deg high",
+      "uncertainty": "The point where Eagle landed, not the preflight target"
+    },
+    {
+      "dataId": "Apollo11FlightProfile",
+      "field": "LandingSiteLongitudeDeg",
+      "value": 23.47297,
+      "status": "published",
+      "source": "NASA SP-4029 (Orloff, Apollo by the Numbers), Apollo 11 summary, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 11, LM-5",
+      "conditions": "Landing point, east selenographic longitude",
+      "uncertainty": "The point where Eagle landed, not the preflight target"
+    },
+    {
+      "dataId": "Apollo11FlightProfile",
+      "field": "eventTimes",
+      "status": "published",
+      "source": "NASA SP-4029, Apollo 11 timeline and lunar orbit phase, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11g_Lunar_Orbit_Phase.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 11",
+      "conditions": "Midcourse correction 26:44:58.64, undocking 100:12:00, descent orbit insertion 101:36:14, landing 102:45:39.9 (range time)",
+      "uncertainty": "Printed to a tenth of a second or better"
+    },
+    {
+      "dataId": "Apollo8FlightProfile",
+      "field": "LandingSiteLatitudeDeg",
+      "value": 2.63,
+      "status": "published",
+      "source": "NASA SP-4029, Apollo 8 summary, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_08a_Summary.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 8",
+      "conditions": "Future landing site the launch was targeted to pass over with the Sun 6.74 deg high",
+      "uncertainty": "The flight journal gives the landmark B-1 at 2.675 N 35.025 E, one degree east"
+    },
+    {
+      "dataId": "Apollo8FlightProfile",
+      "field": "LandingSiteLongitudeDeg",
+      "value": 34.03,
+      "status": "published",
+      "source": "NASA SP-4029, Apollo 8 summary, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_08a_Summary.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 8",
+      "conditions": "East longitude of the same site",
+      "uncertainty": "As above"
+    },
+    {
+      "dataId": "Apollo8FlightProfile",
+      "field": "LandingSitePassSeconds",
+      "value": 296280.0,
+      "status": "derived",
+      "source": "The hour, 82.3 h after range zero of 21 December 1968, at which the DE440 Sun stands 6.74 deg above the site of the record above",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 8",
+      "conditions": "The Sun climbs 0.51 deg an hour there; the angle is the published one",
+      "uncertainty": "The angle is printed to 0.01 deg, a minute of time; an hour would turn the plane of the orbit by half a degree"
+    },
+    {
+      "dataId": "Apollo8FlightProfile",
+      "field": "entryInterface",
+      "status": "published",
+      "source": "NASA SP-4029, entry, splashdown and recovery, https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-40_Entry_Splashdown_and_Recovery.htm",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 8",
+      "conditions": "Entry at 146:46:12.8, 400,000 ft, 20.83 N 179.89 W geodetic, flight-path angle -6.50 deg, 36,221.1 ft/s; splashdown 8.10 N 165.00 W at 147:00:42. The time, the place and the angle are the target of the return; the speed, the range and the splashdown are results",
+      "uncertainty": "The printed heading of 121.57 deg puts the Moon at departure 1.8 deg out of the plane, so the plane is taken through the place and the Moon instead"
+    },
+    {
+      "dataId": "Apollo8FlightProfile",
+      "field": "MidcourseIgnitionSeconds",
+      "value": 39599.2,
+      "status": "published",
+      "source": "NASA SP-4029, Apollo 8 timeline: first midcourse correction ignition at 10:59:59.2",
+      "accessedDate": "2026-12-28",
+      "variant": "Apollo 8",
+      "conditions": "Range time",
+      "uncertainty": "Printed to a tenth of a second"
+    },
+    {
+      "dataId": "LunarLaunchWindow",
+      "field": "FarSideAimLeadSeconds",
+      "value": 9360.0,
+      "status": "estimated",
+      "source": "Difference between the arrival a launch plane was cut for and the one a free injection of Apollo 8 then finds by itself under real forces (69.1 h and 66.6 h)",
+      "accessedDate": "2026-12-28",
+      "variant": "Transfer to a retrograde lunar orbit at 60 n mi",
+      "conditions": "Injection for the flown arrival at the same sampling of the burn: 3,322 m/s without the lead, 3,246 m/s with it; the parking orbit goes from 31.25 to 32.01 deg of inclination, against 32.51 flown",
+      "uncertainty": "1.5 h costs 37 m/s more on Apollo 8 and 4 h 56 m/s; Apollo 11 changes less than 7 m/s"
+    }
+  ]
+}

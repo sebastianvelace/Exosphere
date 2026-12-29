@@ -75,14 +75,46 @@ public static class Apollo11FlightProfile
     public const double LunarOrbitApocynthionAltitudeM = 65.7 * NauticalMileM;
     /// <summary>LOI ignition 75:49:50.4 to circularization ignition 80:11:36.8 GET.</summary>
     public const double CircularizationDelaySeconds = (80 * 3600 + 11 * 60 + 36.8) - (75 * 3600 + 49 * 60 + 50.4);
+    /// <summary>
+    /// Coast from the insertion cutoff before the second burn looks for its perilune, two revolutions
+    /// after the first: half an hour before the flown ignition.
+    /// </summary>
+    public const double CircularizationWaitSeconds = CircularizationDelaySeconds - 357.5 - 1_800.0;
 
-    // ── Lunar landing (compressed: undocking follows circularization) ───────
-    /// <summary>Eagle checkout in lunar orbit before undocking.</summary>
-    public const double UndockDelaySeconds = 1_800.0;
+    // ── Lunar landing: NASA SP-4029, Apollo 11 timeline and lunar orbit phase ───────
+    /// <summary>Second midcourse correction, 026:44:58.64 GET, the only one flown on the way out.</summary>
+    public const double MidcourseIgnitionSeconds = 26 * 3_600.0 + 44 * 60.0 + 58.64;
+    /// <summary>Landing site, selenographic (deg).</summary>
+    public const double LandingSiteLatitudeDeg = 0.67408;
+    public const double LandingSiteLongitudeDeg = 23.47297;
+    /// <summary>Undocking 100:12:00.0, DOI 101:36:14.0, touchdown 102:45:39.9 GET.</summary>
+    public const double UndockingSeconds = 100 * 3_600.0 + 12 * 60.0;
+    public const double DescentOrbitInsertionSeconds = 101 * 3_600.0 + 36 * 60.0 + 14.0;
+    public const double LandingSeconds = 102 * 3_600.0 + 45 * 60.0 + 39.9;
+    /// <summary>
+    /// How long before the flown DOI the descent starts looking for its own: half a revolution, so
+    /// that it takes the opportunity nearest to the flown one.
+    /// </summary>
+    public const double DescentOrbitInsertionWindowSeconds = 3_600.0;
+
+    /// <summary>The landing as a target for the flight to the Moon, for a mission that lifted off at an epoch.</summary>
+    public static LunarLandingSchedule Landing(double liftoffTime) => new()
+    {
+        LatitudeDeg = LandingSiteLatitudeDeg,
+        LongitudeDeg = LandingSiteLongitudeDeg,
+        LandingTime = liftoffTime + LandingSeconds,
+        InsertionApoluneAltitudeM = InitialLunarApoluneAltitudeM,
+        CircularizationDelaySeconds = CircularizationDelaySeconds,
+        OrbitPeriluneAltitudeM = LunarOrbitPericynthionAltitudeM,
+        OrbitApoluneAltitudeM = LunarOrbitApocynthionAltitudeM,
+    };
+
     /// <summary>Docking-spring separation speed between Columbia and Eagle (m/s).</summary>
     public const double UndockingSeparationSpeedMps = 0.3;
-    /// <summary>Stand-off coast after undocking before the DOI burn.</summary>
+    /// <summary>Stand-off after undocking before Eagle turns for the DOI.</summary>
     public const double DoiStandoffSeconds = 60.0;
+    /// <summary>Time to take the DOI attitude before the burn.</summary>
+    public const double DescentAttitudeLeadSeconds = 180.0;
     /// <summary>The crew who fly Eagle to the surface; Collins stays in Columbia.</summary>
     public static readonly IReadOnlyList<string> LunarModuleCrewIds =
         ["neil-a-armstrong", "edwin-e-buzz-aldrin-jr"];

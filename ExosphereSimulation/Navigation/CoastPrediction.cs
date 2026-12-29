@@ -110,14 +110,30 @@ public readonly record struct CoastPassage(
     /// </summary>
     public (double InPlane, double OutOfPlane) MissVector(Vector3d normal)
     {
-        var angularMomentum = Position.Cross(Velocity);
-        var eccentricity = Velocity.Cross(angularMomentum) / Gm - Position.Normalized;
-        double e = eccentricity.Magnitude;
-        var axis = eccentricity / e;
-        var incoming = axis / e + angularMomentum.Normalized.Cross(axis) * System.Math.Sqrt(1.0 - 1.0 / (e * e));
-        var miss = incoming.Cross(angularMomentum) / ExcessSpeed;
+        var miss = Asymptote.Cross(Position.Cross(Velocity)) / ExcessSpeed;
+        var (inPlane, outOfPlane) = MissAxes(normal);
+        return (miss.Dot(inPlane), miss.Dot(outOfPlane));
+    }
+
+    /// <summary>Directions of the two parts of <see cref="MissVector"/>.</summary>
+    public (Vector3d InPlane, Vector3d OutOfPlane) MissAxes(Vector3d normal)
+    {
+        var incoming = Asymptote;
         var inPlane = incoming.Cross(normal).Normalized;
-        return (miss.Dot(inPlane), miss.Dot(incoming.Cross(inPlane)));
+        return (inPlane, incoming.Cross(inPlane));
+    }
+
+    /// <summary>Direction of flight of the approach, far from the body.</summary>
+    private Vector3d Asymptote
+    {
+        get
+        {
+            var angularMomentum = Position.Cross(Velocity);
+            var eccentricity = Velocity.Cross(angularMomentum) / Gm - Position.Normalized;
+            double e = eccentricity.Magnitude;
+            var axis = eccentricity / e;
+            return axis / e + angularMomentum.Normalized.Cross(axis) * System.Math.Sqrt(1.0 - 1.0 / (e * e));
+        }
     }
 
     /// <summary>Impact parameter (m) that gives a periapsis radius at this passage's excess speed.</summary>

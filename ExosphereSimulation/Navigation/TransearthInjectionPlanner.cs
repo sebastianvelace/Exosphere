@@ -17,7 +17,11 @@ public sealed record TransearthInjectionPlan(
     Vector3d AimPosition,
     double ArrivalTime,
     double ImpulsiveDeltaV,
-    double AsymptoteErrorRad);
+    double AsymptoteErrorRad)
+{
+    /// <summary>Moon-centred conic osculating after the burn: the steering target of a guided one.</summary>
+    public OrbitalElements? DepartureOrbit { get; init; }
+}
 
 /// <summary>
 /// Plans transearth injection (TEI) from a lunar orbit. For each burn epoch over one lunar
@@ -99,7 +103,11 @@ public static partial class TransearthInjectionPlanner
                 {
                     bestScore = score;
                     best = new TransearthInjectionPlan(burnTime, 0.5 * vInf * vInf, vInfinity, aim,
-                        arrivalTime, impulsive, asymptoteError);
+                        arrivalTime, impulsive, asymptoteError)
+                    {
+                        DepartureOrbit = OrbitalElements.FromStateVector(burnPosition,
+                            burnVelocity.Normalized * (burnVelocity.Magnitude + impulsive), moonGm, lunarOrbit.ReferenceBodyId, burnTime),
+                    };
                 }
             }
         }

@@ -33,9 +33,10 @@ public static partial class LunarTransferPlanner
     /// </summary>
     /// <param name="parkingPosition">Earth-relative centre of mass at <paramref name="epoch"/> (m).</param>
     /// <param name="parkingVelocity">Earth-relative velocity (m/s).</param>
+    /// <param name="target">Arrival time and lunar orbit plane a landing asks for; null leaves both free.</param>
     /// <exception cref="InvalidOperationException">The aim did not converge.</exception>
     public static LunarTransferPlan CloseAim(LunarTransferPlan plan, CelestialBody earth, CelestialBody moon,
-        Vector3d parkingPosition, Vector3d parkingVelocity, double epoch)
+        Vector3d parkingPosition, Vector3d parkingVelocity, double epoch, LunarArrivalTarget? target = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(earth);
@@ -58,53 +59,21 @@ public static partial class LunarTransferPlanner
             moonPosition + beside * aimed + across * KeptOutOfPlaneMiss(crossing, plan.BPlaneAimRadius),
             plan.TimeOfFlight, parkingNormal);
 
-        CoastPassage? TryPassage(Vector3d injected) =>
-            CoastPrediction.From(earth, departure, injected, plan.BurnTime)
-                .NextPeriapsis(moon, plan.ArrivalTime + 0.5 * plan.TimeOfFlight);
-        CoastPassage Passage(Vector3d injected) => TryPassage(injected)
-            ?? throw new InvalidOperationException("The injection does not reach the Moon under real forces.");
-
-        const double probeMps = 0.05;
-        var velocity = arc.DepartureVelocity;
-        var passage = Passage(velocity);
-        double tiltMiss = KeptOutOfPlaneMiss(passage.MissVector(moonNormal).OutOfPlane,
-            passage.ImpactParameterFor(plan.TargetPeriluneRadius));
-        (double Beside, double Across) Miss(CoastPassage passage)
+        CoastPassage? Fly(Vector3d injected) => CoastPrediction.From(earth, departure, injected, plan.BurnTime)
+            .NextPeriapsis(moon, plan.ArrivalTime + 0.5 * plan.TimeOfFlight);
+        double tiltMiss = Fly(arc.DepartureVelocity) is { } first ? KeptOutOfPlaneMiss(
+            first.MissVector(moonNormal).OutOfPlane, first.ImpactParameterFor(plan.TargetPeriluneRadius)) : 0.0;
+        // Metres off the aim in the B-plane and, with a target, along the path by the time it is late.
+        Vector3d Miss(CoastPassage passage)
         {
             var (inPlane, outOfPlane) = passage.MissVector(moonNormal);
             double whole = passage.ImpactParameterFor(plan.TargetPeriluneRadius);
-            return (inPlane - side * System.Math.Sqrt(whole * whole - tiltMiss * tiltMiss), outOfPlane - tiltMiss);
+            if (target is { } landing) tiltMiss = landing.OutOfPlaneMiss(passage, moonNormal, side, whole);
+            return new Vector3d(inPlane - side * System.Math.Sqrt(whole * whole - tiltMiss * tiltMiss),
+                outOfPlane - tiltMiss, target is { } arrival ? (passage.Time - arrival.ArrivalTime) * passage.ExcessSpeed : 0.0);
         }
-        static double Size((double Beside, double Across) miss) =>
-            System.Math.Sqrt(miss.Beside * miss.Beside + miss.Across * miss.Across);
 
-        for (int iteration = 0; !Closed(passage); iteration++)
-        {
-            if (iteration == 12)
-                throw new InvalidOperationException(
-                    $"The injection aim did not converge (perilune radius {passage.Radius:G6} m).");
-            var miss = Miss(passage);
-            var byX = Miss(Passage(velocity + new Vector3d(probeMps, 0.0, 0.0)));
-            var byY = Miss(Passage(velocity + new Vector3d(0.0, probeMps, 0.0)));
-            var byZ = Miss(Passage(velocity + new Vector3d(0.0, 0.0, probeMps)));
-            var toBeside = (new Vector3d(byX.Beside, byY.Beside, byZ.Beside)
-                - new Vector3d(miss.Beside, miss.Beside, miss.Beside)) / probeMps;
-            var toAcross = (new Vector3d(byX.Across, byY.Across, byZ.Across)
-                - new Vector3d(miss.Across, miss.Across, miss.Across)) / probeMps;
-            // The shortest velocity change that removes both misses.
-            double common = toBeside.Dot(toAcross);
-            double determinant = toBeside.MagnitudeSquared * toAcross.MagnitudeSquared - common * common;
-            var step = toBeside * ((toAcross.MagnitudeSquared * miss.Beside - common * miss.Across) / determinant)
-                + toAcross * ((toBeside.MagnitudeSquared * miss.Across - common * miss.Beside) / determinant);
-            // Hours of arrival are far from linear in the velocity: shorten a step that leaves the
-            // Moon's sphere or does not come closer.
-            CoastPassage? next;
-            while (!((next = TryPassage(velocity - step)) is { } reached
-                       && Size(Miss(reached)) < Size(miss)) && step.Magnitude > 1e-3)
-                step *= 0.5;
-            passage = next ?? passage;
-            velocity -= step;
-        }
+        var (velocity, passage) = CoastAim.Close(arc.DepartureVelocity, Fly, Miss, Closed, thirdIsFree: target == null);
 
         var analysis = AnalyzeEncounter(earth, moon, departure, velocity, plan.BurnTime, 1.5 * plan.TimeOfFlight);
         double aimRadius = passage.ImpactParameterFor(plan.TargetPeriluneRadius);
@@ -127,7 +96,8 @@ public static partial class LunarTransferPlanner
 
         bool Closed(CoastPassage reached) =>
             System.Math.Abs(reached.Radius - plan.TargetPeriluneRadius) < PeriluneToleranceM
-            && side * reached.MissVector(moonNormal).InPlane > 0.0;
+            && side * reached.MissVector(moonNormal).InPlane > 0.0
+            && (target == null || Miss(reached).Magnitude < LunarArrivalTarget.ToleranceM);
     }
 
     /// <summary>

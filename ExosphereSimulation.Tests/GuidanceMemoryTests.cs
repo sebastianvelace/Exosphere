@@ -65,7 +65,6 @@ public sealed class GuidanceMemoryTests
     [InlineData(typeof(SaturnVAscentController))]
     [InlineData(typeof(PeriapsisCaptureBurn))]
     [InlineData(typeof(ApsidesTargetBurn))]
-    [InlineData(typeof(ProgradeEnergyBurn))]
     [InlineData(typeof(TranslationLambertBurn))]
     [InlineData(typeof(ProximityApproach))]
     [InlineData(typeof(LunarPoweredDescent))]

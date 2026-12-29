@@ -54,9 +54,12 @@ public static partial class TransearthInjectionPlanner
             burnTime = System.Math.Max(epoch, burnTime + (target - root) / slope);
             flown = Fly(burnTime);
         }
+        var (at, orbiting) = orbit.RelativeTo(moon, burnTime);
         return plan with
         {
             BurnTime = burnTime,
+            DepartureOrbit = OrbitalElements.FromStateVector(at, orbiting.Normalized * (orbiting.Magnitude + flown.DeltaV),
+                moon.GM, moon.Id, burnTime),
             AimPosition = flown.Perigee.Position,
             ArrivalTime = flown.Perigee.Time,
             ImpulsiveDeltaV = flown.DeltaV,

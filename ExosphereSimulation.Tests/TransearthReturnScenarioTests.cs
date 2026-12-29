@@ -9,8 +9,8 @@ using Xunit;
 using Xunit.Abstractions;
 
 /// <summary>
-/// Apollo 8 from lunar orbit to splashdown with no state assignment: a finite prograde SPS
-/// transearth injection cut on the planned Moon-relative energy, the transearth coast, a
+/// Apollo 8 from lunar orbit to splashdown with no state assignment: a finite guided SPS
+/// transearth injection, the transearth coast, a
 /// correction to the entry-corridor perigee, CM/SM separation, and an aerodynamically stable
 /// heat-shield-first entry to a parachute splashdown.
 /// </summary>
@@ -35,15 +35,14 @@ public sealed class TransearthReturnScenarioTests(ITestOutputHelper output)
             + $"vinf={plan.HyperbolicExcessVelocity.Magnitude:F0} m/s asymptoteError="
             + $"{plan.AsymptoteErrorRad * MathUtils.RAD_TO_DEG:F1} deg");
 
-        // 1. TEI: finite prograde SPS burn centred on the impulse, cut on Moon-relative energy.
+        // 1. TEI: finite SPS burn centred on the impulse, guided to the planned departure.
         double halfBurn = 0.5 * csm.TotalMass * plan.ImpulsiveDeltaV / csm.GetMaximumThrust(moon);
-        var tei = new ProgradeEnergyBurn(plan.TargetSelenocentricEnergy, plan.BurnTime - halfBurn,
-            maximumBurnSeconds: 600.0);
+        var tei = TransearthInjection.Create(plan, moon.GM, plan.BurnTime - halfBurn);
         CoastUntil(universe, plan.BurnTime - halfBurn - 120.0, warp: 100.0);
         Fly(universe, csm, (dt, t) => tei.Advance(csm, moon, dt, t), () => tei.IsFinished, plan.BurnTime + 900.0);
         output.WriteLine($"TEI {tei.Status} burn={tei.BurnSeconds:F1}s mass left={csm.TotalMass:F0} kg "
             + $"coast={(plan.ArrivalTime - plan.BurnTime) / 3600:F1} h");
-        Assert.Equal(ProgradeEnergyBurnStatus.Completed, tei.Status);
+        Assert.Equal(LambertGuidedBurnStatus.Completed, tei.Status);
 
         // 2. Coast out of the Moon's sphere of influence, then the scheduled corrections to the
         //    corridor perigee: one after escape, trims 8 h and 2 h out (Apollo MCC-5/MCC-7).

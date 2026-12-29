@@ -44,11 +44,12 @@ public static class TranslunarCorrection
     /// (<see cref="LunarTransferPlan.AimPosition"/>, Earth-relative at <paramref name="arrivalTime"/>);
     /// it fixes which side of the Moon the trajectory passes, and replaces the flown arrival when
     /// that misses the Moon's sphere of influence altogether.</param>
+    /// <param name="target">Arrival time and plane a landing asks for; null leaves both as flown.</param>
     public static LambertGuidedBurn Create(Vessel vessel, CelestialBody earth, CelestialBody moon,
         double epoch, double arrivalTime, Vector3d aimPosition, double targetPeriluneRadius,
-        double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0) =>
+        double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0, LunarArrivalTarget? target = null) =>
         Create(vessel, earth, moon, epoch, arrivalTime, aimPosition, targetPeriluneRadius,
-            out _, cutoffDeltaVMps, maximumBurnSeconds);
+            out _, cutoffDeltaVMps, maximumBurnSeconds, target);
 
     /// <param name="predictedPeriluneErrorM">Predicted perilune radius of the returned aim less
     /// the target (m): inside <see cref="PeriluneToleranceM"/> when the iteration solved it, NaN
@@ -56,7 +57,8 @@ public static class TranslunarCorrection
     /// that must not fly an unsolved aim reads this.</param>
     public static LambertGuidedBurn Create(Vessel vessel, CelestialBody earth, CelestialBody moon,
         double epoch, double arrivalTime, Vector3d aimPosition, double targetPeriluneRadius,
-        out double predictedPeriluneErrorM, double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0)
+        out double predictedPeriluneErrorM, double cutoffDeltaVMps = 0.1, double maximumBurnSeconds = 300.0,
+        LunarArrivalTarget? target = null)
     {
         ArgumentNullException.ThrowIfNull(vessel);
         ArgumentNullException.ThrowIfNull(earth);
@@ -98,10 +100,17 @@ public static class TranslunarCorrection
             var (inPlane, outOfPlane) = flown.MissVector(moonNormal);
             predictedPeriluneErrorM = (side * inPlane > 0.0 ? flown.Radius : -flown.Radius) - targetPeriluneRadius;
             // The last pass only evaluates the final aim, so the reported error is its own.
-            if (System.Math.Abs(predictedPeriluneErrorM) < PeriluneToleranceM || iteration == 12) break;
-            // The miss vector follows the aim point nearly one to one.
             double whole = flown.ImpactParameterFor(targetPeriluneRadius);
-            arrival += beside * (side * System.Math.Sqrt(whole * whole - tiltMiss * tiltMiss) - inPlane)
+            double late = 0.0;
+            if (target is { } landing)
+            {
+                tiltMiss = landing.OutOfPlaneMiss(flown, moonNormal, side, whole);
+                late = (flown.Time - landing.ArrivalTime) * flown.ExcessSpeed;
+            }
+            bool onTarget = target == null || System.Math.Abs(outOfPlane - tiltMiss) + System.Math.Abs(late) < LunarArrivalTarget.ToleranceM;
+            if (System.Math.Abs(predictedPeriluneErrorM) < PeriluneToleranceM && onTarget || iteration == 12) break;
+            // The miss vector follows the aim point nearly one to one, and so does the distance flown.
+            arrival += approach * late + beside * (side * System.Math.Sqrt(whole * whole - tiltMiss * tiltMiss) - inPlane)
                 + across * (tiltMiss - outOfPlane);
             passage = Passage(arrival);
             if (passage == null) predictedPeriluneErrorM = double.NaN;

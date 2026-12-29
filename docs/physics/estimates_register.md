@@ -8,10 +8,10 @@ provenance record is upgraded to `published` with a cited source.
 | Status | Records |
 | --- | ---: |
 | calibrated | 316 |
-| estimated | 392 |
-| derived | 192 |
+| estimated | 393 |
+| derived | 193 |
 | regulatory_envelope | 5 |
-| published | 224 |
+| published | 231 |
 
 ## calibrated
 
@@ -338,6 +338,7 @@ provenance record is upgraded to `published` with a cited source.
 
 | Data | Field | Value | Uncertainty | Source | Manifest |
 | --- | --- | ---: | --- | --- | --- |
+| LunarLaunchWindow | FarSideAimLeadSeconds | 9360 | 1.5 h costs 37 m/s more on Apollo 8 and 4 h 56 m/s; Apollo 11 changes less than 7 m/s | Difference between the arrival a launch plane was cut for and the one a free injection of Apollo 8 then finds by itself under real forces (69.1 h and 66.6 h) | apollo_lunar_targets_2026.json |
 | agena-target-5003-gemini8-1966-03-16 | dimensionsM |  | plus or minus 0.5 m length and 0.1 m diameter | NASA Gemini VIII imagery and Agena envelope references | gemini8_titan2_1966.json |
 | agena8_target_vehicle_bus | rcsThrusters |  | Number/nozzle directions and stations are reconstructed where unpublished; thrust ±50%, Isp ±20%, usable store ±50%, station ±0.5 m (Falcon/Agena) or ±2 m (New Glenn). No exact flight-calibration claim. | NASA Gemini VIII press kit 66-52, March 11 1966, p. 81: six nitrogen attitude jets on the aft end, https://ntrs.nasa.gov/api/citations/19660026037/downloads/19660026037.pdf. NASA Agena flight-control description https://ntrs.nasa.gov/api/citations/19710015959/downloads/19710015959.pdf: two three-valve clusters, high mode 44.5 N, low mode 2.22 N. NASA/Lockheed large-tank Agena study table 3-2 (https://ntrs.nasa.gov/api/citations/19730012173/downloads/19730012173.pdf): 67 s maximum nitrogen Isp; used as an estimate for GATV, not a measured GATV rating. | reaction_control_2026.json |
 | apollo-sps-csm103-1968 | gimbalEnvelope |  | Range, rate and acceleration are aggregate estimates | Apollo SPS installation descriptions and simulator control reconstruction | apollo8_saturn5_as503_1968.json |
@@ -735,6 +736,7 @@ provenance record is upgraded to `published` with a cited source.
 
 | Data | Field | Value | Uncertainty | Source | Manifest |
 | --- | --- | ---: | --- | --- | --- |
+| Apollo8FlightProfile | LandingSitePassSeconds | 296280 | The angle is printed to 0.01 deg, a minute of time; an hour would turn the plane of the orbit by half a degree | The hour, 82.3 h after range zero of 21 December 1968, at which the DE440 Sun stands 6.74 deg above the site of the record above | apollo_lunar_targets_2026.json |
 | apollo-sps-csm103-1968 | minimumThrottle |  | Mission envelope, not qualification envelope | Apollo 8 Mission Report SPS maneuver profiles | apollo8_saturn5_as503_1968.json |
 | apollo-sps-csm103-1968 | performanceMap |  | Inherits sea-level estimate | Published vacuum point and documented sea-level estimate | apollo8_saturn5_as503_1968.json |
 | apollo-sps-csm103-1968 | restartEnvelope |  | 35 starts is a conservative public mission envelope | Apollo 8 Mission Report SPS maneuver list | apollo8_saturn5_as503_1968.json |

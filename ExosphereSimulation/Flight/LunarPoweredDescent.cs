@@ -1,6 +1,7 @@
 namespace Exosphere.Simulation.Flight;
 
 using Exosphere.Simulation.Math;
+using Exosphere.Simulation.Navigation;
 using Exosphere.Simulation.Parts;
 
 public enum LunarPoweredDescentStatus { DescentOrbitInsertion, Coasting, Aligning, Braking, Approach, Terminal, Landed, Blocked }
@@ -11,7 +12,7 @@ public enum LunarPoweredDescentStatus { DescentOrbitInsertion, Coasting, Alignin
 /// <see cref="DescentOrbitPeriluneAltitudeM"/>: 15 s of trim at 10 % thrust, then 40 %. Powered
 /// descent initiation (PDI) at that perilune is another trim, <see cref="TrimSeconds"/> long, and
 /// the fixed throttle position. Quadratic guidance then flies two targets in sequence, relative to
-/// a landing site fixed on the ground at PDI: braking (P63) to high gate and approach (P64) to low
+/// a landing site on the ground, given or fixed at PDI: braking (P63) to high gate and approach (P64) to low
 /// gate. At <see cref="LandingPhaseAltitudeM"/> the landing phase takes over as the crew did (P66):
 /// a constant rate of descent to contact. The engine cannot run between 60 % and full thrust, so
 /// braking demands more than it has until the demand falls into its range (throttle recovery), and
@@ -44,6 +45,10 @@ public sealed class LunarPoweredDescent
     public const double LandingDescentRateMps = 3.0 * FootM;
     /// <summary>Ground distance from PDI to the landing site (published as about 260 n mi).</summary>
     public const double PoweredDescentRangeM = 256.9 * NauticalMileM;
+    /// <summary>From PDI to contact: 756 s (TN D-6846 table I).</summary>
+    public const double PoweredDescentSeconds = 756.0;
+    /// <summary>The coast to the powered descent drifts free until this long before it (s).</summary>
+    public const double PoweredDescentAttitudeLeadSeconds = 900.0;
 
     /// <summary>
     /// State the quadratic guidance reaches at zero time-to-go, in the vertical and downrange axes
@@ -78,6 +83,8 @@ public sealed class LunarPoweredDescent
     private bool _descentOrbitInserted;
     private double _insertionBurnSeconds;
     private bool _fixedThrottle = true;
+    private readonly bool _siteGiven;
+    private readonly double _insertionTime = double.NegativeInfinity;
     // Body-fixed ground points: the landing site and where the approach to it began.
     private (double Latitude, double Longitude) _site;
     private (double Latitude, double Longitude) _approachOrigin;
@@ -98,6 +105,75 @@ public sealed class LunarPoweredDescent
         if (!double.IsFinite(maximumBurnSeconds) || maximumBurnSeconds <= 0.0)
             throw new ArgumentOutOfRangeException(nameof(maximumBurnSeconds));
         _maximumBurnSeconds = maximumBurnSeconds;
+    }
+
+    /// <summary>
+    /// A descent to a given site: PDI comes <see cref="PoweredDescentRangeM"/> before it, and DOI
+    /// waits for <paramref name="insertionTime"/> in its attitude.
+    /// </summary>
+    /// <param name="insertionTime">Epoch of the DOI, from <see cref="SecondsToDescentOrbitInsertion"/>.</param>
+    public LunarPoweredDescent(double latitudeDeg, double longitudeDeg, double insertionTime,
+        double maximumBurnSeconds = 900.0) : this(maximumBurnSeconds)
+    {
+        _siteGiven = true;
+        _site = (latitudeDeg, longitudeDeg);
+        _insertionTime = insertionTime;
+    }
+
+    /// <summary>
+    /// The descent of a vessel that is in its descent orbit already: to the site if that orbit was
+    /// aimed at it, otherwise to the ground ahead of its perilune.
+    /// </summary>
+    public static LunarPoweredDescent Resume(Vessel vessel, CelestialBody moon, double latitudeDeg,
+        double longitudeDeg, double epoch)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        ArgumentNullException.ThrowIfNull(moon);
+        var toSite = new LunarPoweredDescent(latitudeDeg, longitudeDeg, double.NegativeInfinity);
+        var (relative, velocity) = (vessel.Position - moon.Position, vessel.Velocity - moon.Velocity);
+        double early = PeriapsisCaptureBurn.TimeToPeriapsis(relative, velocity, moon.GM)
+            - toSite.SecondsToPoweredDescent(relative, velocity, moon, epoch);
+        return System.Math.Abs(early) <= AlignmentLeadSeconds ? toSite : new LunarPoweredDescent();
+    }
+
+    /// <summary>
+    /// Coast (s) until the DOI whose perilune, half a revolution later, lies
+    /// <see cref="PoweredDescentRangeM"/> before the site.
+    /// </summary>
+    public static double SecondsToDescentOrbitInsertion(Vessel vessel, CelestialBody moon,
+        double latitudeDeg, double longitudeDeg, double epoch)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        ArgumentNullException.ThrowIfNull(moon);
+        var position = vessel.CenterOfMass - moon.Position;
+        var velocity = vessel.CenterOfMassVelocity - moon.Velocity;
+        var orbit = OrbitalElements.FromStateVector(position, velocity, moon.GM, moon.Id, epoch);
+        double motion = System.Math.Sqrt(moon.GM / System.Math.Pow(orbit.SemiMajorAxis, 3.0));
+        var coast = CoastPrediction.From(moon, position, velocity, epoch);
+        double wait = 0.0;
+        for (int iteration = 0; iteration < 8; iteration++)
+        {
+            var (at, moving) = coast.RelativeTo(moon, epoch + wait);
+            double axis = 0.5 * (at.Magnitude + moon.Radius + DescentOrbitPeriluneAltitudeM);
+            double perilune = epoch + wait + System.Math.PI * System.Math.Sqrt(axis * axis * axis / moon.GM);
+            var site = moon.GetSurfacePositionAtTime(latitudeDeg, longitudeDeg, perilune) - moon.Position;
+            double early = AngleAhead(at, moving, site) - System.Math.PI - PoweredDescentRangeM / moon.Radius;
+            // The first pass looks for the next opportunity; the others refine that one.
+            early = iteration == 0 ? early < 0.0 ? early + 2.0 * System.Math.PI : early
+                : System.Math.IEEERemainder(early, 2.0 * System.Math.PI);
+            wait += early / motion;
+            if (System.Math.Abs(early) < 1e-5) break;
+        }
+        return wait;
+    }
+
+    /// <summary>Angle (rad, 0 to 2π) from <paramref name="position"/> to a direction, along the motion.</summary>
+    internal static double AngleAhead(Vector3d position, Vector3d velocity, Vector3d direction)
+    {
+        var up = position.Normalized;
+        var ahead = position.Cross(velocity).Cross(position).Normalized;
+        double angle = System.Math.Atan2(direction.Dot(ahead), direction.Dot(up));
+        return angle < 0.0 ? angle + 2.0 * System.Math.PI : angle;
     }
 
     /// <summary>Call before each committed physics step.</summary>
@@ -144,7 +220,7 @@ public sealed class LunarPoweredDescent
             && FlyDescentOrbitInsertion(vessel, engine, moon, relative, maximumThrust, deltaSeconds, epoch)) return;
 
         if (Status is LunarPoweredDescentStatus.Coasting or LunarPoweredDescentStatus.Aligning)
-            FixLandingSite(moon, vessel.Position, up, surfaceVelocity, epoch);
+            FixApproach(moon, vessel.Position, up, surfaceVelocity, epoch);
         Vector3d thrustAcceleration = Vector3d.Zero;
         if (Status != LunarPoweredDescentStatus.Terminal)
         {
@@ -172,17 +248,17 @@ public sealed class LunarPoweredDescent
 
         if (Status is LunarPoweredDescentStatus.Coasting or LunarPoweredDescentStatus.Aligning)
         {
-            double timeToPerilune = PeriapsisCaptureBurn.TimeToPeriapsis(relative,
-                vessel.Velocity - moon.Velocity, moon.GM);
+            double untilIgnition = SecondsToPoweredDescent(relative, vessel.Velocity - moon.Velocity, moon, epoch);
             vessel.Throttle = 0.0;
-            if (double.IsFinite(timeToPerilune) && timeToPerilune > AlignmentLeadSeconds)
+            if (untilIgnition > PoweredDescentAttitudeLeadSeconds) vessel.PitchYawRoll = Vector3d.Zero;
+            if (double.IsFinite(untilIgnition) && untilIgnition > AlignmentLeadSeconds)
             {
                 Status = LunarPoweredDescentStatus.Coasting;
                 return;
             }
             Status = LunarPoweredDescentStatus.Aligning;
-            // PDI at perilune, once the descent engine points along the guidance vector.
-            if (double.IsFinite(timeToPerilune) && timeToPerilune > System.Math.Max(deltaSeconds, 1.0)
+            // PDI once the descent engine points along the guidance vector.
+            if (double.IsFinite(untilIgnition) && untilIgnition > System.Math.Max(deltaSeconds, 1.0)
                 || alignment < System.Math.Cos(AlignmentToleranceRad))
                 return;
             Status = LunarPoweredDescentStatus.Braking;
@@ -243,7 +319,7 @@ public sealed class LunarPoweredDescent
             vessel.Orientation, Vector3d.Up, retrograde, vessel.AngularVelocity,
             proportionalGain: 2.3,
             dampingGain: AttitudeGuidance.DampingGainFor(2.3, vessel.GetPitchYawAngularAuthority(moon)));
-        bool aligned = vessel.Orientation.Rotate(Vector3d.Up).Normalized.Dot(retrograde)
+        bool aligned = epoch >= _insertionTime && vessel.Orientation.Rotate(Vector3d.Up).Normalized.Dot(retrograde)
             >= System.Math.Cos(AlignmentToleranceRad);
         if (aligned) _insertionBurnSeconds += deltaSeconds;
         vessel.Throttle = !aligned ? 0.0
@@ -252,14 +328,28 @@ public sealed class LunarPoweredDescent
         return true;
     }
 
-    /// <summary>Puts the landing site on the ground <see cref="PoweredDescentRangeM"/> ahead of the vehicle.</summary>
-    private void FixLandingSite(CelestialBody moon, Vector3d position, Vector3d up, Vector3d surfaceVelocity, double epoch)
+    /// <summary>Time to PDI (s): at the perilune or, with a site, <see cref="PoweredDescentRangeM"/> before it.</summary>
+    public double SecondsToPoweredDescent(Vector3d relative, Vector3d velocity, CelestialBody moon, double epoch)
     {
+        ArgumentNullException.ThrowIfNull(moon);
+        if (!_siteGiven) return PeriapsisCaptureBurn.TimeToPeriapsis(relative, velocity, moon.GM);
+        var site = moon.GetSurfacePositionAtTime(_site.Latitude, _site.Longitude, epoch) - moon.Position;
+        return (AngleAhead(relative, velocity, site) - PoweredDescentRangeM / moon.Radius)
+            * relative.MagnitudeSquared / relative.Cross(velocity).Magnitude;
+    }
+
+    /// <summary>
+    /// Where the approach begins and, without a given site, a site
+    /// <see cref="PoweredDescentRangeM"/> ahead of the vehicle.
+    /// </summary>
+    private void FixApproach(CelestialBody moon, Vector3d position, Vector3d up, Vector3d surfaceVelocity, double epoch)
+    {
+        moon.GetGeodeticCoordinatesAtTime(position, epoch, out _approachOrigin.Latitude, out _approachOrigin.Longitude, out _);
+        if (_siteGiven) return;
         var ahead = (surfaceVelocity - up * surfaceVelocity.Dot(up)).Normalized;
         double angle = PoweredDescentRangeM / moon.Radius;
         var site = moon.Position + (up * System.Math.Cos(angle) + ahead * System.Math.Sin(angle)) * moon.Radius;
         moon.GetGeodeticCoordinatesAtTime(site, epoch, out _site.Latitude, out _site.Longitude, out _);
-        moon.GetGeodeticCoordinatesAtTime(position, epoch, out _approachOrigin.Latitude, out _approachOrigin.Longitude, out _);
     }
 
     /// <summary>

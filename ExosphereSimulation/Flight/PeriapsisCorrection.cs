@@ -49,11 +49,20 @@ public static class PeriapsisCorrection
             root = next;
         }
 
-        // The guidance flies to a point of the corrected conic half way down: near the periapsis
-        // itself the two ends would be half a revolution apart and leave the plane undefined.
-        var corrected = OrbitalElements.FromStateVector(position, velocity + across * deltaV, body.GM, body.Id, epoch);
+        return ToConic(body, position, velocity + across * deltaV, epoch, timeToPeriapsis, cutoffDeltaVMps, maximumBurnSeconds);
+    }
+
+    /// <summary>
+    /// The burn that turns the present path into the conic of <paramref name="velocity"/>. It flies to
+    /// a point half way down: near the periapsis itself the two ends would be half a revolution apart
+    /// and leave the plane undefined.
+    /// </summary>
+    internal static LambertGuidedBurn ToConic(CelestialBody body, Vector3d position, Vector3d velocity, double epoch,
+        double timeToPeriapsis, double cutoffDeltaVMps, double maximumBurnSeconds)
+    {
         double arrival = epoch + 0.5 * timeToPeriapsis;
-        return new LambertGuidedBurn(corrected.GetStateAtTime(arrival, body.GM).position, arrival, epoch,
-            normal, cutoffDeltaVMps, maximumBurnSeconds);
+        var aim = OrbitalElements.FromStateVector(position, velocity, body.GM, body.Id, epoch)
+            .GetStateAtTime(arrival, body.GM).position;
+        return new LambertGuidedBurn(aim, arrival, epoch, position.Cross(velocity), cutoffDeltaVMps, maximumBurnSeconds);
     }
 }

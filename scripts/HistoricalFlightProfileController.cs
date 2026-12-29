@@ -62,8 +62,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private ProximityApproach? _geminiProximity;
     private ProximityApproach? _apollo11Proximity;
     private LunarPoweredDescent? _apollo11Descent;
-    private double _apollo11CircularizedTime = double.NaN;
     private double _apollo11UndockTime = double.NaN;
+    private double _apollo11DoiTime = double.NaN;
     private bool _docked;
     private bool _undocked;
     private bool _failureAnnounced;
@@ -90,7 +90,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private LunarLaunchWindowSolution? _apolloLaunchWindow;
     private LambertGuidedBurn? _apolloTranslunarTrim;
     private bool _apolloTranslunarTrimDone;
-    private ProgradeEnergyBurn? _apolloTeiBurn;
+    private LambertGuidedBurn? _apolloGuidedTei;
     private double _apolloTeiIgnitionTime;
     private LambertGuidedBurn? _apolloTransearthBurn;
     private int _apolloTransearthCorrections;
@@ -181,7 +181,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             Apollo8FlightProfile.MaximumLaunchAzimuthDegrees,
             parkingCoastSeconds: Apollo8FlightProfile.TliIgnitionSeconds
                 - Apollo8FlightProfile.ParkingOrbitInsertionSeconds,
-            parkingAltitudeM: Apollo8FlightProfile.ParkingOrbitAltitudeM);
+            parkingAltitudeM: Apollo8FlightProfile.ParkingOrbitAltitudeM,
+            aimLeadSeconds: LunarLaunchWindow.FarSideAimLeadSeconds);
         if (_pendingApolloLaunchWindow is not { } window)
         {
             GD.PrintErr("[HISTORICAL] No Apollo launch window within 24 h; launching due east.");
@@ -351,8 +352,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _geminiProximity = null;
         _apollo11Proximity = null;
         _apollo11Descent = null;
-        _apollo11CircularizedTime = double.NaN;
         _apollo11UndockTime = double.NaN;
+        _apollo11DoiTime = double.NaN;
         _docked = false;
         _undocked = false;
         _failureAnnounced = false;
@@ -561,7 +562,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             _apolloLoiComplete = true;
             _apolloCircularized = true;
             _apollo11UndockTime = bridge.Universe.CurrentTime - Apollo11FlightProfile.DoiStandoffSeconds;
-            _apollo11Descent = new LunarPoweredDescent();
+            _apollo11Descent = LunarPoweredDescent.Resume(bridge.ActiveVessel, bridge.Universe.GetBody("moon")!,
+                Apollo11FlightProfile.LandingSiteLatitudeDeg, Apollo11FlightProfile.LandingSiteLongitudeDeg,
+                bridge.Universe.CurrentTime);
         }
         else if (!_docked)
         {
@@ -839,29 +842,12 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             {
                 _apolloParkingOrbit = true;
                 MissionManager.Instance?.EnterPhase(MissionPhase.ORBIT);
-                // A windowed launch flies straight into the lunar plane: TLI is planned from
-                // the flown orbit. Without a window (resumed ascent, no window in 24 h) the
-                // flown plane is rotated into the lunar plane by script, and says so.
-                _apolloLunarPlan = _apolloLaunchWindow != null
-                    ? TryPlanApolloLunarTransfer(universe, vessel, earth, moon)
-                    : null;
-                if (_apolloLunarPlan == null)
-                {
-                    GD.PrintErr("[HISTORICAL] Parking orbit outside the lunar plane; "
-                        + "applying the scripted plane correction.");
-                    PlaceInEarthParkingOrbit(
-                        vessel, earth, moon, downrange, universe.CurrentTime);
-                    _apolloLunarPlan = PlanApolloLunarTransfer(
-                        universe,
-                        vessel,
-                        earth,
-                        moon,
-                        _startTime + Apollo8FlightProfile.TliIgnitionSeconds);
-                }
-                bridge.SetWarpIndex(8);
-                GD.Print(
-                    $"[HISTORICAL] {ApolloLabel} Earth parking orbit; "
-                    + $"TLI solution loaded ({_apolloLunarPlan.InjectionDeltaVMag:F0} m/s).");
+                // Planned from the orbit that was flown. Without a plan the next step asks again and
+                // then gives the flight to the crew: no script moves the vessel to a better orbit.
+                _apolloLunarPlan = TryPlanApolloLunarTransfer(universe, vessel, earth, moon);
+                bridge.SetWarpIndex(_apolloLunarPlan == null ? 0 : 8);
+                GD.Print($"[HISTORICAL] {ApolloLabel} Earth parking orbit"
+                    + (_apolloLunarPlan == null ? "." : $"; TLI solution loaded ({_apolloLunarPlan.InjectionDeltaVMag:F0} m/s)."));
             }
             return;
         }
@@ -1008,11 +994,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
 
         if (!_apolloCircularized)
         {
-            double circularizationDelay =
-                Apollo8FlightProfile.CircularizationIgnitionSeconds
-                - Apollo8FlightProfile.LoiIgnitionSeconds;
-            if (universe.CurrentTime - _apolloLoiTime
-                < circularizationDelay)
+            if (universe.CurrentTime - _apolloLoiTime < Apollo8FlightProfile.CircularizationWaitSeconds)
             {
                 bridge.SetWarpIndex(8);
                 return;
@@ -1029,17 +1011,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
 
         if (!_apolloTeiComplete)
         {
-            // Campaign evidence counts revolutions only when a campaign director runs; a sandbox
-            // or harness flight had none and waited in lunar orbit forever. Count from LOI too.
-            var lunarState = OrbitalElements.FromStateVector(vessel.Position - moon.Position,
-                vessel.Velocity - moon.Velocity, moon.GM, moon.Id, universe.CurrentTime);
-            double lunarPeriod = 2.0 * System.Math.PI
-                * System.Math.Sqrt(System.Math.Pow(lunarState.SemiMajorAxis, 3.0) / moon.GM);
-            double lunarOrbits = System.Math.Max(
-                CampaignRuntime.Instance?.Director?.Evidence.CompletedLunarOrbits ?? 0.0,
-                (universe.CurrentTime - _apolloLoiTime) / lunarPeriod);
-            if (lunarOrbits + 1e-6
-                < Apollo8FlightProfile.HistoricalLunarRevolutions)
+            if (universe.CurrentTime < _startTime + Apollo8FlightProfile.TeiIgnitionSeconds
+                - Apollo8FlightProfile.TeiWindowSeconds)
             {
                 bridge.SetWarpIndex(9);
                 return;
@@ -1108,9 +1081,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
 
         if (returnRadialSpeed < 0.0
             && earthAltitude <= Apollo8FlightProfile.EntryInterfaceAltitudeM)
-            MissionManager.Instance?.EnterPhase(MissionPhase.ENTRY);
-        if (earthAltitude < 25_000.0)
-            MissionManager.Instance?.EnterPhase(MissionPhase.AERO_DESCENT);
+            MissionManager.Instance?.EnterPhase(earthAltitude < 25_000.0 ? MissionPhase.AERO_DESCENT : MissionPhase.ENTRY);
         if (!_chutesDeployed
             && returnRadialSpeed < 0.0
             && earthAltitude <= 7_300.0)
@@ -1128,51 +1099,20 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             MissionManager.Instance?.EnterPhase(MissionPhase.LANDED);
             _active = false;
             bridge.SetWarpIndex(0);
-            GD.Print("[HISTORICAL] Apollo 8 Pacific splashdown.");
+            earth.GetGeodeticCoordinates(vessel.Position, out double latitude, out double longitude, out _);
+            GD.Print($"[HISTORICAL] Apollo 8 Pacific splashdown at {latitude:F2} N {longitude:F2} E, "
+                + $"{(universe.CurrentTime - _startTime) / 3_600.0:F3} h after liftoff.");
         }
     }
 
     private const double ApolloParkingPeriapsisAltitudeM = 180_000.0;
-
-    /// <summary>S-II/S-IVB closed-loop steering toward the parking-orbit altitude.</summary>
-    private static void PlaceInEarthParkingOrbit(
-        Vessel vessel,
-        CelestialBody earth,
-        CelestialBody moon,
-        Vector3d requestedTangent,
-        double epoch)
-    {
-        Vector3d up = (vessel.Position - earth.Position).Normalized;
-        Vector3d lunarPlaneNormal = (
-            moon.Position - earth.Position).Cross(
-                moon.Velocity - earth.Velocity).Normalized;
-        Vector3d planeUp = (
-            up - lunarPlaneNormal * up.Dot(lunarPlaneNormal)).Normalized;
-        if (planeUp.MagnitudeSquared > 1e-9)
-            up = planeUp;
-        Vector3d tangent = lunarPlaneNormal.Cross(up).Normalized;
-        if (tangent.MagnitudeSquared < 1e-9)
-            tangent = (
-                requestedTangent - up * requestedTangent.Dot(up)).Normalized;
-        double radius =
-            earth.Radius + Apollo8FlightProfile.ParkingOrbitAltitudeM;
-        vessel.Position = earth.Position + up * radius;
-        vessel.Velocity = earth.Velocity
-            + tangent * System.Math.Sqrt(earth.GM / radius);
-        vessel.AngularVelocity = Vector3d.Zero;
-        vessel.IsOnRails = true;
-        vessel.OrbitalState = vessel.ComputeCenterOfMassOrbit(earth, epoch);
-        vessel.ReferenceBodyId = earth.Id;
-        vessel.Throttle = 0.0;
-    }
 
     private LunarTransferPlan? TryPlanApolloLunarTransfer(
         Universe universe, Vessel vessel, CelestialBody earth, CelestialBody moon)
     {
         try
         {
-            return PlanApolloLunarTransfer(universe, vessel, earth, moon,
-                _startTime + Apollo8FlightProfile.TliIgnitionSeconds);
+            return PlanApolloLunarTransfer(universe, vessel, earth, moon);
         }
         catch (InvalidOperationException error)
         {
@@ -1181,16 +1121,33 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         }
     }
 
-    private static LunarTransferPlan PlanApolloLunarTransfer(
+    private LunarTransferPlan PlanApolloLunarTransfer(
         Universe universe,
         Vessel vessel,
         CelestialBody earth,
-        CelestialBody moon,
-        double historicalTliTime)
+        CelestialBody moon)
     {
         if (moon.OrbitalElements == null)
             throw new InvalidOperationException(
                 "Apollo 8 requires the offline lunar ephemeris.");
+        var position = vessel.CenterOfMass - earth.Position;
+        var velocity = vessel.CenterOfMassVelocity - earth.Velocity;
+        double departure = System.Math.Max(universe.CurrentTime + 60.0, _startTime
+            + (_apollo11Tde ? Apollo11FlightProfile.TliIgnitionSeconds : Apollo8FlightProfile.TliIgnitionSeconds));
+        try
+        {
+            // What the flight does at the Moon sets the hour and the plane of its arrival.
+            return _apollo11Tde
+                ? LunarTransferPlanner.PlanLanding(Apollo11FlightProfile.Landing(_startTime), position, velocity,
+                    universe.CurrentTime, earth, moon, departure, _startTime + Apollo11FlightProfile.LoiIgnitionSeconds,
+                    Apollo11FlightProfile.InitialLunarPeriluneAltitudeM)
+                : LunarTransferPlanner.PlanArrival(Apollo8FlightProfile.Arrival(moon, _startTime), position, velocity,
+                    universe.CurrentTime, earth, moon, departure, Apollo8FlightProfile.InitialLunarPeriluneAltitudeM);
+        }
+        catch (InvalidOperationException error)
+        {
+            GD.PrintErr($"[HISTORICAL] No injection meets the flown arrival: {error.Message}");
+        }
         OrbitalElements parking = OrbitalElements.FromStateVector(
             vessel.Position - earth.Position,
             vessel.Velocity - earth.Velocity,
@@ -1200,7 +1157,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         double historicalTimeOfFlight =
             Apollo8FlightProfile.LoiIgnitionSeconds
             - Apollo8FlightProfile.TliIgnitionSeconds;
-        double departure = System.Math.Max(universe.CurrentTime + 60.0, historicalTliTime);
         LunarTransferPlan plan = LunarTransferPlanner.Compute(
             earth.GM,
             moon.GM,
@@ -1278,7 +1234,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     {
         _apolloTranslunarTrim = null;
         _apolloTranslunarTrimDone = false;
-        _apolloTeiBurn = null;
+        _apolloGuidedTei = null;
         _apolloTeiIgnitionTime = 0.0;
         _apolloTransearthBurn = null;
         _apolloTransearthCorrections = 0;
@@ -1286,42 +1242,25 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     }
 
     /// <summary>
-    /// Transearth injection as a finite prograde SPS burn cut on the planned Moon-relative
-    /// energy (<see cref="TransearthInjectionPlanner"/>). Returns true once it has finished.
+    /// Transearth injection as a finite SPS burn guided to the planned departure
+    /// (<see cref="TransearthInjection"/>). Returns true once it has finished.
     /// </summary>
     private bool RunApolloTransearthInjection(SimulationBridge bridge, Vessel vessel,
         CelestialBody earth, CelestialBody moon)
     {
         var universe = bridge.Universe;
-        if (_apolloTeiBurn == null)
+        if (_apolloGuidedTei == null)
         {
-            var lunarOrbit = OrbitalElements.FromStateVector(vessel.Position - moon.Position,
-                vessel.Velocity - moon.Velocity, moon.GM, moon.Id, universe.CurrentTime);
-            var plan = TransearthInjectionPlanner.Compute(earth.GM, moon.GM, moon.PlanningElementsAt(universe.CurrentTime + 600.0)!,
-                lunarOrbit, universe.CurrentTime + 600.0, Apollo8FlightProfile.TransearthTimeOfFlightSeconds,
-                earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM,
-                maximumTimeOfFlight: Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
-            try
-            {
-                plan = TransearthInjectionPlanner.CloseAim(plan, earth, moon,
-                    vessel.CenterOfMass - moon.Position, vessel.CenterOfMassVelocity - moon.Velocity,
-                    universe.CurrentTime, earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM);
-            }
-            catch (InvalidOperationException error)
-            {
-                // The conic plan still leaves; the transearth corrections carry what it misses.
-                GD.PrintErr($"[HISTORICAL] {error.Message}");
-            }
+            var plan = PlanApolloReturn(universe, vessel, earth, moon);
             double halfBurn = 0.5 * vessel.TotalMass * plan.ImpulsiveDeltaV
                 / System.Math.Max(1.0, vessel.GetMaximumThrust(moon));
             _apolloTeiIgnitionTime = plan.BurnTime - halfBurn;
-            _apolloTeiBurn = new ProgradeEnergyBurn(plan.TargetSelenocentricEnergy,
-                _apolloTeiIgnitionTime, maximumBurnSeconds: 600.0);
+            _apolloGuidedTei = TransearthInjection.Create(plan, moon.GM, _apolloTeiIgnitionTime);
             GD.Print($"[HISTORICAL] Apollo TEI planned: {plan.ImpulsiveDeltaV:F0} m/s, ignition in "
                 + $"{(_apolloTeiIgnitionTime - universe.CurrentTime) / 60.0:F0} min.");
         }
         double untilIgnition = _apolloTeiIgnitionTime - universe.CurrentTime;
-        if (_apolloTeiBurn.Status == ProgradeEnergyBurnStatus.WaitingForIgnition && untilIgnition > 300.0)
+        if (_apolloGuidedTei.Status == LambertGuidedBurnStatus.WaitingForIgnition && untilIgnition > 300.0)
         {
             bridge.SetWarpIndex(untilIgnition > 1_200.0 ? 6 : 4);
             _apolloGuidedBurnLastTime = universe.CurrentTime;
@@ -1330,16 +1269,79 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         bridge.SetWarpIndex(BurnWarpIndex);
         vessel.IsOnRails = false;
         vessel.OrbitalState = null;
-        _apolloTeiBurn.Advance(vessel, moon, GuidedBurnStep(universe), universe.CurrentTime);
-        if (!_apolloTeiBurn.IsFinished) return false;
+        _apolloGuidedTei.Advance(vessel, moon, GuidedBurnStep(universe), universe.CurrentTime);
+        if (!_apolloGuidedTei.IsFinished) return false;
 
-        if (_apolloTeiBurn.Status == ProgradeEnergyBurnStatus.Blocked)
-            GD.PrintErr($"[HISTORICAL] TEI stopped: {_apolloTeiBurn.BlockReason}");
-        GD.Print($"[HISTORICAL] Apollo TEI cutoff after {_apolloTeiBurn.BurnSeconds:F1} s; transearth coast.");
+        if (_apolloGuidedTei.Status == LambertGuidedBurnStatus.Blocked)
+            GD.PrintErr($"[HISTORICAL] TEI stopped: {_apolloGuidedTei.BlockReason}");
+        GD.Print($"[HISTORICAL] Apollo TEI cutoff after {_apolloGuidedTei.BurnSeconds:F1} s, "
+            + $"{(universe.CurrentTime - _startTime) / 3_600.0:F2} h after liftoff; transearth coast.");
         vessel.Throttle = 0.0;
         vessel.PitchYawRoll = Vector3d.Zero;
-        _apolloTeiBurn = null;
+        _apolloGuidedTei = null;
         return true;
+    }
+
+    /// <summary>
+    /// The return to the flown entry, or, for a flight that missed its hour, the cheapest one to the
+    /// entry corridor.
+    /// </summary>
+    private TransearthInjectionPlan PlanApolloReturn(Universe universe, Vessel vessel, CelestialBody earth, CelestialBody moon)
+    {
+        double now = universe.CurrentTime;
+        var position = vessel.CenterOfMass - moon.Position;
+        var velocity = vessel.CenterOfMassVelocity - moon.Velocity;
+        if (now < _startTime + Apollo8FlightProfile.TeiIgnitionSeconds + Apollo8FlightProfile.TeiWindowSeconds)
+        {
+            try
+            {
+                return TransearthInjectionPlanner.PlanReturn(Apollo8FlightProfile.Return(earth, _startTime), earth, moon,
+                    position, velocity, now, now + 300.0);
+            }
+            catch (InvalidOperationException error)
+            {
+                GD.PrintErr($"[HISTORICAL] No injection meets the flown entry: {error.Message}");
+            }
+        }
+        double corridor = earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM;
+        var plan = TransearthInjectionPlanner.Compute(earth.GM, moon.GM, moon.PlanningElementsAt(now + 600.0)!,
+            OrbitalElements.FromStateVector(position, velocity, moon.GM, moon.Id, now), now + 600.0,
+            Apollo8FlightProfile.TransearthTimeOfFlightSeconds, corridor,
+            maximumTimeOfFlight: Apollo8FlightProfile.MaximumTransearthTimeOfFlightSeconds);
+        try
+        {
+            return TransearthInjectionPlanner.CloseAim(plan, earth, moon, position, velocity, now, corridor);
+        }
+        catch (InvalidOperationException error)
+        {
+            // The conic plan still leaves; the transearth corrections carry what it misses.
+            GD.PrintErr($"[HISTORICAL] {error.Message}");
+            return plan;
+        }
+    }
+
+    /// <summary>
+    /// The first correction closes the place and the hour of the entry besides its angle, if the
+    /// flight is still near them; the later ones only trim the angle.
+    /// </summary>
+    private LambertGuidedBurn CreateTransearthCorrection(Universe universe, Vessel vessel, CelestialBody earth)
+    {
+        var target = Apollo8FlightProfile.Return(earth, _startTime);
+        double cutoff = TransearthCorrection.CutoffDeltaVFor(_apolloTransearthCorrections);
+        double perigeeTime = universe.CurrentTime + PeriapsisCaptureBurn.TimeToPeriapsis(
+            vessel.CenterOfMass - earth.Position, vessel.CenterOfMassVelocity - earth.Velocity, earth.GM);
+        if (_apolloTransearthCorrections == 0 && System.Math.Abs(perigeeTime - target.EntryTime) < 3_600.0)
+        {
+            try
+            {
+                return TransearthCorrection.Create(vessel, earth, universe.CurrentTime, target, cutoff);
+            }
+            catch (InvalidOperationException error)
+            {
+                GD.PrintErr($"[HISTORICAL] {error.Message}");
+            }
+        }
+        return TransearthCorrection.Create(vessel, earth, universe.CurrentTime, target.PerigeeRadius, cutoff);
     }
 
     /// <summary>Flies the next transearth correction once it is due (see the call site).</summary>
@@ -1359,9 +1361,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
                 return;
             }
             bridge.SetWarpIndex(0);
-            _apolloTransearthBurn = TransearthCorrection.Create(vessel, earth, universe.CurrentTime,
-                earth.Radius + Apollo8FlightProfile.EntryCorridorVacuumPerigeeAltitudeM,
-                TransearthCorrection.CutoffDeltaVFor(_apolloTransearthCorrections));
+            _apolloTransearthBurn = CreateTransearthCorrection(universe, vessel, earth);
             _apolloGuidedBurnLastTime = universe.CurrentTime;
         }
         bridge.SetWarpIndex(BurnWarpIndex);
@@ -1415,8 +1415,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         }
         if (_apolloMidcourseBurn == null)
         {
-            double correctionTime = _apolloTliStartTime + 2.0 * 3_600.0
-                + (Apollo8FlightProfile.CsmSivbSeparationSeconds - Apollo8FlightProfile.TliIgnitionSeconds);
+            double correctionTime = _startTime + (_apollo11Tde ? Apollo11FlightProfile.MidcourseIgnitionSeconds
+                : Apollo8FlightProfile.MidcourseIgnitionSeconds);
             if (universe.CurrentTime < correctionTime - 120.0)
             {
                 bridge.SetWarpIndex(8);
@@ -1428,7 +1428,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             var moon = universe.GetBody("moon")!;
             _apolloMidcourseBurn = TranslunarCorrection.Create(vessel, earth, moon, universe.CurrentTime,
                 plan.ArrivalTime, plan.AimPosition, moon.Radius + Apollo8FlightProfile.InitialLunarPeriluneAltitudeM,
-                out double periluneError);
+                out double periluneError, target: _apollo11Tde
+                    ? Apollo11FlightProfile.Landing(_startTime).Arrival(moon, plan.ArrivalTime)
+                    : Apollo8FlightProfile.Arrival(moon, _startTime) with { ArrivalTime = plan.ArrivalTime });
             if (!(System.Math.Abs(periluneError) < TranslunarCorrection.PeriluneToleranceM))
                 GD.PrintErr($"[HISTORICAL] Midcourse aim did not converge (perilune error {periluneError:F0} m); "
                     + "the inside-SOI trim will carry the remainder.");
@@ -1920,7 +1922,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         if (!_apolloCircularized)
         {
             if (universe.CurrentTime - _apolloLoiTime
-                < Apollo11FlightProfile.CircularizationDelaySeconds)
+                < Apollo11FlightProfile.CircularizationWaitSeconds)
             {
                 bridge.SetWarpIndex(8);
                 return;
@@ -1931,7 +1933,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
                     Apollo11FlightProfile.LunarOrbitApocynthionAltitudeM, maximumBurnSeconds: 120.0))
                 return;
             _apolloCircularized = true;
-            _apollo11CircularizedTime = universe.CurrentTime;
             MissionManager.Instance?.EnterPhase(MissionPhase.LUNAR_ORBIT);
             bridge.SetWarpIndex(8);
             GD.Print("[HISTORICAL] Apollo 11 lunar orbit shaped; Eagle checkout before undocking.");
@@ -1953,7 +1954,7 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
 
         if (double.IsNaN(_apollo11UndockTime))
         {
-            if (universe.CurrentTime - _apollo11CircularizedTime < Apollo11FlightProfile.UndockDelaySeconds)
+            if (universe.CurrentTime < _startTime + Apollo11FlightProfile.UndockingSeconds)
             {
                 bridge.SetWarpIndex(8);
                 return;
@@ -1979,7 +1980,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             columbia.SASEnabled = true;
             bridge.TransferControlTo(eagle);
             _apollo11UndockTime = universe.CurrentTime;
-            _apollo11Descent = new LunarPoweredDescent();
             GD.Print($"[HISTORICAL] Eagle undocked from Columbia with {lunarCrew.Count} crew; "
                 + "\"The Eagle has wings.\"");
             return;
@@ -1992,17 +1992,41 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             return;
         }
 
-        var descent = _apollo11Descent ??= new LunarPoweredDescent();
-        double timeToPerilune = PeriapsisCaptureBurn.TimeToPeriapsis(
-            eagle.Position - moon.Position, eagle.Velocity - moon.Velocity, moon.GM);
+        if (_apollo11Descent == null)
+        {
+            // Quiet coast to the DOI that puts the descent over Tranquility Base.
+            eagle.SASEnabled = false;
+            double window = _startTime + Apollo11FlightProfile.DescentOrbitInsertionSeconds
+                - Apollo11FlightProfile.DescentOrbitInsertionWindowSeconds;
+            if (double.IsNaN(_apollo11DoiTime) && universe.CurrentTime >= window)
+            {
+                _apollo11DoiTime = universe.CurrentTime + LunarPoweredDescent.SecondsToDescentOrbitInsertion(eagle, moon,
+                    Apollo11FlightProfile.LandingSiteLatitudeDeg, Apollo11FlightProfile.LandingSiteLongitudeDeg, universe.CurrentTime);
+                GD.Print($"[HISTORICAL] Eagle DOI at {(_apollo11DoiTime - _startTime) / 3_600.0:F3} h, "
+                    + "half a revolution before the descent to Tranquility Base.");
+            }
+            double wait = (double.IsNaN(_apollo11DoiTime) ? window
+                : _apollo11DoiTime - Apollo11FlightProfile.DescentAttitudeLeadSeconds) - universe.CurrentTime;
+            if (wait > 0.0)
+            {
+                bridge.SetWarpIndex(wait > 1_200.0 ? 7 : wait > 60.0 ? 4 : 0);
+                return;
+            }
+            _apollo11Descent = new LunarPoweredDescent(Apollo11FlightProfile.LandingSiteLatitudeDeg,
+                Apollo11FlightProfile.LandingSiteLongitudeDeg, _apollo11DoiTime);
+        }
+
+        var descent = _apollo11Descent;
+        double untilIgnition = descent.SecondsToPoweredDescent(
+            eagle.Position - moon.Position, eagle.Velocity - moon.Velocity, moon, universe.CurrentTime);
         // Burns run on the fixed control clock, so warp only shortens the wait: x10 while
         // braking high up, real time from 3 km through the approach and the contact.
         int warpIndex = descent.Status is LunarPoweredDescentStatus.DescentOrbitInsertion
                 or LunarPoweredDescentStatus.Braking
             ? (descent.AltitudeM > 3_000.0 ? 4 : 0)
-            : descent.Status != LunarPoweredDescentStatus.Coasting || double.IsNaN(timeToPerilune) ? 0
-            : timeToPerilune > 1_200.0 ? 6
-            : timeToPerilune > 300.0 ? 4
+            : descent.Status != LunarPoweredDescentStatus.Coasting || double.IsNaN(untilIgnition) ? 0
+            : untilIgnition > 1_200.0 ? 6
+            : untilIgnition > 300.0 ? 4
             : 0;
         bridge.SetWarpIndex(warpIndex);
         if (warpIndex == 0)
@@ -2025,9 +2049,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             return;
         }
         MissionManager.Instance?.EnterPhase(MissionPhase.LANDED);
-        GD.Print($"[HISTORICAL] Tranquility Base: Eagle landed at {descent.TouchdownSpeedMps:F2} m/s "
-            + $"after a {descent.BurnSeconds:F0} s powered descent.");
-        CampaignRuntime.Instance?.RequestFinalize();
+        moon.GetGeodeticCoordinates(eagle.Position, out double latitude, out double longitude, out _);
+        GD.Print($"[HISTORICAL] Eagle landed at {latitude:F4} N {longitude:F4} E, {descent.TouchdownSpeedMps:F2} m/s, "
+            + $"{(universe.CurrentTime - _startTime) / 3_600.0:F3} h after liftoff and a {descent.BurnSeconds:F0} s powered descent.");
     }
 
     private void RunGeminiIntercept(SimulationBridge bridge, Vessel gemini, Vessel agena, CelestialBody earth)
