@@ -1967,7 +1967,7 @@ public partial class Universe
             if (vessel.IsDestroyed)
             {
                 RecordWorkload(VesselPhysicsWorkload.Destroyed);
-                AdvanceAnchoredWreck(vessel, dt);
+                AdvanceWreck(vessel, dt);
                 continue;
             }
 
@@ -2065,14 +2065,6 @@ public partial class Universe
         vessel.PitchYawRoll = Vector3d.Zero;
         vessel.IsOnRails = false;
         vessel.OrbitalState = null;
-    }
-
-    private void AdvanceAnchoredWreck(Vessel vessel, double dt)
-    {
-        if (!vessel.IsSurfaceSettled
-            || vessel.DestructionCause != VesselDestructionCause.GroundImpact)
-            return;
-        AdvanceSurfaceAnchor(vessel, ResolveSurfaceBody(vessel), dt);
     }
 
     /// <summary>
@@ -2310,7 +2302,7 @@ public partial class Universe
             if (workload == VesselPhysicsWorkload.Destroyed)
             {
                 RecordWorkload(workload);
-                AdvanceAnchoredWreck(vessel, dt);
+                AdvanceWreck(vessel, dt);
                 continue;
             }
 

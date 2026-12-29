@@ -28,7 +28,7 @@ public partial class Universe
             if (vessel.IsDestroyed)
             {
                 RecordWorkload(VesselPhysicsWorkload.Destroyed);
-                AdvanceAnchoredWreck(vessel, dt);
+                AdvanceWreck(vessel, dt);
                 continue;
             }
             if (vessel.IsSurfaceSettled)
