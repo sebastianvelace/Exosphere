@@ -232,6 +232,11 @@ public partial class MissionManager : Node
             SimulationBridge.Instance?.ActiveVessel?.Id);
     }
 
+    private static bool HasOnlyItsRetrosLeft(Vessel vessel) =>
+        Exosphere.Simulation.Flight.FlownAscentController.LauncherOf(vessel) == null
+        && vessel.Parts.Parts.Any(part => part.Definition.HasVehicleRole("retro_pack")
+            || part.Definition.HasVehicleRole("gemini_retro_module"));
+
     /// Call from SimulationBridge.TriggerStaging when a stage fires.
     /// MECO/separation timing for [G] is owned by AscentController; manual staging skips MECO.
     public void NotifyStaged()
@@ -409,8 +414,8 @@ public partial class MissionManager : Node
                 break;
 
             case MissionPhase.SEPARATION when AscentController.Instance?.IsCoastingBetweenStages != true:
-                // Auto-relight Starship engines after staging
-                if (vessel.HasActiveEngineParts)
+                // Light the next stage after staging; the next motors of a free Mercury or Gemini are its retros.
+                if (vessel.HasActiveEngineParts && !HasOnlyItsRetrosLeft(vessel))
                 {
                     bridge.SetThrottle(1.0);
                     SetPhase(MissionPhase.ASCENT_SHIP);
@@ -500,7 +505,9 @@ public partial class MissionManager : Node
 
     private void SetPhase(MissionPhase newPhase)
     {
-        bool milestone = newPhase != Phase && MissionCheckpoints.IsMilestone(newPhase);
+        // Controllers state their phase in every step; only a change is news, for the save as for the sound.
+        if (newPhase == Phase) return;
+        bool milestone = MissionCheckpoints.IsMilestone(newPhase);
         Phase = newPhase;
         if (newPhase == MissionPhase.LIFTOFF) LiftoffTime ??= SimulationBridge.Instance?.Universe.CurrentTime;
         // Deferred: phases change inside physics steps, and a save belongs between frames.
