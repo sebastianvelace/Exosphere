@@ -6,7 +6,7 @@
   "fuel": "Aerozine 50",
   "oxidizer": "N2O4",
   "mixtureRatioOxidizerToFuel": 1.9,
-  "ratedThrustSeaLevelN": 400000,
+  "ratedThrustSeaLevelN": 419399,
   "ratedThrustVacuumN": 457000,
   "specificImpulseSeaLevelS": 290,
   "specificImpulseVacuumS": 316,
@@ -25,7 +25,7 @@
   "cooldownTimeConstantSeconds": 24.0,
   "nozzle_exit_diameter_m": 1.6256,
   "performanceMap": [
-    {"ambientPressurePa": 101325, "throttle": 1.0, "thrustN": 400000, "specificImpulseS": 290},
+    {"ambientPressurePa": 101325, "throttle": 1.0, "thrustN": 419399, "specificImpulseS": 290},
     {"ambientPressurePa": 0, "throttle": 1.0, "thrustN": 457000, "specificImpulseS": 316}
   ]
 }

@@ -54,6 +54,8 @@ public sealed class MercuryGeminiFlownAscentTests(ITestOutputHelper output)
         Assert.DoesNotContain(flight.Vessel.Parts.Parts, part => part.Definition.HasVehicleRole("retro_pack"));
     }
 
+    [Trait("FidelityGate", "F1")]
+    [Trait("GateKind", "historical")]
     [Fact]
     public void FriendshipSevenReachesItsOrbitAndComesBackWithItsPack()
     {

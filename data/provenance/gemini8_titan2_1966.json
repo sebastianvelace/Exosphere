@@ -80,9 +80,9 @@
     },
     {
       "dataId": "titan2-lr91-glv8-1966", "field": "ratedThrustSeaLevelN",
-      "status": "estimated", "source": "NASA published 100,000 lbf Stage II rating and Exosphere pressure estimate",
-      "accessedDate": "2026-07-28", "variant": "GLV-8 Stage II aggregate",
-      "conditions": "sea-level extrapolation; Stage II ignites at altitude",
+      "status": "derived", "source": "Vacuum thrust of this engine at the same propellant flow and the sea-level specific impulse below",
+      "accessedDate": "2026-12-28", "variant": "GLV-8 Stage II aggregate",
+      "conditions": "457 kN x 290 s / 316 s; Stage II never burns at sea level",
       "uncertainty": "plus or minus 10 percent"
     },
     {

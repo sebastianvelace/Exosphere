@@ -56,7 +56,7 @@ with `bash tools/fidelity_gate.sh F1`.
 | F1 | analytic | `CrossflowDragTests.CompressibilityRemovesTheReynoldsDependence` | Jorgensen fig. 1 critical-Re data |
 | F1 | analytic | `CrossflowDragTests.HypersonicCrossflowApproachesModifiedNewtonian` | Jorgensen fig. 1 Newtonian limit |
 | F1 | analytic | `CrossflowDragTests.FiniteLengthFactorFollowsFinenessAndIsUnitySupersonic` | Jorgensen figs. 4–6 η |
-| F1 | historical | `MercuryFriendship7Tests.Friendship7PoweredAscentClimbsAndReachesOrbitalEnergy` | MA-6 insertion 161 × 261 km |
+| F1 | historical | `MercuryGeminiFlownAscentTests.FriendshipSevenReachesItsOrbitAndComesBackWithItsPack` | MA-6 insertion 161 × 261 km |
 | F1 | historical | `SaturnVAscentScenarioTests.ClosedLoopUpperStagesReachTheParkingOrbit` | AS-506 parking orbit through an S-II separation transient |
 | F2 | analytic | `BodyFlapAerodynamicsTests.StagnationPressureCoefficientMatchesRayleighPitot` | Rayleigh pitot Cp,max |
 | F2 | analytic | `BodyFlapAerodynamicsTests.HypersonicFlapForceUsesAtmosphericHeatCapacityRatio` | gas-specific modified Newtonian force |

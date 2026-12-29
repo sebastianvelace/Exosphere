@@ -47,14 +47,11 @@ public sealed class EngineMassFlowInvariantTests
         {
             ["be3u-newglenn-public-2026"] = 0.595506,
             ["merlin1d-vac-block5-2025"] = 0.355018,
-            ["atlas-lr105-ma6-1962"] = 0.304871,
             ["apollo-sps-csm107-1969"] = 0.152094,
             ["apollo-sps-csm103-1968"] = 0.152061,
             ["lm-aps-lm5-1969"] = 0.149963,
             ["j2-sivb-as503-1968"] = 0.139384,
             ["j2-sii-as503-1968"] = 0.128907,
-            ["titan2-lr87-glv8-1966"] = 0.044982,
-            ["titan2-lr91-glv8-1966"] = 0.020143,
             ["merlin1d-block5-2025"] = 0.019581,
             ["be4-newglenn-public-2026"] = 0.006909,
         };

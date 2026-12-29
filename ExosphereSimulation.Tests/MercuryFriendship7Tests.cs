@@ -174,8 +174,6 @@ public sealed class MercuryFriendship7Tests
             result => result.Id == "complete-three-orbits").Passed);
     }
 
-    [Trait("FidelityGate", "F1")]
-    [Trait("GateKind", "historical")]
     private static MissionTelemetrySnapshot Snapshot(
         double time,
         string phase,
