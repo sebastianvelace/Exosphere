@@ -108,13 +108,21 @@ public partial class PartGraph
 
     /// <summary>
     /// Blunt-capsule aerodynamics when the root is a trimmed capsule flying alone: trim angle
-    /// (rad) and axial-force coefficient. Null for any stack, which keeps the slender-body model.
+    /// (rad) and axial-force coefficient. Null for any stack, which keeps the slender-body model. A pack
+    /// strapped to the heat shield has no length in the stack and leaves the outline of the capsule.
     /// </summary>
     public (double TrimAngleRad, double AxialForceCoefficient)? CapsuleAerodynamics =>
-        _parts.Count == 1 && _root?.Definition.CapsuleTrimAngleOfAttackDeg is { } trimDeg
+        _root?.Definition.CapsuleTrimAngleOfAttackDeg is { } trimDeg && IsAloneButForFlatParts()
             ? (trimDeg * Math.MathUtils.DEG_TO_RAD,
                 _root.Definition.CapsuleAxialForceCoefficient > 0.0 ? _root.Definition.CapsuleAxialForceCoefficient : 1.3)
             : null;
+
+    private bool IsAloneButForFlatParts()
+    {
+        foreach (var part in _parts)
+            if (part != _root && part.Definition.LengthM > 0.0) return false;
+        return true;
+    }
 
     /// <summary>
     /// Body axis the aerodynamic restoring moment aligns against the flow: local +Y, or for a

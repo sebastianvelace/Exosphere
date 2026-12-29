@@ -7,9 +7,9 @@
   "oxidizer": "LOX",
   "mixtureRatioOxidizerToFuel": 1.30,
   "ratedThrustSeaLevelN": 346944,
-  "ratedThrustVacuumN": 385000,
+  "ratedThrustVacuumN": 394000,
   "specificImpulseSeaLevelS": 215,
-  "specificImpulseVacuumS": 238,
+  "specificImpulseVacuumS": 244.2,
   "chamberPressurePa": 2192533,
   "minimumThrottle": 1.0,
   "maximumThrottle": 1.0,
@@ -34,8 +34,8 @@
     {
       "ambientPressurePa": 0,
       "throttle": 1.0,
-      "thrustN": 385000,
-      "specificImpulseS": 238
+      "thrustN": 394000,
+      "specificImpulseS": 244.2
     }
   ]
 }

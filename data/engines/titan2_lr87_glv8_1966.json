@@ -7,7 +7,7 @@
   "oxidizer": "N2O4",
   "mixtureRatioOxidizerToFuel": 1.9,
   "ratedThrustSeaLevelN": 956370,
-  "ratedThrustVacuumN": 1050000,
+  "ratedThrustVacuumN": 1097300,
   "specificImpulseSeaLevelS": 258,
   "specificImpulseVacuumS": 296,
   "chamberPressurePa": 5398595,
@@ -26,6 +26,6 @@
   "nozzle_exit_diameter_m": 1.095756,
   "performanceMap": [
     {"ambientPressurePa": 101325, "throttle": 1.0, "thrustN": 956370, "specificImpulseS": 258},
-    {"ambientPressurePa": 0, "throttle": 1.0, "thrustN": 1050000, "specificImpulseS": 296}
+    {"ambientPressurePa": 0, "throttle": 1.0, "thrustN": 1097300, "specificImpulseS": 296}
   ]
 }

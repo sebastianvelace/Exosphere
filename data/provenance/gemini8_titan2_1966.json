@@ -10,10 +10,10 @@
     },
     {
       "dataId": "titan2-lr87-glv8-1966", "field": "ratedThrustVacuumN",
-      "status": "estimated", "source": "Published aggregate Stage I thrust and Exosphere pressure-map estimate divided across two chambers",
-      "accessedDate": "2026-07-28", "variant": "GLV-8 Stage I per-chamber runtime",
-      "conditions": "1,050,000 N per chamber vacuum extrapolation used only near BECO",
-      "uncertainty": "plus or minus 8 percent"
+      "status": "derived", "source": "https://en.wikipedia.org/wiki/LR87 (LR87-7: 946.7 kN at sea level, 1,086.1 kN in vacuum, 258 and 296 s)",
+      "accessedDate": "2026-12-28", "variant": "GLV-8 Stage I per-chamber runtime",
+      "conditions": "1,097,300 N per chamber: the 430,000 lbf rating of the pair times 296 / 258",
+      "uncertainty": "±2%"
     },
     {
       "dataId": "titan2-lr87-glv8-1966", "field": "specificImpulseSeaLevelS",
@@ -24,10 +24,10 @@
     },
     {
       "dataId": "titan2-lr87-glv8-1966", "field": "specificImpulseVacuumS",
-      "status": "estimated", "source": "Gemini VIII mission-report ascent reconstruction",
-      "accessedDate": "2026-07-28", "variant": "GLV-8 Stage I aggregate",
-      "conditions": "effective high-altitude mass-flow model",
-      "uncertainty": "plus or minus 10 seconds"
+      "status": "published", "source": "https://en.wikipedia.org/wiki/LR87 (LR87-7, 296 s)",
+      "accessedDate": "2026-12-28", "variant": "GLV-8 Stage I aggregate",
+      "conditions": "rated vacuum value",
+      "uncertainty": "±3 s"
     },
     {
       "dataId": "titan2-lr87-glv8-1966", "field": "minimumThrottle",
@@ -87,10 +87,10 @@
     },
     {
       "dataId": "titan2-lr91-glv8-1966", "field": "ratedThrustVacuumN",
-      "status": "published", "source": "NASA Gemini launch-vehicle fact sheet reproduced in NASA NTRS 19760066765",
-      "accessedDate": "2026-07-28", "variant": "Gemini Titan II Stage II",
-      "conditions": "100,000 lbf published Stage II thrust",
-      "uncertainty": "source rounding to 1,000 lbf"
+      "status": "derived", "source": "NASA Gemini launch-vehicle fact sheet reproduced in NASA NTRS 19760066765",
+      "accessedDate": "2026-12-28", "variant": "Gemini Titan II Stage II",
+      "conditions": "457 kN: the 26,973 kg between the published staging and SECO weights in the published 182.9 s, at 316 s. The rating is 100,000 lbf. The SECO time of the simulation is therefore not independent evidence",
+      "uncertainty": "±3%"
     },
     {
       "dataId": "titan2-lr91-glv8-1966", "field": "specificImpulseSeaLevelS",

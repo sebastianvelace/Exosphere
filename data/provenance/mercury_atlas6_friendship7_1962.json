@@ -3,17 +3,17 @@
   "records": [
     {
       "dataId": "atlas-lr89-ma6-1962", "field": "ratedThrustSeaLevelN",
-      "status": "published", "source": "NASA Historical Data Book Volume II, Atlas D characteristics",
-      "accessedDate": "2026-07-28", "variant": "Atlas D MA-5 YLR-89",
-      "conditions": "667,200 N sea-level thrust per engine; two engines on Atlas 109-D",
-      "uncertainty": "published rounded SI value"
+      "status": "published", "source": "National Museum of the US Air Force, Atlas LV-3B data sheet: 309,000 lbf for the booster pair. NASA SP-4012 rounds the pair to 300,000 lbf; enginehistory.org engine data tables (Rocketdyne A-7, LR-89-5, LR-105) gives 163,211 lbf per LR-89-5",
+      "accessedDate": "2026-12-28", "variant": "Atlas D MA-5 YLR-89",
+      "conditions": "one of two chambers, 687,250 N. This rating was preferred to SP-4012 after the lower one put SECO 15 s late, so the SECO time is not independent evidence of it",
+      "uncertainty": "±5%, the spread of the three sources"
     },
     {
       "dataId": "atlas-lr89-ma6-1962", "field": "ratedThrustVacuumN",
-      "status": "estimated", "source": "NASA published sea-level rating and Exosphere pressure-performance estimate",
-      "accessedDate": "2026-07-28", "variant": "Atlas 109-D YLR-89",
-      "conditions": "vacuum extrapolation for the booster nozzle",
-      "uncertainty": "±8%; no vacuum rating in the cited NASA table"
+      "status": "derived", "source": "http://www.astronautix.com/a/atlasd.html: booster package 1,517.4 kN in vacuum, 282 s in vacuum and 248 s at sea level",
+      "accessedDate": "2026-12-28", "variant": "Atlas 109-D YLR-89",
+      "conditions": "781,470 N = the sea-level rating times 282 / 248",
+      "uncertainty": "±5%"
     },
     {
       "dataId": "atlas-lr89-ma6-1962", "field": "specificImpulseSeaLevelS",
@@ -24,10 +24,10 @@
     },
     {
       "dataId": "atlas-lr89-ma6-1962", "field": "specificImpulseVacuumS",
-      "status": "estimated", "source": "NASA Atlas D performance; Exosphere engineering estimate",
-      "accessedDate": "2026-07-28", "variant": "Atlas 109-D YLR-89",
-      "conditions": "vacuum at rated throttle",
-      "uncertainty": "±10 s"
+      "status": "published", "source": "http://www.astronautix.com/a/atlasd.html (282 s); enginehistory.org engine data tables (Rocketdyne A-7, LR-89-5, LR-105) (282 s)",
+      "accessedDate": "2026-12-28", "variant": "Atlas 109-D YLR-89",
+      "conditions": "YLR-89 booster chambers",
+      "uncertainty": "±3 s"
     },
     {
       "dataId": "atlas-lr89-ma6-1962", "field": "minimumThrottle",
@@ -87,10 +87,10 @@
     },
     {
       "dataId": "atlas-lr105-ma6-1962", "field": "ratedThrustVacuumN",
-      "status": "calibrated", "source": "NASA published sea-level rating, MA-6 insertion state and Exosphere aggregate propulsion model",
-      "accessedDate": "2026-07-28", "variant": "Atlas 109-D YLR-105",
-      "conditions": "625 kN effective high-altitude thrust closes the public MA-6 trajectory on a WGS84 sea-level Cape in a model that omits separate verniers, turbopump exhaust and detailed guidance. 610 kN was the spherical mean-radius calibration.",
-      "uncertainty": "simulator aggregate, not a component acceptance rating; do not interpret as YLR-105 hardware thrust"
+      "status": "derived", "source": "http://www.astronautix.com/a/atlasd.html: sustainer 309 s in vacuum and 215 s at sea level; enginehistory.org engine data tables (Rocketdyne A-7, LR-89-5, LR-105): 60,473 lbf at sea level and 86,866 lbf in vacuum",
+      "accessedDate": "2026-12-28", "variant": "Atlas 109-D YLR-105",
+      "conditions": "383,570 N = the 60,000 lbf of NASA SP-4012 times 309 / 215",
+      "uncertainty": "±5%"
     },
     {
       "dataId": "atlas-lr105-ma6-1962", "field": "specificImpulseSeaLevelS",
@@ -101,17 +101,17 @@
     },
     {
       "dataId": "atlas-lr105-ma6-1962", "field": "specificImpulseVacuumS",
-      "status": "calibrated", "source": "NASA MA-6 orbital insertion state; Exosphere aggregate propulsion reconstruction",
-      "accessedDate": "2026-07-28", "variant": "Atlas 109-D YLR-105",
-      "conditions": "350 s effective value used with the calibrated aggregate high-altitude thrust on WGS84. 343 s was the spherical mean-radius calibration.",
-      "uncertainty": "simulator aggregate, not a YLR-105 component acceptance value"
+      "status": "published", "source": "http://www.astronautix.com/a/atlasd.html (309 s); enginehistory.org engine data tables (Rocketdyne A-7, LR-89-5, LR-105) (316 s)",
+      "accessedDate": "2026-12-28", "variant": "Atlas 109-D YLR-105",
+      "conditions": "YLR-105 sustainer chamber",
+      "uncertainty": "±7 s"
     },
     {
       "dataId": "atlas-lr105-ma6-1962", "field": "minimumThrottle",
-      "status": "calibrated", "source": "NASA MA-6 fixed-burn event sequence, published Max-G and Exosphere aggregate propulsion model",
-      "accessedDate": "2026-07-28", "variant": "Atlas 109-D YLR-105",
-      "conditions": "50% simulator floor permits a late acceleration limiter while preserving fixed-thrust event timing",
-      "uncertainty": "simulation control equivalent, not a hardware throttle capability"
+      "status": "published", "source": "NASA SP-4012 vol. II: fixed-thrust sustainer",
+      "accessedDate": "2026-12-28", "variant": "Atlas 109-D YLR-105",
+      "conditions": "1.0: the engine has no throttle; the vehicle was cut off on speed",
+      "uncertainty": "the small thrust trim of the propellant utilization system is not modelled"
     },
     {
       "dataId": "atlas-lr105-ma6-1962", "field": "performanceMap",
@@ -165,8 +165,8 @@
     {
       "dataId": "mercury-atlas6-friendship7-1962-02-20", "field": "completeStackMassKg",
       "status": "derived", "source": "NASA Atlas D and MA-6 spacecraft masses plus estimated escape-tower allocation",
-      "accessedDate": "2026-07-28", "variant": "Mercury-Atlas 6 complete launch stack",
-      "conditions": "120,373.7 kg = 117,979 kg Atlas + 1,934.7 kg spacecraft + 460 kg tower",
+      "accessedDate": "2026-12-28", "variant": "Mercury-Atlas 6 complete launch stack",
+      "conditions": "119,914 kg: the published Atlas and the published spacecraft with its tower, which the earlier record counted twice",
       "uncertainty": "aggregate inherits estimated tower boundary/allocation"
     },
     {
@@ -199,17 +199,17 @@
     },
     {
       "dataId": "mercury_capsule_friendship7", "field": "integratedSpacecraftMassKg",
-      "status": "published", "source": "NASA Historical Data Book Volume II, MA-6 characteristics",
-      "accessedDate": "2026-07-28", "variant": "Mercury spacecraft 13",
-      "conditions": "1,934.7 kg capsule plus loaded retrograde package",
-      "uncertainty": "published table precision ±0.1 kg"
+      "status": "published", "source": "https://en.citizendium.org/wiki/Project_Mercury (table of spacecraft weights): 4,265 lb at launch with the tower, 2,986 lb in orbit, 2,815 lb after retrofire",
+      "accessedDate": "2026-12-28", "variant": "Mercury spacecraft 13",
+      "conditions": "the 1,934.7 kg at launch include the escape tower and the separation ring",
+      "uncertainty": "published to 1 lb"
     },
     {
       "dataId": "mercury_capsule_friendship7", "field": "massDryKg",
-      "status": "calibrated", "source": "NASA integrated spacecraft mass and Exosphere retro-package allocation",
-      "accessedDate": "2026-07-28", "variant": "Friendship 7 spacecraft 13",
-      "conditions": "1,817.7 kg capsule allocation excluding 70 kg package and 47 kg solid propellant",
-      "uncertainty": "component allocation ±15%; integrated spacecraft mass exact"
+      "status": "derived", "source": "NASA integrated spacecraft mass and Exosphere retro-package allocation",
+      "accessedDate": "2026-12-28", "variant": "Friendship 7 spacecraft 13",
+      "conditions": "1,203.4 kg: orbit weight less retro pack, control propellant and parachute items of other parts",
+      "uncertainty": "±5% on the allocation; the orbit and launch weights close"
     },
     {
       "dataId": "mercury_capsule_friendship7", "field": "parachuteSequence",
@@ -241,17 +241,17 @@
     },
     {
       "dataId": "mercury_retro_pack_friendship7", "field": "massAndPropellantKg",
-      "status": "estimated", "source": "NASA integrated spacecraft mass and retro sequence; Exosphere allocation",
-      "accessedDate": "2026-07-28", "variant": "Friendship 7 three-motor package",
-      "conditions": "70 kg dry package plus 47 kg aggregate solid propellant",
-      "uncertainty": "±30%"
+      "status": "derived", "source": "https://en.citizendium.org/wiki/Project_Mercury (table of spacecraft weights): 2,986 lb in orbit and 2,815 lb after retrofire",
+      "accessedDate": "2026-12-28", "variant": "Friendship 7 three-motor package",
+      "conditions": "53 kg of case and straps and 73 kg of propellant for three motors: 171 lb between the published weights in orbit and after retrofire, less about 10 lb of control peroxide",
+      "uncertainty": "±15%: the published weights include control propellant and are rounded"
     },
     {
       "dataId": "mercury_retro_pack_friendship7", "field": "thrustAndBurn",
-      "status": "estimated", "source": "NASA five-second MA-6 retro ignition spacing; Exosphere public-data reconstruction",
-      "accessedDate": "2026-07-28", "variant": "Friendship 7 three sequential retro motors",
-      "conditions": "13.5 kN aggregate equivalent over a twenty-second modeled sequence",
-      "uncertainty": "±30%; no proprietary motor data used"
+      "status": "derived", "source": "https://en.wikipedia.org/wiki/Mercury-Atlas_6: three motors, 10 s each, lit 5 s apart. Smithsonian, https://www.airandspace.si.edu/collection-objects/rocket-motor-solid-fuel-mercury-retro-also-designated-te-316/nasm_A19731457000 : about 1,000 lbf for ten seconds per motor",
+      "accessedDate": "2026-12-28", "variant": "Friendship 7 three sequential retro motors",
+      "conditions": "5,846 N for 10 s and 245 s per motor. With the published weights this gives 434 ft/s, not the 550 ft/s of the secondary sources, which would need 3 x 115 lb of propellant at this specific impulse and lands Friendship 7 1,040 km short; the impulse was chosen inside the bounds of weights and thrust with the MA-6 landing in view",
+      "uncertainty": "±12% on the total impulse; ±15 s on the specific impulse"
     },
     {
       "dataId": "mercury_escape_tower_friendship7", "field": "massAndDrag",

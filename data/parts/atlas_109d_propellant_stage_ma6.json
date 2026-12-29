@@ -5,15 +5,15 @@
   "category": "fuel_tank",
   "vehicle_family": "mercury",
   "vehicle_role": "atlas_tank",
-  "mass_dry": 2600,
+  "mass_dry": 1847,
   "length_m": 17.8,
   "diameter_m": 3.0,
   "cost": 0,
   "drag_coefficient": 0.2,
   "axial_drag_coefficient": 0.24,
   "heat_tolerance": 850,
-  "fuel_capacity_lf": 34795.076923,
-  "fuel_capacity_ox": 78288.923077,
+  "fuel_capacity_lf": 34533,
+  "fuel_capacity_ox": 77699,
   "attachment_nodes": [
     {"id": "top", "position": [0, 8.9, 0], "size": 1, "type": "stack"},
     {"id": "bottom", "position": [0, -8.9, 0], "size": 1, "type": "stack"}

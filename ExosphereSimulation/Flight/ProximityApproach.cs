@@ -36,10 +36,24 @@ public sealed class ProximityApproach
     }
 
     public bool IsOnFinalApproach { get; private set; }
+
+    /// <summary>Drift allowed in formation before the thrusters bring the craft back.</summary>
+    public const double FormationBoxM = 5.0;
+    private bool _drifting;
+
+    /// <summary>True at rest on the docking axis, at <see cref="WaypointDistanceM"/>.</summary>
+    public bool IsAtWaypoint { get; private set; }
+
+    /// <summary>True while it flies formation at the waypoint.</summary>
+    public bool IsInFormation => _drifting;
     public double PortDistanceM { get; private set; } = double.NaN;
 
-    /// <summary>Writes translation and attitude commands to <paramref name="chaser"/>.</summary>
-    public void Advance(Vessel chaser, Part chaserPort, Vessel target, Part targetPort, CelestialBody body)
+    /// <summary>
+    /// Writes translation and attitude commands to <paramref name="chaser"/>. With
+    /// <paramref name="stationKeeping"/> it stays at the waypoint and flies formation.
+    /// </summary>
+    public void Advance(Vessel chaser, Part chaserPort, Vessel target, Part targetPort, CelestialBody body,
+        bool stationKeeping = false)
     {
         ArgumentNullException.ThrowIfNull(chaser);
         ArgumentNullException.ThrowIfNull(target);
@@ -66,7 +80,11 @@ public sealed class ProximityApproach
             double speed = System.Math.Max(0.1, System.Math.Min(
                 System.Math.Sqrt(2.0 * BrakingFraction * acceleration * distance), distance / 20.0));
             desired = distance > 1e-6 ? -error / distance * speed : Vector3d.Zero;
-            if (distance < 1.0 && relativeVelocity.Magnitude < 0.05) IsOnFinalApproach = true;
+            IsAtWaypoint = distance < 1.0 && relativeVelocity.Magnitude < 0.05;
+            if (IsAtWaypoint && !stationKeeping) IsOnFinalApproach = true;
+            // Formation: at rest the thrusters stay quiet until the craft has drifted out of its box.
+            _drifting = stationKeeping && (IsAtWaypoint || _drifting && distance < FormationBoxM);
+            if (_drifting) desired = relativeVelocity;
         }
         else
         {
@@ -89,6 +107,6 @@ public sealed class ProximityApproach
         chaser.SASEnabled = false;
         chaser.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(chaser.Orientation, portAxisLocal,
             pointing, chaser.AngularVelocity - target.AngularVelocity, proportionalGain: 2.3,
-            dampingGain: AttitudeGuidance.DampingGainFor(2.3, chaser.GetPitchYawAngularAuthority(body)));
+            dampingGain: AttitudeGuidance.DampingGainFor(2.3, System.Math.Max(1e-3, chaser.GetPitchYawAngularAuthority(body))));
     }
 }

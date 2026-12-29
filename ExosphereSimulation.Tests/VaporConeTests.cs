@@ -39,7 +39,7 @@ public class VaporConeTests
     [InlineData("starship_flight7_block2_2025.json", 0.83, 0.86, 9.0)]  // base of the nose cone
     [InlineData("starship_flight12_v3_2026.json", 0.83, 0.86, 9.0)]
     [InlineData("starship_flight15_v3_2026.json", 0.83, 0.86, 9.0)]
-    [InlineData("mercury_redstone3_freedom7_1961.json", 0.70, 0.72, 2.1)]
+    [InlineData("mercury_redstone3_freedom7_1961.json", 0.70, 0.72, 1.89)]
     [InlineData("mercury_atlas6_friendship7_1962.json", 0.71, 0.73, 3.0)]
     [InlineData("gemini8_titan2_1966.json", 0.82, 0.84, 3.05)]
     public void Front_StandsAtTheShoulderOfEveryLauncher(string file, double lowest, double highest, double hullDiameterM)

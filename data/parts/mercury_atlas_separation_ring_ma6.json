@@ -5,7 +5,7 @@
   "category": "decoupler",
   "vehicle_family": "mercury",
   "vehicle_role": "spacecraft_separation",
-  "mass_dry": 45,
+  "mass_dry": 120.3,
   "length_m": 0.2,
   "diameter_m": 1.89,
   "cost": 0,
@@ -13,6 +13,7 @@
   "axial_drag_coefficient": 0.24,
   "heat_tolerance": 900,
   "detach_with_lower_stage": true,
+  "separation_impulse_ns": 5000,
   "attachment_nodes": [
     {"id": "top", "position": [0, 0.1, 0], "size": 1, "type": "stack"},
     {"id": "bottom", "position": [0, -0.1, 0], "size": 1, "type": "stack"}

@@ -43,7 +43,7 @@ public sealed class Gemini8DataTests
             engines.Models["titan2-lr87-glv8-1966"]
                 .RatedThrustSeaLevelN);
         Assert.Equal(
-            444_822.0,
+            457_000.0,
             engines.Models["titan2-lr91-glv8-1966"]
                 .RatedThrustVacuumN);
         Assert.Equal(

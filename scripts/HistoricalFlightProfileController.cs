@@ -41,25 +41,16 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
     private bool _apollo11Tde;
     private bool _apollo11EagleExtracted;
     private double _startTime;
-    private bool _meco;
-    private bool _boosterPackageJettisoned;
-    private bool _separated;
-    private bool _towerJettisoned;
+    private FlownAscentController? _launcher;
+    private MercurySpacecraftSequence? _mercury;
     private bool _retroComplete;
     private bool _entryAnnounced;
     private bool _chutesDeployed;
     private bool _orbitWarpArmed;
-    private bool _geminiStageOneSeparated;
-    private bool _rendezvousConfigured;
-    private RendezvousInterceptPlan? _geminiTpi;
-    private bool _geminiTpiReplanned;
+    private GeminiRendezvous? _geminiChase;
     private bool _geminiReentryRcsArmed;
-    private double _geminiBeco = double.NaN;
     private double _geminiRetroIgnition = double.NaN;
     private bool _geminiThrusterIsolated;
-    private TranslationLambertBurn? _geminiBurn;
-    private int _geminiBurnIndex;
-    private ProximityApproach? _geminiProximity;
     private ProximityApproach? _apollo11Proximity;
     private LunarPoweredDescent? _apollo11Descent;
     private double _apollo11UndockTime = double.NaN;
@@ -280,22 +271,12 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             _apolloCircularized = reached(MissionPhase.LUNAR_ORBIT);
             if (!_apollo11Tde) _apolloTeiComplete = reached(MissionPhase.TEI);
         }
-        else if (!_geminiProfile)
+        else if (_geminiProfile && !_docked)
         {
-            // Mercury: in orbit the booster is spent whatever the clock says.
-            _meco = reached(MissionPhase.ORBIT) || _meco;
-        }
-        else
-        {
-            _meco = reached(MissionPhase.ORBIT) || _meco;
-            if (!_docked)
-            {
-                // Not docked yet: fly the rendezvous from here, the anomaly comes after docking.
-                _rendezvousConfigured = false;
-                _undocked = false;
-                _failureAnnounced = false;
-                _controlRecovered = false;
-            }
+            // Not docked yet: fly the rendezvous from here, the anomaly comes after docking.
+            _undocked = false;
+            _failureAnnounced = false;
+            _controlRecovered = false;
         }
     }
 
@@ -331,25 +312,15 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             bridge.ActiveFlightProfileId == Apollo8FlightProfile.Id
             || _apollo11Tde;
         _startTime = bridge.Universe.CurrentTime;
-        _meco = false;
-        _boosterPackageJettisoned = false;
-        _separated = false;
-        _towerJettisoned = false;
+        _mercury = null;
         _retroComplete = false;
         _entryAnnounced = false;
         _chutesDeployed = false;
         _orbitWarpArmed = false;
-        _geminiStageOneSeparated = false;
-        _rendezvousConfigured = false;
-        _geminiTpi = null;
-        _geminiTpiReplanned = false;
+        _geminiChase = null;
         _geminiReentryRcsArmed = false;
         _geminiThrusterIsolated = false;
-        _geminiBeco = double.NaN;
         _geminiRetroIgnition = double.NaN;
-        _geminiBurn = null;
-        _geminiBurnIndex = 0;
-        _geminiProximity = null;
         _apollo11Proximity = null;
         _apollo11Descent = null;
         _apollo11UndockTime = double.NaN;
@@ -379,6 +350,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _apolloLaunchWindow = _apolloProfile ? _pendingApolloLaunchWindow : null;
         _saturnAscent = _apolloProfile && vessel.IsGroundHeld ? new SaturnVAscentController(ApolloAscentSchedule,
             ApolloParkingPeriapsisAltitudeM, _apolloLaunchWindow?.PlaneNormal) : null;
+        var agena = _geminiProfile ? bridge.EnsureGemini8AgenaTarget() : null;
+        _launcher = FlownAscentController.LauncherOf(vessel) is { } launcher
+            ? new FlownAscentController(launcher, OrbitNormal(bridge, agena)) : null;
         ResetApolloReturn();
         _pendingApolloLaunchWindow = null;
         vessel.SASEnabled = false;
@@ -392,12 +366,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
                 "[HISTORICAL] Apollo 8 lunar-orbit and Earth-return "
                 + "sequence engaged.");
         else if (_geminiProfile)
-        {
-            bridge.EnsureGemini8AgenaTarget();
             GD.Print(
                 "[HISTORICAL] Gemini VIII rendezvous and emergency-return "
                 + "sequence engaged.");
-        }
         else
             GD.Print(_atlasProfile
                 ? "[HISTORICAL] Friendship 7 automatic flight sequence engaged."
@@ -414,25 +385,10 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _atlasProfile = atlasProfile;
         _startTime = bridge.Universe.CurrentTime
             - System.Math.Max(0.0, elapsedSeconds);
-        _meco = elapsedSeconds >= (_atlasProfile
-            ? MercuryAtlasFlightProfile.SustainerEngineCutoffSeconds
-            : MercuryRedstoneFlightProfile.MainEngineCutoffSeconds);
-        _boosterPackageJettisoned = !_atlasProfile
-            || !vessel.Parts.Parts.Any(part =>
-                part.Definition.HasVehicleRole("booster_engine_package"));
-        _separated = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole(_atlasProfile
-                ? "atlas_tank"
-                : "booster_engine"));
-        _towerJettisoned = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole("escape_tower"));
-        _retroComplete = elapsedSeconds >= (_atlasProfile
-            ? MercuryAtlasFlightProfile.RetroSequenceSeconds
-                + MercuryAtlasFlightProfile.RetroBurnDurationSeconds
-            : MercuryRedstoneFlightProfile.RetroSequenceSeconds
-                + MercuryRedstoneFlightProfile.RetroBurnDurationSeconds);
+        ResumeLauncher(bridge, vessel, null);
+        _mercury = new MercurySpacecraftSequence(MercuryPlan);
+        _mercury.Resume(vessel, elapsedSeconds);
         _entryAnnounced = MissionManager.Instance?.InDescent == true;
-        _chutesDeployed = vessel.HasDeployedParachute;
         _orbitWarpArmed = _atlasProfile
             && bridge.WarpIndex >= 6;
         vessel.SASEnabled = false;
@@ -451,13 +407,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _geminiProfile = true;
         _startTime = bridge.Universe.CurrentTime
             - System.Math.Max(0.0, elapsedSeconds);
-        _meco = elapsedSeconds >= Gemini8FlightProfile.StageTwoCutoffSeconds;
-        _geminiStageOneSeparated = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole("titan_stage1_engine"));
-        _separated = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole("spacecraft_separation"));
-        _rendezvousConfigured =
-            elapsedSeconds >= Gemini8FlightProfile.RendezvousCompleteSeconds;
+        ResumeLauncher(bridge, vessel, OrbitNormal(bridge, bridge.EnsureGemini8AgenaTarget()));
+        _geminiChase = GeminiRendezvous.Resume(_startTime, bridge.Universe.CurrentTime);
         _docked = bridge.Universe.DockingConnections.Any(connection =>
             connection.PrimaryVesselId == vessel.Id
             || connection.SecondaryVesselId == vessel.Id);
@@ -506,8 +457,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         _startTime = bridge.Universe.CurrentTime
             - System.Math.Max(0.0, elapsedSeconds);
         _saturnAscent = null;
-        _towerJettisoned = !vessel.Parts.Parts.Any(part =>
-            part.Definition.HasVehicleRole("launch_escape_system"));
         _apolloParkingOrbit =
             elapsedSeconds >= Apollo8FlightProfile.ParkingOrbitInsertionSeconds;
         _apolloTliComplete =
@@ -642,10 +591,9 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             }
             else
             {
-                vessel.Throttle = 1.0;
-                if (!HoldDownReleasePolicy.CanRelease(vessel.GetThrustToWeightRatio(earth), vessel.Throttle)) return;
-                vessel.ReleaseGroundHold();
-                _startTime = universe.CurrentTime;
+                _launcher!.Step(vessel, earth, universe.CurrentTime, bridge.GetLaunchHeadingDirection());
+                if (vessel.IsGroundHeld) return;
+                _startTime = _launcher.LiftoffEpoch;
             }
             MissionManager.Instance?.NotifyHoldDownReleased();
             GD.Print("[HISTORICAL] Hold-down release; liftoff.");
@@ -656,138 +604,12 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
             ProcessApollo8(bridge, vessel, earth, elapsed);
             return;
         }
-        if (_geminiProfile)
-        {
+        if (_launcher is { IsComplete: false })
+            StepLauncher(bridge, vessel, earth, elapsed);
+        else if (_geminiProfile)
             ProcessGemini8(bridge, vessel, earth, elapsed);
-            return;
-        }
-        if (_atlasProfile)
-        {
-            ProcessMercuryAtlas(bridge, vessel, earth, elapsed);
-            return;
-        }
-        double altitude = vessel.GetAltitude(earth);
-        Vector3d up = earth.GetGeodeticUp(vessel.Position);
-        Vector3d downrange = bridge.GetLaunchHeadingDirection();
-
-        if (!_meco)
-        {
-            double elevation = MercuryRedstoneFlightProfile
-                .ElevationDegrees(elapsed) * MathUtils.DEG_TO_RAD;
-            Vector3d target = AttitudeGuidance.AimFromElevation(
-                up, downrange, elevation);
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation,
-                Vector3d.Up,
-                target,
-                vessel.AngularVelocity,
-                proportionalGain: 2.8,
-                dampingGain: 1.25);
-            vessel.Throttle = 1.0;
-
-            if (elapsed >= MercuryRedstoneFlightProfile.MainEngineCutoffSeconds)
-            {
-                _meco = true;
-                vessel.Throttle = 0.0;
-                vessel.PitchYawRoll = Vector3d.Zero;
-                MissionManager.Instance?.EnterPhase(MissionPhase.MECO);
-                GD.Print("[HISTORICAL] MR-3 MECO.");
-            }
-            return;
-        }
-
-        if (!_separated
-            && elapsed >= MercuryRedstoneFlightProfile.SpacecraftSeparationSeconds)
-        {
-            bridge.TriggerStaging();
-            _separated = true;
-            vessel = bridge.ActiveVessel;
-            MissionManager.Instance?.EnterPhase(MissionPhase.SEPARATION);
-        }
-
-        if (!_towerJettisoned
-            && elapsed >= MercuryRedstoneFlightProfile.EscapeTowerJettisonSeconds)
-        {
-            string? towerId = vessel?.Parts.Parts.FirstOrDefault(part =>
-                part.Definition.HasVehicleRole("escape_tower"))?.InstanceId;
-            if (towerId != null)
-                bridge.DeployPartAsVessel(
-                    towerId,
-                    "Freedom 7 Escape Tower",
-                    new Vector3d(0.0, 1.5, 0.0));
-            _towerJettisoned = true;
-            vessel = bridge.ActiveVessel;
-        }
-
-        if (vessel == null) return;
-        altitude = vessel.GetAltitude(earth);
-        up = (vessel.Position - earth.Position).Normalized;
-        Vector3d surfaceVelocity = vessel.GetSurfaceVelocity(earth);
-        double radialSpeed = surfaceVelocity.Dot(up);
-        double retroEnd = MercuryRedstoneFlightProfile.RetroSequenceSeconds
-            + MercuryRedstoneFlightProfile.RetroBurnDurationSeconds;
-        if (_towerJettisoned)
-        {
-            Vector3d heatShieldTarget = -surfaceVelocity.Normalized;
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation,
-                Vector3d.Up,
-                heatShieldTarget,
-                vessel.AngularVelocity,
-                proportionalGain: 2.4,
-                dampingGain: 1.2);
-        }
-
-        if (!_retroComplete
-            && elapsed >= MercuryRedstoneFlightProfile.RetroSequenceSeconds)
-        {
-            if (elapsed < retroEnd)
-                vessel.Throttle = 1.0;
-            else
-            {
-                vessel.Throttle = 0.0;
-                _retroComplete = true;
-                GD.Print("[HISTORICAL] Freedom 7 retrograde sequence complete.");
-            }
-        }
-
-        if (!_entryAnnounced && radialSpeed < 0.0 && altitude < 100_000.0)
-        {
-            _entryAnnounced = true;
-            bridge.SetWarpIndex(0);
-            MissionManager.Instance?.EnterPhase(MissionPhase.ENTRY);
-        }
-        else if (!_entryAnnounced && elapsed > 180.0)
-        {
-            bridge.SetWarpIndex(2);
-            MissionManager.Instance?.EnterPhase(MissionPhase.COAST);
-        }
-
-        if (_entryAnnounced && altitude < 25_000.0)
-            MissionManager.Instance?.EnterPhase(MissionPhase.AERO_DESCENT);
-
-        if (!_chutesDeployed
-            && radialSpeed < 0.0
-            && altitude <= MercuryRedstoneFlightProfile.DrogueDeployAltitudeM)
-        {
-            _chutesDeployed = vessel.DeployParachutes(earth) > 0;
-            if (_chutesDeployed)
-            {
-                vessel.PitchYawRoll = Vector3d.Zero;
-                GD.Print("[HISTORICAL] Freedom 7 parachute sequence armed.");
-            }
-        }
-
-        if (altitude <= 1.1
-            && !vessel.IsDestroyed
-            && vessel.GetSurfaceVelocity(earth).Magnitude < 1.0)
-        {
-            vessel.PitchYawRoll = Vector3d.Zero;
-            MissionManager.Instance?.EnterPhase(MissionPhase.LANDED);
-            _active = false;
-            bridge.SetWarpIndex(0);
-            GD.Print("[HISTORICAL] Freedom 7 splashdown.");
-        }
+        else
+            ProcessMercury(bridge, vessel, earth, elapsed);
     }
 
     /// <summary>
@@ -1547,96 +1369,11 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         double elapsed)
     {
         Vessel? target = bridge.EnsureGemini8AgenaTarget();
-        double altitude = vessel.GetAltitude(earth);
-        Vector3d up = earth.GetGeodeticUp(vessel.Position);
-        // The Agena's orbit plane: Titan flies into it and stage two steers to stay in it.
-        Vector3d? agenaPlane = target == null ? null
-            : (target.Position - earth.Position).Cross(target.Velocity - earth.Velocity).Normalized;
-        Vector3d downrange = agenaPlane is { } plane
-            ? plane.Cross(up).Normalized
-            : bridge.GetLaunchHeadingDirection();
+        if (target == null) return;
 
-        if (!_geminiStageOneSeparated)
-        {
-            double elevation = Gemini8FlightProfile
-                .ElevationDegrees(elapsed) * MathUtils.DEG_TO_RAD;
-            Vector3d desired = AttitudeGuidance.AimFromElevation(
-                up, downrange, elevation);
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation,
-                Vector3d.Up,
-                desired,
-                vessel.AngularVelocity,
-                proportionalGain: 2.5,
-                dampingGain: 1.2);
-            // BECO was propellant depletion, not a clock: burn stage one out, then separate.
-            vessel.Throttle = 1.0;
-            if (double.IsNaN(_geminiBeco)
-                && Gemini8FlightProfile.IsStageOneDepleted(vessel, earth, elapsed))
-                _geminiBeco = elapsed;
-            if (!double.IsNaN(_geminiBeco)
-                && elapsed >= _geminiBeco + Gemini8FlightProfile.StagingDelaySeconds)
-            {
-                bridge.TriggerStaging();
-                _geminiStageOneSeparated = true;
-                vessel = bridge.ActiveVessel ?? vessel;
-                vessel.Throttle = 1.0;
-                MissionManager.Instance?.EnterPhase(MissionPhase.SEPARATION);
-                GD.Print("[HISTORICAL] GLV-8 BECO and Stage I separation.");
-            }
-            return;
-        }
-
-        if (!_meco)
-        {
-            // Closed-loop stage-two insertion into the Agena plane; cut on the flown periapsis
-            // or at burnout. The open-loop program stalled at 115 km and fell back.
-            Vector3d desired = ClosedLoopInsertionGuidance.ComputeAim(vessel, earth,
-                Gemini8FlightProfile.InsertionAltitudeM, downrange, agenaPlane);
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation,
-                Vector3d.Up,
-                desired,
-                vessel.AngularVelocity,
-                proportionalGain: Gemini8FlightProfile.StageTwoProportionalGain(vessel.GetPitchYawAngularAuthority(earth)),
-                dampingGain: Gemini8FlightProfile.StageTwoDampingGain(vessel.GetPitchYawAngularAuthority(earth)));
-            vessel.Throttle = 1.0;
-            double sinceBeco = double.IsNaN(_geminiBeco) ? double.PositiveInfinity : elapsed - _geminiBeco;
-            if (ClosedLoopInsertionGuidance.IsInserted(vessel, earth,
-                    Gemini8FlightProfile.MinimumInsertionPeriapsisM, bridge.Universe.CurrentTime)
-                || Gemini8FlightProfile.IsStageTwoBurnedOut(vessel, earth, sinceBeco))
-            {
-                _meco = true;
-                vessel.Throttle = 0.0;
-                vessel.PitchYawRoll = Vector3d.Zero;
-                MissionManager.Instance?.EnterPhase(MissionPhase.MECO);
-                GD.Print("[HISTORICAL] GLV-8 SECO.");
-            }
-            return;
-        }
-
-        if (!_separated
-            && elapsed >= Gemini8FlightProfile.SpacecraftSeparationSeconds)
-        {
-            bridge.TriggerStaging();
-            _separated = true;
-            vessel = bridge.ActiveVessel ?? vessel;
-            vessel.SASEnabled = false;
-            MissionManager.Instance?.EnterPhase(MissionPhase.ORBIT);
-            GD.Print("[HISTORICAL] Spacecraft 8 separated in rendezvous orbit.");
-        }
-        if (!_separated || target == null) return;
-
-        // Rendezvous on OAMS translation thrusters: terminal phase initiation, a
-        // mid-transfer correction, then braking and a final approach to a real capture.
-        if (!_rendezvousConfigured)
-        {
-            RunGeminiIntercept(bridge, vessel, target, earth);
-            return;
-        }
         if (!_docked && !_undocked)
         {
-            RunGeminiProximity(bridge, vessel, target, earth);
+            ChaseTheAgena(bridge, vessel, target, earth, elapsed);
             if (!_docked) return;
         }
 
@@ -1775,8 +1512,8 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         if (_retroComplete && vessel.GetAltitude(earth) < 400_000.0)
             vessel.PitchYawRoll = CapsuleEntryGuidance.ComputeCommand(vessel, earth);
 
-        altitude = vessel.GetAltitude(earth);
-        up = (vessel.Position - earth.Position).Normalized;
+        double altitude = vessel.GetAltitude(earth);
+        var up = (vessel.Position - earth.Position).Normalized;
         Vector3d surfaceVelocity = vessel.GetSurfaceVelocity(earth);
         double radialSpeed = surfaceVelocity.Dot(up);
         if (!_entryAnnounced
@@ -2053,97 +1790,6 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         GD.Print($"[HISTORICAL] Eagle landed at {latitude:F4} N {longitude:F4} E, {descent.TouchdownSpeedMps:F2} m/s, "
             + $"{(universe.CurrentTime - _startTime) / 3_600.0:F3} h after liftoff and a {descent.BurnSeconds:F0} s powered descent.");
     }
-
-    private void RunGeminiIntercept(SimulationBridge bridge, Vessel gemini, Vessel agena, CelestialBody earth)
-    {
-        var universe = bridge.Universe;
-        const double standoffM = 500.0;
-        if (_geminiTpi == null)
-        {
-            _geminiTpi = RendezvousPlanner.PlanIntercept(earth.GM, Osculating(gemini, earth, universe.CurrentTime),
-                Osculating(agena, earth, universe.CurrentTime), universe.CurrentTime + 600.0, 6.0 * 3_600.0,
-                standoffM);
-            GD.Print($"[HISTORICAL] Gemini TPI planned in {(_geminiTpi.BurnTime - universe.CurrentTime) / 60.0:F0} min "
-                + $"({_geminiTpi.TotalDeltaVMps:F0} m/s with braking).");
-        }
-        if (_geminiBurn == null)
-        {
-            // The OAMS TPI is a several-minute burn: centre it on the impulsive epoch.
-            double ignition = _geminiBurnIndex == 0
-                ? _geminiTpi.BurnTime - RendezvousPlanner.HalfBurnSeconds(gemini, _geminiTpi.InitiationDeltaV.Magnitude)
-                : 0.5 * (_geminiTpi.BurnTime + _geminiTpi.ArrivalTime);
-            double untilIgnition = ignition - universe.CurrentTime;
-            // The coast is integrated with oblateness and drag; replan the TPI from the flown
-            // states 15 min out so it does not pay for the two-body prediction error.
-            if (_geminiBurnIndex == 0 && !_geminiTpiReplanned && untilIgnition <= 900.0)
-            {
-                _geminiTpi = RendezvousPlanner.PlanIntercept(earth.GM, Osculating(gemini, earth, universe.CurrentTime),
-                    Osculating(agena, earth, universe.CurrentTime), universe.CurrentTime + 300.0, 1_800.0, standoffM);
-                _geminiTpiReplanned = true;
-                return;
-            }
-            if (untilIgnition > 0.0)
-            {
-                bridge.SetWarpIndex(untilIgnition > 3_600.0 ? 7 : untilIgnition > 600.0 ? 5 : untilIgnition > 60.0 ? 3 : 0);
-                return;
-            }
-            bridge.SetWarpIndex(0);
-            var aim = RendezvousPlanner.AimPosition(Osculating(agena, earth, universe.CurrentTime), earth.GM,
-                _geminiTpi.ArrivalTime, standoffM);
-            _geminiBurn = new TranslationLambertBurn(aim, _geminiTpi.ArrivalTime, universe.CurrentTime,
-                (gemini.Position - earth.Position).Cross(gemini.Velocity - earth.Velocity));
-            _apolloGuidedBurnLastTime = universe.CurrentTime;
-        }
-        if (!_geminiBurn.IsFinished)
-        {
-            bridge.SetWarpIndex(0);
-            gemini.IsOnRails = false;
-            gemini.OrbitalState = null;
-            _geminiBurn.Advance(gemini, earth, GuidedBurnStep(universe), universe.CurrentTime);
-            if (!_geminiBurn.IsFinished) return;
-            if (_geminiBurn.Status == TranslationBurnStatus.Blocked)
-                GD.PrintErr($"[HISTORICAL] Gemini OAMS burn stopped: {_geminiBurn.BlockReason}");
-            GD.Print($"[HISTORICAL] Gemini {(_geminiBurnIndex == 0 ? "TPI" : "transfer correction")}: "
-                + $"{_geminiBurn.BurnSeconds:F1} s on OAMS.");
-            _geminiBurnIndex++;
-            if (_geminiBurnIndex < 2) _geminiBurn = null;
-            return;
-        }
-        double range = (gemini.Position - agena.Position).Magnitude;
-        if (range > ProximityApproach.HandoverRangeM(gemini, _geminiTpi.BrakingDeltaV.Magnitude))
-        {
-            bridge.SetWarpIndex(range > 60_000.0 ? 4 : 2);
-            return;
-        }
-        bridge.SetWarpIndex(0);
-        _rendezvousConfigured = true;
-        _geminiProximity = new ProximityApproach();
-        MissionManager.Instance?.EnterPhase(MissionPhase.ORBIT);
-        GD.Print($"[HISTORICAL] Rendezvous: {range:F0} m from Agena 5003; braking and final approach.");
-    }
-
-    private void RunGeminiProximity(SimulationBridge bridge, Vessel gemini, Vessel agena, CelestialBody earth)
-    {
-        bridge.SetWarpIndex(0);
-        gemini.IsOnRails = false;
-        gemini.OrbitalState = null;
-        agena.IsOnRails = false;
-        agena.OrbitalState = null;
-        var geminiPort = gemini.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("gemini_docking_port"));
-        var agenaPort = agena.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("agena_target_docking_port"));
-        if (geminiPort == null || agenaPort == null) return;
-        _geminiProximity ??= new ProximityApproach();
-        _geminiProximity.Advance(gemini, geminiPort, agena, agenaPort, earth);
-        if (!_geminiProximity.IsOnFinalApproach || _geminiProximity.PortDistanceM > 0.65) return;
-        var attempt = bridge.Universe.TryDock(agena.Id, agenaPort.InstanceId, gemini.Id, geminiPort.InstanceId,
-            "gemini8-agena-docking");
-        if (!attempt.Succeeded) return;
-        _docked = true;
-        gemini.TranslationCommand = Vector3d.Zero;
-        gemini.PitchYawRoll = Vector3d.Zero;
-        GD.Print("[HISTORICAL] First docking achieved with Agena 5003.");
-    }
-
     private static OrbitalElements Osculating(Vessel vessel, CelestialBody earth, double epoch) =>
         OrbitalElements.FromStateVector(vessel.Position - earth.Position, vessel.Velocity - earth.Velocity,
             earth.GM, earth.Id, epoch);
@@ -2164,178 +1810,5 @@ public partial class HistoricalFlightProfileController : Node, IResumedGuidance
         const double gain = 4.0;
         return new Vector3d(System.Math.Clamp(-gain * rate.X, -1.0, 1.0),
             System.Math.Clamp(-gain * rate.Z, -1.0, 1.0), System.Math.Clamp(-gain * rate.Y, -1.0, 1.0));
-    }
-
-    private void ProcessMercuryAtlas(
-        SimulationBridge bridge,
-        Vessel vessel,
-        CelestialBody earth,
-        double elapsed)
-    {
-        double altitude = vessel.GetAltitude(earth);
-        Vector3d up = earth.GetGeodeticUp(vessel.Position);
-        Vector3d downrange = bridge.GetLaunchHeadingDirection();
-
-        if (!_meco)
-        {
-            double elevation = MercuryAtlasFlightProfile
-                .ElevationDegrees(elapsed) * MathUtils.DEG_TO_RAD;
-            Vector3d target = AttitudeGuidance.AimFromElevation(
-                up, downrange, elevation);
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation,
-                Vector3d.Up,
-                target,
-                vessel.AngularVelocity,
-                proportionalGain: 2.6,
-                dampingGain: 1.2);
-            vessel.Throttle = _boosterPackageJettisoned
-                ? MercuryAtlasFlightProfile.SustainerThrottle(vessel.TotalMass)
-                : 1.0;
-
-            if (!_boosterPackageJettisoned
-                && elapsed >= MercuryAtlasFlightProfile
-                    .BoosterEngineCutoffSeconds)
-            {
-                string? packageId = vessel.Parts.Parts.FirstOrDefault(part =>
-                    part.Definition.HasVehicleRole(
-                        "booster_engine_package"))?.InstanceId;
-                if (packageId != null)
-                    bridge.DeployPartAsVessel(
-                        packageId,
-                        "Atlas 109-D Booster Package",
-                        new Vector3d(0.0, -0.8, 0.0));
-                _boosterPackageJettisoned = true;
-                GD.Print("[HISTORICAL] MA-6 BECO; YLR-89 package jettisoned.");
-            }
-
-            if (!_towerJettisoned
-                && elapsed >= MercuryAtlasFlightProfile.TowerJettisonSeconds)
-            {
-                string? towerId = vessel.Parts.Parts.FirstOrDefault(part =>
-                    part.Definition.HasVehicleRole("escape_tower"))?.InstanceId;
-                if (towerId != null)
-                    bridge.DeployPartAsVessel(
-                        towerId,
-                        "Friendship 7 Escape Tower",
-                        new Vector3d(0.0, 1.5, 0.0));
-                _towerJettisoned = true;
-                GD.Print("[HISTORICAL] MA-6 escape tower released.");
-            }
-
-            if (elapsed >= MercuryAtlasFlightProfile
-                    .SustainerEngineCutoffSeconds)
-            {
-                _meco = true;
-                vessel.Throttle = 0.0;
-                vessel.PitchYawRoll = Vector3d.Zero;
-                MissionManager.Instance?.EnterPhase(MissionPhase.MECO);
-                GD.Print("[HISTORICAL] MA-6 SECO.");
-            }
-            return;
-        }
-
-        if (!_separated
-            && elapsed >= MercuryAtlasFlightProfile
-                .SpacecraftSeparationSeconds)
-        {
-            bridge.TriggerStaging();
-            _separated = true;
-            vessel = bridge.ActiveVessel ?? vessel;
-            vessel.SASEnabled = false;
-            MissionManager.Instance?.EnterPhase(MissionPhase.ORBIT);
-            GD.Print("[HISTORICAL] Friendship 7 separated; orbital coast.");
-        }
-
-        if (!_separated) return;
-        altitude = vessel.GetAltitude(earth);
-        up = (vessel.Position - earth.Position).Normalized;
-        Vector3d surfaceVelocity = vessel.GetSurfaceVelocity(earth);
-        if (surfaceVelocity.MagnitudeSquared > 1e-12)
-        {
-            Vector3d heatShieldTarget = -surfaceVelocity.Normalized;
-            vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-                vessel.Orientation,
-                Vector3d.Up,
-                heatShieldTarget,
-                vessel.AngularVelocity,
-                proportionalGain: 2.2,
-                dampingGain: 1.15);
-        }
-
-        double retroApproach =
-            MercuryAtlasFlightProfile.RetroSequenceSeconds - 60.0;
-        if (!_orbitWarpArmed
-            && elapsed >= MercuryAtlasFlightProfile
-                .SpacecraftSeparationSeconds + 20.0
-            && elapsed < retroApproach)
-        {
-            bridge.SetWarpIndex(6);
-            _orbitWarpArmed = bridge.WarpIndex >= 6;
-        }
-        else if (_orbitWarpArmed && elapsed >= retroApproach)
-        {
-            bridge.SetWarpIndex(0);
-            _orbitWarpArmed = false;
-        }
-
-        double retroEnd = MercuryAtlasFlightProfile.RetroSequenceSeconds
-            + MercuryAtlasFlightProfile.RetroBurnDurationSeconds;
-        if (!_retroComplete
-            && elapsed >= MercuryAtlasFlightProfile.RetroSequenceSeconds)
-        {
-            bridge.SetWarpIndex(0);
-            _orbitWarpArmed = false;
-            MissionManager.Instance?.EnterPhase(MissionPhase.RETRO_BURN);
-
-            if (elapsed < retroEnd)
-                vessel.Throttle = 1.0;
-            else
-            {
-                vessel.Throttle = 0.0;
-                _retroComplete = true;
-                MissionManager.Instance?.EnterPhase(MissionPhase.COAST);
-                GD.Print(
-                    "[HISTORICAL] Friendship 7 retrofire complete; "
-                    + "retropack retained for entry.");
-            }
-        }
-
-        double radialSpeed = surfaceVelocity.Dot(up);
-        if (!_entryAnnounced
-            && _retroComplete
-            && radialSpeed < 0.0
-            && altitude <= MercuryAtlasFlightProfile.EntryInterfaceAltitudeM)
-        {
-            _entryAnnounced = true;
-            bridge.SetWarpIndex(0);
-            MissionManager.Instance?.EnterPhase(MissionPhase.ENTRY);
-        }
-
-        if (_entryAnnounced && altitude < 25_000.0)
-            MissionManager.Instance?.EnterPhase(MissionPhase.AERO_DESCENT);
-
-        if (!_chutesDeployed
-            && radialSpeed < 0.0
-            && altitude <= MercuryAtlasFlightProfile.DrogueDeployAltitudeM)
-        {
-            _chutesDeployed = vessel.DeployParachutes(earth) > 0;
-            if (_chutesDeployed)
-            {
-                vessel.PitchYawRoll = Vector3d.Zero;
-                GD.Print("[HISTORICAL] Friendship 7 parachute sequence armed.");
-            }
-        }
-
-        if (altitude <= 1.1
-            && !vessel.IsDestroyed
-            && vessel.GetSurfaceVelocity(earth).Magnitude < 1.0)
-        {
-            vessel.PitchYawRoll = Vector3d.Zero;
-            MissionManager.Instance?.EnterPhase(MissionPhase.LANDED);
-            _active = false;
-            bridge.SetWarpIndex(0);
-            GD.Print("[HISTORICAL] Friendship 7 splashdown.");
-        }
     }
 }

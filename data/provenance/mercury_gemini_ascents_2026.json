@@ -1,0 +1,214 @@
+{
+  "manifestId": "mercury-gemini-ascents-2026",
+  "records": [
+    {
+      "dataId": "mercury-redstone3-pitch-program",
+      "field": "finalElevationDeg",
+      "status": "calibrated",
+      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3: pitch program from 90 to 41 degrees between T+24 and T+132 s; the tables of other Redstone flights end at 45 degrees",
+      "accessedDate": "2026-12-28",
+      "variant": "MR-3",
+      "conditions": "One number fitted to the flown apogee of 187.5 km. The published speeds over the ground and in space, 6,550 and 7,530 ft/s, give a flight-path angle of 45.7 degrees at cutoff, which agrees. Landing place, max q, cutoff speed and splash time were not fitted.",
+      "uncertainty": "±1 degree",
+      "value": 45.0
+    },
+    {
+      "dataId": "mercury-atlas6-pitch-over",
+      "field": "pitchOverDeg",
+      "status": "calibrated",
+      "source": "ExosphereSimulation.Tests/MercuryGeminiFlownAscentTests.cs; NASA SP-4012 vol. II for the events",
+      "accessedDate": "2026-12-28",
+      "variant": "MA-6",
+      "conditions": "Pitch-over between T+15 and T+30 s that starts the gravity turn. Chosen in steps of two degrees as the one that leaves most propellant at the sustainer cutoff. No flown value was fitted.",
+      "uncertainty": "±3 degrees leave less than 200 kg of difference",
+      "value": 28.0
+    },
+    {
+      "dataId": "gemini8-titan2-pitch-over",
+      "field": "pitchOverDeg",
+      "status": "calibrated",
+      "source": "NTRS 19660020347: a three-step pitch program from about T+20 s that approximates a gravity turn",
+      "accessedDate": "2026-12-28",
+      "variant": "GLV-8",
+      "conditions": "Pitch-over between T+20 and T+35 s. Chosen in steps of one degree as the one that leaves most propellant at SECO. No flown value was fitted.",
+      "uncertainty": "±2 degrees",
+      "value": 20.0
+    },
+    {
+      "dataId": "mercury-capsule",
+      "field": "capsuleAxialForceCoefficient",
+      "status": "derived",
+      "source": "Modified Newtonian flow over the spherical heat shield (radius 80 in, base 74.5 in, NASA SP-4001 drawings) with a stagnation pressure coefficient of 1.84",
+      "accessedDate": "2026-12-28",
+      "variant": "Freedom 7 and Friendship 7, blunt end forward, with or without the retro pack",
+      "conditions": "Constant over Mach. Its measured counterpart is lower below Mach 1, where the parachutes are already the larger drag.",
+      "uncertainty": "±8% above Mach 3; ±25% below Mach 1",
+      "value": 1.64
+    },
+    {
+      "dataId": "mercury-spacecraft",
+      "field": "retroAttitudeDeg",
+      "status": "published",
+      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3; NASA SP-4201 chapter 11",
+      "accessedDate": "2026-12-28",
+      "variant": "Mercury spacecraft",
+      "conditions": "Blunt end forward, small end 34 degrees below the horizon",
+      "uncertainty": "±1 degree",
+      "value": 34.0
+    },
+    {
+      "dataId": "mercury-spacecraft",
+      "field": "retroMotorIntervalS",
+      "status": "published",
+      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3; https://en.wikipedia.org/wiki/Mercury-Atlas_6",
+      "accessedDate": "2026-12-28",
+      "variant": "Mercury spacecraft",
+      "conditions": "Three motors of 10 s, lit 5 s apart",
+      "uncertainty": "±0.5 s",
+      "value": 5.0
+    },
+    {
+      "dataId": "mercury-spacecraft",
+      "field": "retroPackJettisonDelayS",
+      "status": "published",
+      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+      "accessedDate": "2026-12-28",
+      "variant": "Freedom 7",
+      "conditions": "Pack off 60 s after the first motor: 5:15 and 6:15",
+      "uncertainty": "±1 s",
+      "value": 60.0
+    },
+    {
+      "dataId": "mercury-redstone3-freedom7",
+      "field": "coastPitchDeg",
+      "status": "published",
+      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+      "accessedDate": "2026-12-28",
+      "variant": "MR-3",
+      "conditions": "Small end 14 degrees below the horizon between turnaround and retro attitude",
+      "uncertainty": "±2 degrees",
+      "value": 14.0
+    },
+    {
+      "dataId": "mercury-separation-rings",
+      "field": "separationImpulseNs",
+      "status": "derived",
+      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3: the posigrade rockets gave 15 ft/s",
+      "accessedDate": "2026-12-28",
+      "variant": "MR-3 and MA-6",
+      "conditions": "5,000 N s shared by spacecraft and spent stage in proportion to their masses; the orbit cutoff of MA-6 counts the 3.7 m/s that the spacecraft gets",
+      "uncertainty": "±15%",
+      "value": 5000.0
+    },
+    {
+      "dataId": "cape_canaveral_lc5",
+      "field": "launchHeadingDeg",
+      "status": "derived",
+      "source": "NASA SP-4001 appendix 3 and https://en.wikipedia.org/wiki/Mercury-Redstone_3: landing at 27 deg 13.7 min N, 75 deg 53 min W, 263 nautical miles from the pad",
+      "accessedDate": "2026-12-28",
+      "variant": "MR-3",
+      "conditions": "Heading at liftoff whose flight ends on the published bearing of 105.2 degrees from the pad to the landing place. The turning Earth bends the ground track 1.3 degrees to the south, so the bearing is an input; the range along it is not.",
+      "uncertainty": "±0.5 degree",
+      "value": 103.9
+    },
+    {
+      "dataId": "cape_canaveral_lc19",
+      "field": "launchHeadingDeg",
+      "status": "published",
+      "source": "Gemini VIII press kit, NTRS 19660026037: biased launch azimuth 98.8 degrees",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "Azimuth at liftoff; the second stage steers into the plane of the target",
+      "uncertainty": "±0.1 degree",
+      "value": 98.8
+    },
+    {
+      "dataId": "mission-gemini8-1966",
+      "field": "targetInclinationDeg",
+      "status": "published",
+      "source": "Gemini VIII press kit, NTRS 19660026037",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8 and GATV 5003",
+      "conditions": "Planned inclination of both orbits; the spacecraft was tracked at 28.9 degrees",
+      "uncertainty": "±0.03 degree",
+      "value": 28.87
+    },
+    {
+      "dataId": "mercury-spacecraft",
+      "field": "coastDeadBandDeg",
+      "status": "estimated",
+      "source": "The orbit mode of the automatic stabilization system let the capsule drift a few degrees between pulses (NASA SP-4201)",
+      "accessedDate": "2026-12-28",
+      "variant": "Friendship 7",
+      "conditions": "Dead band of the simulated control on the long coast",
+      "uncertainty": "±3 degrees",
+      "value": 5.0
+    },
+    {
+      "dataId": "gemini8-rendezvous",
+      "field": "coellipticSeconds",
+      "status": "published",
+      "source": "NASA SP-4203 chapter 13-6, https://www.nasa.gov/wp-content/uploads/static/history/SP-4203/ch13-6.htm: 3:48:10",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "Coelliptic manoeuvre, 18 m/s flown",
+      "uncertainty": "±1 s",
+      "value": 13690.0
+    },
+    {
+      "dataId": "gemini8-rendezvous",
+      "field": "phaseAdjustSeconds",
+      "status": "derived",
+      "source": "Gemini VIII press kit, NTRS 19660026037: planned at 2:18:52 near the second apogee; flown there with 49 ft/s",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "Epoch of the phase adjustment",
+      "uncertainty": "±60 s",
+      "value": 8305.0
+    },
+    {
+      "dataId": "gemini8-rendezvous",
+      "field": "heightUnderTargetM",
+      "status": "published",
+      "source": "NASA SP-4203 chapter 13-6, https://www.nasa.gov/wp-content/uploads/static/history/SP-4203/ch13-6.htm; Gemini VIII press kit, NTRS 19660026037",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "Coelliptic orbit under the Agena",
+      "uncertainty": "±1 km",
+      "value": 28000.0
+    },
+    {
+      "dataId": "gemini8-rendezvous",
+      "field": "trailingDistanceM",
+      "status": "calibrated",
+      "source": "Gemini VIII press kit, NTRS 19660026037 plans 275 km; NASA SP-4203 chapter 13-6, https://www.nasa.gov/wp-content/uploads/static/history/SP-4203/ch13-6.htm has the terminal phase at 5:14:56 instead of 5:03:47",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "One number fitted to the epoch of the terminal phase. Manoeuvre speeds, rendezvous and docking times were not fitted; the docking follows the length of the formation flight.",
+      "uncertainty": "±15 km",
+      "value": 320000.0
+    },
+    {
+      "dataId": "gemini8-rendezvous",
+      "field": "insertionTrailDeg",
+      "status": "derived",
+      "source": "Gemini VIII press kit, NTRS 19660026037: 171 miles behind at 3:48:11 and catch-up rates of 6.68 and 4.51 degrees per revolution",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "Angle behind the Agena at insertion, 1,965 km",
+      "uncertainty": "±0.3 degree",
+      "value": 16.9
+    },
+    {
+      "dataId": "gemini8-rendezvous",
+      "field": "insertionArcDeg",
+      "status": "derived",
+      "source": "Inertial arc of the simulated GLV-8 ascent",
+      "accessedDate": "2026-12-28",
+      "variant": "GT-8",
+      "conditions": "Places the Agena at liftoff so that the trail at insertion is right",
+      "uncertainty": "±0.3 degree",
+      "value": 9.0
+    }
+  ]
+}

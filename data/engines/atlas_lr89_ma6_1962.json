@@ -6,10 +6,10 @@
   "fuel": "RP-1",
   "oxidizer": "LOX",
   "mixtureRatioOxidizerToFuel": 2.25,
-  "ratedThrustSeaLevelN": 667200,
-  "ratedThrustVacuumN": 730000,
+  "ratedThrustSeaLevelN": 687250,
+  "ratedThrustVacuumN": 781470,
   "specificImpulseSeaLevelS": 248,
-  "specificImpulseVacuumS": 271,
+  "specificImpulseVacuumS": 282,
   "chamberPressurePa": 3998959,
   "minimumThrottle": 1.0,
   "maximumThrottle": 1.0,
@@ -28,14 +28,14 @@
     {
       "ambientPressurePa": 101325,
       "throttle": 1.0,
-      "thrustN": 667200,
+      "thrustN": 687250,
       "specificImpulseS": 248
     },
     {
       "ambientPressurePa": 0,
       "throttle": 1.0,
-      "thrustN": 730000,
-      "specificImpulseS": 271
+      "thrustN": 781470,
+      "specificImpulseS": 282
     }
   ]
 }

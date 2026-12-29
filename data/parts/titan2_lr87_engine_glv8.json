@@ -11,7 +11,7 @@
   "drag_coefficient": 0.25,
   "heat_tolerance": 1450,
   "thrust_sl": 1912740,
-  "thrust_vac": 2100000,
+  "thrust_vac": 2194600,
   "isp_sl": 258,
   "isp_vac": 296,
   "gimbal_range": 5,

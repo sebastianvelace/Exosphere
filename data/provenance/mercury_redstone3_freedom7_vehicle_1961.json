@@ -18,10 +18,10 @@
     },
     {
       "dataId": "redstone-a7-mr3-1961", "field": "ratedThrustVacuumN",
-      "status": "estimated", "source": "NASA published sea-level thrust and Exosphere pressure-performance estimate",
-      "accessedDate": "2026-07-28", "variant": "Mercury-Redstone A-7",
-      "conditions": "vacuum extrapolation for the sea-level nozzle",
-      "uncertainty": "±8%; no cited NASA vacuum rating"
+      "status": "derived", "source": "enginehistory.org engine data tables (Rocketdyne A-7, LR-89-5, LR-105): 82,977 lbf at sea level and 93,565 lbf in vacuum",
+      "accessedDate": "2026-12-28", "variant": "Mercury-Redstone A-7",
+      "conditions": "394 kN: the 347 kN sea-level rating plus the 47.1 kN difference between the two published ratings, which is the pressure on the nozzle exit",
+      "uncertainty": "±3%"
     },
     {
       "dataId": "redstone-a7-mr3-1961", "field": "specificImpulseSeaLevelS",
@@ -32,9 +32,9 @@
     },
     {
       "dataId": "redstone-a7-mr3-1961", "field": "specificImpulseVacuumS",
-      "status": "estimated", "source": "NASA vehicle performance; Exosphere engineering estimate",
-      "accessedDate": "2026-07-28", "variant": "Mercury-Redstone A-7",
-      "conditions": "vacuum at rated thrust",
+      "status": "derived", "source": "enginehistory.org engine data tables (Rocketdyne A-7, LR-89-5, LR-105): 235 to 265 s between sea level and vacuum for the A series; the value follows from the vacuum thrust at the mass flow of the sea-level rating",
+      "accessedDate": "2026-12-28", "variant": "Mercury-Redstone A-7",
+      "conditions": "244.2 s = 215 s x 394 / 347",
       "uncertainty": "±7 s"
     },
     {
@@ -102,17 +102,17 @@
     },
     {
       "dataId": "mercury_capsule_freedom7", "field": "massDryKg",
-      "status": "calibrated", "source": "NASA integrated spacecraft mass and Exosphere retro-package allocation",
-      "accessedDate": "2026-07-28", "variant": "Freedom 7 spacecraft 7",
-      "conditions": "1,715.5 kg capsule allocation excluding the attached retro package and its solid propellant",
-      "uncertainty": "component allocation ±15%; integrated spacecraft mass closes exactly to the published value"
+      "status": "derived", "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3 : spacecraft 7 weighed 4,040 lb at launch with its tower and 2,316 lb at landing",
+      "accessedDate": "2026-12-28", "variant": "Freedom 7 spacecraft 7",
+      "conditions": "1,163.5 kg: launch weight less tower, retro pack, separation ring, control propellant and crew station items carried by other parts",
+      "uncertainty": "±5% on the allocation between parts; the launch weight closes"
     },
     {
       "dataId": "mercury_capsule_freedom7", "field": "integratedSpacecraftMassKg",
-      "status": "published", "source": "NASA Historical Data Book Volume II, Mercury mission table",
-      "accessedDate": "2026-07-28", "variant": "Freedom 7 spacecraft 7",
-      "conditions": "capsule, retro package and loaded retro propellant total 1,832.5 kg",
-      "uncertainty": "published table precision ±0.1 kg"
+      "status": "published", "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3 (launch weight 4,040 lb = 1,832.5 kg, tower included)",
+      "accessedDate": "2026-12-28", "variant": "Freedom 7 spacecraft 7",
+      "conditions": "the escape tower, the retro pack and the separation ring are part of this weight",
+      "uncertainty": "published to 1 lb"
     },
     {
       "dataId": "mercury_capsule_freedom7", "field": "parachuteSequence",
@@ -137,17 +137,17 @@
     },
     {
       "dataId": "mercury_retro_pack_freedom7", "field": "massAndPropellantKg",
-      "status": "estimated", "source": "NASA published integrated spacecraft mass and retrofire event; Exosphere allocation",
-      "accessedDate": "2026-07-28", "variant": "Freedom 7 retrograde package",
-      "conditions": "70 kg dry package plus 47 kg aggregate solid propellant",
-      "uncertainty": "±30%; component split is not published in the cited mission sources"
+      "status": "derived", "source": "https://en.citizendium.org/wiki/Project_Mercury (table of spacecraft weights): 2,986 lb in orbit, 2,815 lb after retrofire and 2,698 lb at entry on MA-6; https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+      "accessedDate": "2026-12-28", "variant": "Freedom 7 retrograde package",
+      "conditions": "53 kg of case and straps and 73 kg of propellant for three motors: 171 lb between the published weights in orbit and after retrofire, less about 10 lb of control peroxide, shared with Freedom 7, which used the same pack",
+      "uncertainty": "±15%: the published weights include control propellant and are rounded"
     },
     {
       "dataId": "mercury_retro_pack_freedom7", "field": "thrustAndBurn",
-      "status": "estimated", "source": "NASA mission retrofire timing; Exosphere public-data reconstruction",
-      "accessedDate": "2026-07-28", "variant": "Freedom 7 three-motor aggregate",
-      "conditions": "13.5 kN aggregate thrust for a ten-second retro sequence",
-      "uncertainty": "±30%; no proprietary motor acceptance data used"
+      "status": "derived", "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3 and https://en.wikipedia.org/wiki/Mercury-Atlas_6: three motors, 10 s each, lit 5 s apart. Smithsonian, https://www.airandspace.si.edu/collection-objects/rocket-motor-solid-fuel-mercury-retro-also-designated-te-316/nasm_A19731457000 : about 1,000 lbf for ten seconds per motor",
+      "accessedDate": "2026-12-28", "variant": "Freedom 7 three-motor aggregate",
+      "conditions": "5,846 N for 10 s and 245 s per motor. With the published weights this gives 434 ft/s, not the 550 ft/s of the secondary sources, which would need 3 x 115 lb of propellant at this specific impulse and lands Friendship 7 1,040 km short; the impulse was chosen inside the bounds of weights and thrust with the MA-6 landing in view",
+      "uncertainty": "±12% on the total impulse; ±15 s on the specific impulse"
     },
     {
       "dataId": "mercury_escape_tower_freedom7", "field": "axialDragCoefficient",
@@ -159,23 +159,23 @@
     {
       "dataId": "mercury_redstone_propellant_stage", "field": "propellantMassKg",
       "status": "estimated", "source": "NASA launch mass, thrust and burn duration; Exosphere component mass closure",
-      "accessedDate": "2026-07-28", "variant": "Mercury-Redstone 3",
+      "accessedDate": "2026-12-28", "variant": "Mercury-Redstone 3",
       "conditions": "23,700 kg combined liquid fuel and oxidizer",
       "uncertainty": "±4%; detailed loading is not published in the cited summary"
     },
     {
       "dataId": "mercury-redstone3-freedom7-1961-05-05", "field": "componentMassAllocation",
       "status": "calibrated", "source": "NASA complete launch mass and spacecraft mass; Exosphere component allocation",
-      "accessedDate": "2026-07-28", "variant": "Mercury-Redstone 3",
+      "accessedDate": "2026-12-28", "variant": "Mercury-Redstone 3",
       "conditions": "individual tower, adapter, airframe and engine masses close exactly to the 29,931 kg published total",
       "uncertainty": "individual allocations ±25%; aggregate launch mass exact to source precision"
     },
     {
       "dataId": "cape_canaveral_lc5", "field": "geodeticLocation",
       "status": "estimated", "source": "NASA identification of LC-5 as the Freedom 7 launch site; public geospatial placement",
-      "accessedDate": "2026-07-28", "variant": "Cape Canaveral Launch Complex 5",
+      "accessedDate": "2026-12-28", "variant": "Cape Canaveral Launch Complex 5",
       "conditions": "WGS84-like latitude/longitude used by the offline Earth model",
-      "uncertainty": "±100 m"
+      "uncertainty": "±100 m; the launch heading has its own record"
     },
     {
       "dataId": "alan-b-shepard-jr", "field": "crewIdentity",

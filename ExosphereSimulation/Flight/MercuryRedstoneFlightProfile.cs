@@ -9,31 +9,33 @@ public static class MercuryRedstoneFlightProfile
     public const string Id = "mercury-redstone3-suborbital";
     public const double MainEngineCutoffSeconds = 142.0;
     public const double SpacecraftSeparationSeconds = 152.5;
-    public const double EscapeTowerJettisonSeconds = 154.0;
-    public const double RetroSequenceSeconds = 284.0;
-    public const double RetroBurnDurationSeconds = 10.0;
+    public const double EscapeTowerJettisonSeconds = 142.5;
+    public const double TowerJettisonDelaySeconds = EscapeTowerJettisonSeconds - MainEngineCutoffSeconds;
+    public const double SeparationDelaySeconds = SpacecraftSeparationSeconds - MainEngineCutoffSeconds;
+    public const double RetroAttitudeSeconds = 284.0;
+    public const double RetrofireSeconds = 315.0;
     public const double DrogueDeployAltitudeM = 6_705.6;
     public const double MainDeployAltitudeM = 3_048.0;
     public const double HistoricalSplashdownSeconds = 922.0;
 
-    /// <summary>
-    /// Total pitch-over (degrees from vertical) at A-7 cutoff. 38° reproduces the published
-    /// arc (187 km apogee, 487 km range, 15:22 flight); the earlier 40° flew flatter and
-    /// stopped at 179 km, below the mission's own historical apogee objective.
-    /// </summary>
-    public const double PitchOverDegrees = 38.0;
+    /// <summary>Freedom 7 after separation: 14 degrees nose down on the coast, then the retro attitude at 4:44.</summary>
+    public static readonly MercuryFlightPlan Spacecraft = new(
+        CoastPitchDegrees: 14.0, RetroAttitudeSeconds, RetrofireSeconds, KeepsRetroPack: false, DrogueDeployAltitudeM);
 
-    /// <summary>Commanded elevation above the local horizon during the A-7 burn.</summary>
+    /// <summary>Pitch program of the flight: from the pad's vertical at T+24 s to its last angle at T+132 s.</summary>
+    public const double PitchProgramStartSeconds = 24.0;
+    public const double PitchProgramEndSeconds = 132.0;
+
+    /// <summary>Last angle of the pitch program above the pad's horizon, space-fixed.</summary>
+    public const double FinalElevationDegrees = 45.0;
+
+    /// <summary>Commanded elevation above the pad's horizon during the A-7 burn.</summary>
     public static double ElevationDegrees(double elapsedSeconds)
     {
         if (!double.IsFinite(elapsedSeconds))
             throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
-        if (elapsedSeconds <= 12.0) return 90.0;
-        double fraction = System.Math.Clamp(
-            (elapsedSeconds - 12.0) / (MainEngineCutoffSeconds - 12.0),
-            0.0,
-            1.0);
-        double smooth = fraction * fraction * (3.0 - 2.0 * fraction);
-        return 90.0 - PitchOverDegrees * smooth;
+        double fraction = System.Math.Clamp((elapsedSeconds - PitchProgramStartSeconds)
+            / (PitchProgramEndSeconds - PitchProgramStartSeconds), 0.0, 1.0);
+        return 90.0 - (90.0 - FinalElevationDegrees) * fraction;
     }
 }

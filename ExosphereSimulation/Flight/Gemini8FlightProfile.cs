@@ -30,6 +30,9 @@ public static class Gemini8FlightProfile
     public const double HistoricalInsertionApogeeM = 271_900.0;
     public const double HistoricalTargetOrbitM = 298_730.0;
 
+    /// <summary>Planned inclination of both orbits; the spacecraft was tracked at 28.9 degrees.</summary>
+    public const double TargetInclinationDeg = 28.87;
+
     /// <summary>Stage-one shutdown to separation (historical BECO T+154.61 s, separation T+155.29 s).</summary>
     public const double StagingDelaySeconds = StageSeparationSeconds - StageOneCutoffSeconds;
 
@@ -44,15 +47,18 @@ public static class Gemini8FlightProfile
             && (vessel.ComputeThrust(earth).Magnitude < 1.0 || elapsedSeconds >= StageOneCutoffSeconds + 30.0);
     }
 
-    /// <summary>
-    /// Stage-two closed-loop insertion target. With the historical stage-one program and a
-    /// propellant-depletion BECO, stage two reaches a ~145 x 152 km orbit at T+347 s (flight:
-    /// 160 x 272 km at T+337.5 s); the model's ascent losses leave no margin for the higher arc.
-    /// </summary>
-    public const double InsertionAltitudeM = 150_000.0;
+    /// <summary>Spacecraft separation after the stage-two cutoff.</summary>
+    public const double SpacecraftSeparationDelaySeconds = SpacecraftSeparationSeconds - StageTwoCutoffSeconds;
 
-    /// <summary>Stage-two cutoff once the flown periapsis clears this altitude.</summary>
-    public const double MinimumInsertionPeriapsisM = 140_000.0;
+    /// <summary>The three-step pitch program of the launcher began about 20 s after liftoff and approximated a gravity turn.</summary>
+    public const double PitchOverStartSeconds = 20.0;
+    public const double PitchOverEndSeconds = 35.0;
+
+    /// <summary>
+    /// Pitch-over that starts the gravity turn: the one that leaves most propellant at the cutoff, in steps
+    /// of one degree. No flown value was fitted.
+    /// </summary>
+    public const double PitchOverDegrees = 20.0;
 
     /// <summary>Stage two has burned out: no thrust once its engine is well past start-up.</summary>
     public static bool IsStageTwoBurnedOut(Vessel vessel, CelestialBody earth, double secondsSinceBeco)
@@ -61,21 +67,6 @@ public static class Gemini8FlightProfile
         return secondsSinceBeco > 20.0 && vessel.ComputeThrust(earth).Magnitude < 1.0;
     }
 
-    /// <summary>
-    /// Stage-two pointing loop natural frequency (rad/s). The LR91 gimbal slews at 4°/s over
-    /// ±5°, so a full reversal takes 2.5 s: the loop is held well inside that bandwidth.
-    /// </summary>
-    public const double StageTwoNaturalFrequencyRadPerS = 0.6;
-
-    /// <summary>Stage-two pointing proportional gain for the live pitch/yaw authority (ωn²/A).</summary>
-    public static double StageTwoProportionalGain(double pitchYawAuthorityRadPerS2) =>
-        StageTwoNaturalFrequencyRadPerS * StageTwoNaturalFrequencyRadPerS
-        / System.Math.Max(1e-6, pitchYawAuthorityRadPerS2);
-
-    /// <summary>Stage-two pointing damping for the live pitch/yaw authority (ζ = 0.8).</summary>
-    public static double StageTwoDampingGain(double pitchYawAuthorityRadPerS2) =>
-        AttitudeGuidance.DampingGainFor(StageTwoProportionalGain(pitchYawAuthorityRadPerS2),
-            System.Math.Max(1e-6, pitchYawAuthorityRadPerS2));
     public const double HistoricalPeakAngularRateDegPerS = 296.0;
     public const double DockedTumbleRateDegPerS = 20.0;
 
@@ -115,27 +106,6 @@ public static class Gemini8FlightProfile
 
     /// <summary>Body rate (rad/s) below which control counts as recovered.</summary>
     public const double ControlRecoveredRateRadPerS = 0.2 * System.Math.PI / 180.0;
-
-    public static double ElevationDegrees(double elapsedSeconds)
-    {
-        if (!double.IsFinite(elapsedSeconds))
-            throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
-        if (elapsedSeconds <= 12.0) return 90.0;
-        if (elapsedSeconds <= StageOneCutoffSeconds)
-            return SmoothStep(
-                90.0, 14.0,
-                12.0, StageOneCutoffSeconds,
-                elapsedSeconds);
-        if (elapsedSeconds <= 220.0)
-            return SmoothStep(
-                14.0, 2.0,
-                StageOneCutoffSeconds, 220.0,
-                elapsedSeconds);
-        return SmoothStep(
-            2.0, -10.0,
-            220.0, StageTwoCutoffSeconds,
-            elapsedSeconds);
-    }
 
     /// <summary>
     /// Calibrated reconstruction of the OAMS-8 failure telemetry. This is an
@@ -182,18 +152,5 @@ public static class Gemini8FlightProfile
         double fraction = System.Math.Clamp(
             (time - startTime) / (endTime - startTime), 0.0, 1.0);
         return startValue + (endValue - startValue) * fraction;
-    }
-
-    private static double SmoothStep(
-        double startValue,
-        double endValue,
-        double startTime,
-        double endTime,
-        double time)
-    {
-        double fraction = System.Math.Clamp(
-            (time - startTime) / (endTime - startTime), 0.0, 1.0);
-        double smooth = fraction * fraction * (3.0 - 2.0 * fraction);
-        return startValue + (endValue - startValue) * smooth;
     }
 }

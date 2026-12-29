@@ -262,28 +262,6 @@
       "value": 1.5
     },
     {
-      "dataId": "mercury-atlas6-pitch-tape",
-      "field": "boosterCutoffElevationDeg",
-      "status": "calibrated",
-      "source": "NASA MA-6 published insertion 161 x 261 km; re-closed on distributed aerodynamics",
-      "accessedDate": "2026-11-03",
-      "variant": "Mercury-Atlas 6 reconstructed pitch tape",
-      "conditions": "elevation above the geodetic horizon at BECO; not the original analog tape",
-      "uncertainty": "insertion residuals -1.5 km perigee, +6.8 km apogee",
-      "value": 23.2
-    },
-    {
-      "dataId": "mercury-atlas6-pitch-tape",
-      "field": "insertionElevationDeg",
-      "status": "calibrated",
-      "source": "NASA MA-6 published insertion 161 x 261 km; re-closed on distributed aerodynamics",
-      "accessedDate": "2026-11-03",
-      "variant": "Mercury-Atlas 6 reconstructed pitch tape",
-      "conditions": "final sustainer-phase elevation; not the original analog tape",
-      "uncertainty": "insertion residuals -1.5 km perigee, +6.8 km apogee",
-      "value": -17.9
-    },
-    {
       "dataId": "starship_command",
       "field": "dryMassCenterYM",
       "status": "estimated",

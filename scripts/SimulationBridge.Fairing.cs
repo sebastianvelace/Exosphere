@@ -30,7 +30,8 @@ public partial class SimulationBridge
     /// <summary>Lets the launch escape tower go by itself. False when the vessel carries none.</summary>
     public bool JettisonEscapeTower()
     {
-        var tower = ActiveVessel?.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("launch_escape_system"));
+        var tower = ActiveVessel?.Parts.Parts.FirstOrDefault(part => part.Definition.HasVehicleRole("launch_escape_system")
+            || part.Definition.HasVehicleRole("escape_tower"));
         return tower != null
             && DeployPartAsVessel(tower.InstanceId, tower.Definition.Name, new Vector3d(0.0, 1.5, 0.0)) != null;
     }

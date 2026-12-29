@@ -89,14 +89,24 @@ public sealed class TranslationLambertBurn
         }
         // Burn time counts thrusting and turning alike: both are part of flying the manoeuvre.
         Status = TranslationBurnStatus.Burning;
-        if (RemainingDeltaVMps <= TrimThresholdMps)
+        BurnToward(vessel, body, toGain);
+    }
+
+    /// <summary>
+    /// Thrusts toward a velocity to gain: aft thrusters along it once aligned, all axes for the last metres
+    /// per second.
+    /// </summary>
+    public static void BurnToward(Vessel vessel, CelestialBody body, Vector3d toGain)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        double remaining = toGain.Magnitude;
+        if (remaining <= TrimThresholdMps)
         {
             vessel.PitchYawRoll = Vector3d.Zero;
             vessel.TranslationCommand = TranslationCommandFor(vessel, toGain, TaperSeconds);
             return;
         }
-        // Point the aft thrusters along the velocity to gain; thrust only once aligned.
-        var direction = toGain / RemainingDeltaVMps;
+        var direction = toGain / remaining;
         vessel.SASEnabled = false;
         vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(vessel.Orientation, Vector3d.Up,
             direction, vessel.AngularVelocity, proportionalGain: 2.3,

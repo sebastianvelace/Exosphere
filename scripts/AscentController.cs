@@ -114,6 +114,7 @@ public partial class AscentController : Control, IResumedGuidance
         SetTargets(body);
         PrepareCommercial(bridge!, vessel, body);
         PrepareSaturn(vessel, body, universe.CurrentTime);
+        PrepareLauncher(bridge!, vessel, body, universe.CurrentTime);
 
         vessel.SASEnabled = false;
         _active = true;
@@ -189,6 +190,7 @@ public partial class AscentController : Control, IResumedGuidance
         SetTargets(body);
         PrepareCommercial(bridge, vessel, body);
         PrepareSaturn(vessel, body, bridge.Universe.CurrentTime);
+        PrepareLauncher(bridge, vessel, body, bridge.Universe.CurrentTime);
         _assist = true;
         vessel.SASEnabled = false;   // SAS would fight the guidance torque
         Visible = true;
@@ -298,6 +300,11 @@ public partial class AscentController : Control, IResumedGuidance
             StepSaturn(bridge!, vessel, body, universe, east);
             return;
         }
+        if (_phase == Phase.Ignition && _launcher != null)
+        {
+            StepLauncher(bridge!, vessel, body, universe);
+            return;
+        }
         if (_phase == Phase.Ignition)
         {
             _ignitionT += delta;
@@ -335,6 +342,11 @@ public partial class AscentController : Control, IResumedGuidance
         if (_saturn != null && !vessel.StructuralControlLost)
         {
             StepSaturn(bridge!, vessel, body, universe, east);
+            return;
+        }
+        if (_launcher != null && !vessel.StructuralControlLost)
+        {
+            StepLauncher(bridge!, vessel, body, universe);
             return;
         }
 
@@ -503,6 +515,11 @@ public partial class AscentController : Control, IResumedGuidance
                 _alt < 200.0 ? up : _saturn.ComputeAim(vessel, body, universe.CurrentTime, east), vessel.AngularVelocity,
                 proportionalGain: 2.3,
                 dampingGain: Apollo8FlightProfile.AscentDampingGain(vessel.GetPitchYawAngularAuthority(body)));
+            return;
+        }
+        if (_launcher != null)
+        {
+            FlownAscentController.Point(vessel, body, _launcher.ComputeAim(vessel, body, universe.CurrentTime));
             return;
         }
 

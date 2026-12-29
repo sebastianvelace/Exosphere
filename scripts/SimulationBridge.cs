@@ -1296,18 +1296,11 @@ public partial class SimulationBridge : Node, IPhysicsStepController
         var target = variant.Build(catalog).ToVessel(
             "Gemini Agena Target Vehicle 5003", targetId);
 
-        Vector3d up = (carrier.Position - earth.Position).Normalized;
-        if (up.MagnitudeSquared < 1e-9) up = Vector3d.Right;
-        Vector3d tangent = GetLaunchHeadingDirection();
-        tangent = (tangent - up * tangent.Dot(up)).Normalized;
-        if (tangent.MagnitudeSquared < 1e-9)
-            tangent = earth.RotationAxis.Cross(up).Normalized;
-        double radius = earth.Radius
-            + Gemini8FlightProfile.HistoricalTargetOrbitM;
-        target.Position = earth.Position + up * radius;
-        target.Velocity = earth.Velocity
-            + tangent * System.Math.Sqrt(earth.GM / radius);
-        target.Orientation = Quaterniond.FromTo(Vector3d.Up, tangent);
+        var (position, velocity) = GeminiRendezvous.TargetAtLiftoff(earth, carrier.Position - earth.Position,
+            GetLaunchHeadingDirection());
+        target.Position = earth.Position + position;
+        target.Velocity = earth.Velocity + velocity;
+        target.Orientation = Quaterniond.FromTo(Vector3d.Up, velocity.Normalized);
         target.ReferenceBodyId = earth.Id;
         target.IsOnRails = true;
         target.OrbitalState = target.ComputeCenterOfMassOrbit(earth, Universe.CurrentTime);
