@@ -149,6 +149,11 @@ public partial class CampaignRuntime : Node
             // A tower catch is never a splashdown even on a gearless V3 ship — that check
             // exists to flag an unintentional water landing, not a deliberate tower catch.
             Splashdown = phase == MissionPhase.LANDED && body.Id == "earth" && !hasLandingGear,
+            LandingMissDistanceM = Director.Definition.LandingReference is { } landing
+                ? body.Radius * System.Math.Acos(System.Math.Clamp(up.Dot(
+                    (body.GetSurfacePositionAtTime(landing.LatitudeDeg, landing.LongitudeDeg, universe.CurrentTime)
+                        - body.Position).Normalized), -1.0, 1.0))
+                : 0.0,
         });
 
         if (phase is MissionPhase.LANDED or MissionPhase.CAUGHT or MissionPhase.CRASHED)

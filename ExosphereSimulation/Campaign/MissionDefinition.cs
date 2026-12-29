@@ -21,6 +21,7 @@ public enum MissionMetric
     CrewAlive,
     VesselDestroyed,
     Splashdown,
+    LandingMissDistanceM,
     PhaseReached,
 }
 
@@ -101,6 +102,14 @@ public sealed class MissionDatedEnvironmentDefinition
     public string ThermosphereId { get; set; } = "";
 }
 
+/// <summary>Where the real spacecraft came down.</summary>
+public sealed class MissionLandingReference
+{
+    public double LatitudeDeg { get; set; }
+    public double LongitudeDeg { get; set; }
+    public string SourceId { get; set; } = "";
+}
+
 public sealed class MissionDefinition
 {
     public string Id { get; set; } = "";
@@ -123,6 +132,7 @@ public sealed class MissionDefinition
     public string LaunchEpochEvidence { get; set; } = "";
     /// <summary>Optional: fly this mission in its dated environment (environment plan E5).</summary>
     public MissionDatedEnvironmentDefinition? DatedEnvironment { get; set; }
+    public MissionLandingReference? LandingReference { get; set; }
     public string VehicleVariantId { get; set; } = "";
     public string LaunchSiteId { get; set; } = "";
     public string FlightProfileId { get; set; } = "";
@@ -166,6 +176,12 @@ public sealed class MissionDefinition
             && !string.IsNullOrWhiteSpace(dated.UpperWindProfileId))
             throw new InvalidDataException(
                 $"Mission '{Id}' stacks an upper wind without a wind profile to stack it on.");
+        if (LandingReference is { } landing
+            && (System.Math.Abs(landing.LatitudeDeg) > 90.0 || System.Math.Abs(landing.LongitudeDeg) > 180.0
+                || Sources.All(source => source.Id != landing.SourceId)))
+            throw new InvalidDataException($"Mission '{Id}' has an invalid landing place or cites no source for it.");
+        if (LandingReference == null && Objectives.Any(rule => rule.Metric == MissionMetric.LandingMissDistanceM))
+            throw new InvalidDataException($"Mission '{Id}' measures its landing against no place.");
         RequireUnique(Procedure.Select(item => item.Id), "procedure step");
         foreach (var step in Procedure)
         {

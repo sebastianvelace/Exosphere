@@ -564,12 +564,10 @@ public partial class CelestialBody
     {
         if (Orientation is Environment.IDatedBodyOrientation)
         {
-            // Body-fixed components at the requested time, laid on the basis the time-free
-            // geodetic queries use (the frame at StateTime).
+            // Components in the frame that turns with the body, so that directions taken at two times can be
+            // compared: a launch place and a landing place, for one.
             DatedBasisAt(simulationTime, out var prime, out var east, out var up);
-            double bx = inertialDirection.Dot(prime), by = inertialDirection.Dot(east), bz = inertialDirection.Dot(up);
-            DatedBasisAt(StateTime, out var prime0, out var east0, out var up0);
-            return prime0 * bx + east0 * by + up0 * bz;
+            return new Vector3d(inertialDirection.Dot(prime), inertialDirection.Dot(up), -inertialDirection.Dot(east));
         }
         if (AngularSpeed == 0.0) return inertialDirection;
         var inverseSpin = Math.Quaterniond.FromAxisAngle(

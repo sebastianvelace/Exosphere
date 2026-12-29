@@ -23,9 +23,9 @@ public sealed class CampaignMissionTests
         Assert.Equal("cape_canaveral_lc5", mission.LaunchSiteId);
         Assert.Equal(["alan-b-shepard-jr"], mission.CrewIds);
         Assert.NotEqual(mission.SummaryEn, mission.SummaryEs);
-        Assert.Equal(7, mission.Objectives.Count);
+        Assert.Equal(8, mission.Objectives.Count);
         Assert.Equal(4, mission.Limits.Count);
-        Assert.Equal(2, mission.Sources.Count);
+        Assert.Equal(3, mission.Sources.Count);
 
         // Two tiers: reaching space and recovering the crew pass the mission; matching
         // Shepard's numbers is the optional historical tier.
@@ -287,6 +287,47 @@ public sealed class CampaignMissionTests
             gForce: 11.0,
             splashdown: true));
         return director.FinalizeMission();
+    }
+
+    /// <summary>A splashdown far from the flown place no longer passes for the historical one.</summary>
+    [Theory]
+    [InlineData(18_000.0, true)]
+    [InlineData(60_000.0, false)]
+    public void TheHistoricalLandingIsJudgedByItsPlace(double missM, bool historical)
+    {
+        var director = new MissionDirector(LoadFreedom7());
+        bool Passed() => director.FinalizeMission().Objectives.Single(rule => rule.Id == "historical-landing-place").Passed;
+        director.Observe(Snapshot(0, "PRE_LAUNCH"));
+        Assert.False(Passed());
+
+        director = new MissionDirector(LoadFreedom7());
+        director.Observe(Snapshot(400, "COAST", 180_000) with { LandingMissDistanceM = 1_000.0 });
+        director.Observe(Snapshot(922, "LANDED", splashdown: true) with { LandingMissDistanceM = missM });
+        director.Observe(Snapshot(930, "LANDED", splashdown: true) with { LandingMissDistanceM = 0.0 });
+        Assert.Equal(historical, Passed());
+        Assert.Equal(missM, MissionEvidence.Restore(director.CaptureState()).LandingMissDistanceM);
+    }
+
+    /// <summary>
+    /// The range of a debrief is the arc between two places that turn with the Earth. In the dated environment it
+    /// was measured from where the pad had been among the stars, and credited Freedom 7 with 822 km for 455.
+    /// </summary>
+    [Fact]
+    public void TheRangeOfADatedFlightIsTheGreatCircle()
+    {
+        string data = Path.Combine(Root.FullName, "data");
+        var universe = Exosphere.Simulation.Universe.LoadFromDataDirectory(data);
+        MissionEnvironment.Apply(universe, LoadFreedom7(), data);
+        var earth = universe.GetBody("earth")!;
+        var pad = Fixed(28.4399, -80.5736);
+        universe.Tick(900.0);
+        var landing = Fixed(27.2283, -75.8833);
+
+        Assert.InRange(earth.Radius * System.Math.Acos(pad.Dot(landing)) / 1000.0, 479.0, 481.0);
+
+        Exosphere.Simulation.Math.Vector3d Fixed(double latitude, double longitude) => earth.ToBodyFixedDirection(
+            (earth.GetSurfacePositionAtTime(latitude, longitude, universe.CurrentTime) - earth.Position).Normalized,
+            universe.CurrentTime);
     }
 
     private static MissionTelemetrySnapshot Snapshot(

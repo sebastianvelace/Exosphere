@@ -283,7 +283,7 @@ public partial class MissionObjectivesPanel : PanelContainer
     private static string FormatMetric(MissionMetric metric, double value, double scaleRef)
         => metric switch
         {
-            MissionMetric.PeakAltitudeM or MissionMetric.MaximumDownrangeM =>
+            MissionMetric.PeakAltitudeM or MissionMetric.MaximumDownrangeM or MissionMetric.LandingMissDistanceM =>
                 System.Math.Abs(scaleRef) >= 1000.0
                     ? $"{value / 1000.0:F1}km"
                     : $"{value:F0}m",

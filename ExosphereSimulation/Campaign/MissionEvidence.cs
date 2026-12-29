@@ -19,6 +19,8 @@ public sealed record MissionTelemetrySnapshot
     public bool CrewAlive { get; init; } = true;
     public bool VesselDestroyed { get; init; }
     public bool Splashdown { get; init; }
+    /// <summary>Great-circle distance to the place where the real spacecraft landed.</summary>
+    public double LandingMissDistanceM { get; init; }
 
     public void Validate()
     {
@@ -29,7 +31,7 @@ public sealed record MissionTelemetrySnapshot
                      DynamicPressurePa, GForce, DownrangeM,
                      CompletedOrbits,
                      CompletedLunarOrbits,
-                     AngularRateDegPerS,
+                     AngularRateDegPerS, LandingMissDistanceM,
                  })
             if (!double.IsFinite(value) || value < 0.0)
                 throw new ArgumentOutOfRangeException(
@@ -57,6 +59,10 @@ public sealed class MissionEvidence
     public bool CrewAlive { get; private set; } = true;
     public bool VesselDestroyed { get; private set; }
     public bool Splashdown { get; private set; }
+
+    /// <summary>Distance from the splashdown to the historical place; as far as the Earth allows until there is one.</summary>
+    public double LandingMissDistanceM { get; private set; } = FarthestLandingM;
+    private const double FarthestLandingM = System.Math.PI * 6_371_000.0;
     public HashSet<string> ReachedPhases { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public void Observe(MissionTelemetrySnapshot snapshot)
@@ -90,6 +96,7 @@ public sealed class MissionEvidence
             && snapshot.AngularRateDegPerS <= 2.0;
         CrewAlive &= snapshot.CrewAlive;
         VesselDestroyed |= snapshot.VesselDestroyed;
+        if (snapshot.Splashdown && !Splashdown) LandingMissDistanceM = snapshot.LandingMissDistanceM;
         Splashdown |= snapshot.Splashdown;
         ReachedPhases.Add(snapshot.Phase);
     }
@@ -113,6 +120,7 @@ public sealed class MissionEvidence
         MissionMetric.CrewAlive => CrewAlive ? 1.0 : 0.0,
         MissionMetric.VesselDestroyed => VesselDestroyed ? 1.0 : 0.0,
         MissionMetric.Splashdown => Splashdown ? 1.0 : 0.0,
+        MissionMetric.LandingMissDistanceM => LandingMissDistanceM,
         MissionMetric.PhaseReached => double.NaN,
         _ => throw new ArgumentOutOfRangeException(nameof(metric)),
     };
@@ -142,6 +150,7 @@ public sealed class MissionEvidence
             ["crewAlive"] = CrewAlive ? 1.0 : 0.0,
             ["vesselDestroyed"] = VesselDestroyed ? 1.0 : 0.0,
             ["splashdown"] = Splashdown ? 1.0 : 0.0,
+            ["landingMissDistanceM"] = LandingMissDistanceM,
         },
         ReachedPhases = new HashSet<string>(
             ReachedPhases, StringComparer.OrdinalIgnoreCase),
@@ -175,6 +184,7 @@ public sealed class MissionEvidence
             CrewAlive = Read("crewAlive", 1.0) >= 0.5,
             VesselDestroyed = Read("vesselDestroyed") >= 0.5,
             Splashdown = Read("splashdown") >= 0.5,
+            LandingMissDistanceM = Read("landingMissDistanceM", FarthestLandingM),
         };
         evidence.ReachedPhases.UnionWith(save.ReachedPhases);
         return evidence;

@@ -11,6 +11,7 @@
   "launchEpochSourceId": "nasa-historical-data-book-v2",
   "launchEpochEvidence": "NASA SP-4012 vol. II, Mercury-Redstone 3 mission events: \"launch May 5 9:34:13 a.m., EST\" (EST = UTC - 5 h).",
   "datedEnvironment": {},
+  "landingReference": { "latitudeDeg": 27.2283, "longitudeDeg": -75.8833, "sourceId": "landing-freedom7" },
   "vehicleVariantId": "mercury-redstone3-freedom7-1961-05-05",
   "launchSiteId": "cape_canaveral_lc5",
   "flightProfileId": "mercury-redstone3-suborbital",
@@ -83,6 +84,15 @@
       "target": 850,
       "upperTarget": 1000,
       "required": false
+    },
+    {
+      "id": "historical-landing-place",
+      "titleEn": "Historical: splash down within 50 km of the Freedom 7 landing place",
+      "titleEs": "Histórico: ameriza a menos de 50 km del punto donde cayó Freedom 7",
+      "metric": "landing_miss_distance_m",
+      "comparison": "at_most",
+      "target": 50000,
+      "required": false
     }
   ],
   "limits": [
@@ -127,25 +137,25 @@
     {
       "id": "launch",
       "titleEn": "Launch the Mercury-Redstone",
-      "titleEs": "Lanzá el Mercury-Redstone",
+      "titleEs": "Lanza el Mercury-Redstone",
       "hintEn": "Press [L] for the automatic count; Mission Control flies the launch. Or hold [Z] to light the engines yourself.",
-      "hintEs": "Pulsá [L] para la cuenta automática; Control de Misión vuela el lanzamiento. O mantené [Z] para encender los motores vos.",
+      "hintEs": "Pulsa [L] para la cuenta automática; Control de Misión vuela el lanzamiento. O mantén [Z] para encender los motores a mano.",
       "doneWhenPhase": "LIFTOFF"
     },
     {
       "id": "space",
       "titleEn": "Climb above 100 km",
-      "titleEs": "Subí por encima de 100 km",
+      "titleEs": "Sube por encima de 100 km",
       "hintEn": "Keep the nose steady while the Redstone burns; the capsule separates by itself. [K] hands this step to Mission Control and back.",
-      "hintEs": "Mantené la nariz firme mientras quema el Redstone; la cápsula se separa sola. [K] le pasa este paso a Control de Misión y te lo devuelve.",
+      "hintEs": "Mantén la nariz firme mientras quema el Redstone; la cápsula se separa sola. [K] le pasa este paso a Control de Misión y te lo devuelve.",
       "doneWhenObjectiveId": "reach-space"
     },
     {
       "id": "splashdown",
       "titleEn": "Splash down in the Atlantic",
-      "titleEs": "Amerizá en el Atlántico",
+      "titleEs": "Ameriza en el Atlántico",
       "hintEn": "Keep the heat shield forward, then arm the parachutes with [P]. [K] hands this step to Mission Control and back.",
-      "hintEs": "Mantené el escudo térmico adelante y armá los paracaídas con [P]. [K] le pasa este paso a Control de Misión y te lo devuelve.",
+      "hintEs": "Mantén el escudo térmico adelante y arma los paracaídas con [P]. [K] le pasa este paso a Control de Misión y te lo devuelve.",
       "doneWhenObjectiveId": "atlantic-splashdown"
     }
   ],
@@ -172,6 +182,12 @@
       "url": "https://www.nasa.gov/wp-content/uploads/2023/04/sp-4012v2.pdf",
       "accessedDate": "2026-07-28",
       "description": "NASA historical table for Mercury capsule 7, mission events, 187.42 km apogee, 487.26 km range and 15:22 duration."
+    },
+    {
+      "id": "landing-freedom7",
+      "url": "https://en.wikipedia.org/wiki/Mercury-Redstone_3",
+      "accessedDate": "2026-12-28",
+      "description": "Coordinates of the splashdown."
     }
   ]
 }

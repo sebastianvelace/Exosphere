@@ -11,6 +11,7 @@
   "launchEpochSourceId": "nasa-ma6-flight-report",
   "launchEpochEvidence": "MA-6 flight report: \"The launch occurred at 9:47:39 a.m. e.s.t.\" (EST = UTC - 5 h; SP-4012 vol. II rounds it to 9:47 a.m.).",
   "datedEnvironment": {},
+  "landingReference": { "latitudeDeg": 21.3333, "longitudeDeg": -68.6667, "sourceId": "landing-friendship7" },
   "vehicleVariantId": "mercury-atlas6-friendship7-1962-02-20",
   "launchSiteId": "cape_canaveral_lc14",
   "flightProfileId": "mercury-atlas6-three-orbit",
@@ -77,6 +78,15 @@
       "target": 17200,
       "upperTarget": 18250,
       "required": false
+    },
+    {
+      "id": "historical-landing-place",
+      "titleEn": "Historical: splash down within 150 km of the Friendship 7 landing place",
+      "titleEs": "Histórico: ameriza a menos de 150 km del punto donde cayó Friendship 7",
+      "metric": "landing_miss_distance_m",
+      "comparison": "at_most",
+      "target": 150000,
+      "required": false
     }
   ],
   "limits": [
@@ -121,15 +131,15 @@
     {
       "id": "launch",
       "titleEn": "Launch the Mercury-Atlas",
-      "titleEs": "Lanzá el Mercury-Atlas",
+      "titleEs": "Lanza el Mercury-Atlas",
       "hintEn": "Press [L] for the automatic count; Mission Control flies the launch. Or hold [Z] to light the engines yourself.",
-      "hintEs": "Pulsá [L] para la cuenta automática; Control de Misión vuela el lanzamiento. O mantené [Z] para encender los motores vos.",
+      "hintEs": "Pulsa [L] para la cuenta automática; Control de Misión vuela el lanzamiento. O mantén [Z] para encender los motores a mano.",
       "doneWhenPhase": "LIFTOFF"
     },
     {
       "id": "orbit",
       "titleEn": "Reach orbit",
-      "titleEs": "Llegá a la órbita",
+      "titleEs": "Llega a la órbita",
       "hintEn": "[G] flies the ascent, [Space] stages. [F3] shows apoapsis and periapsis. [K] hands this step to Mission Control and back.",
       "hintEs": "[G] vuela el ascenso, [Espacio] separa etapas. [F3] muestra apoapsis y periapsis. [K] le pasa este paso a Control de Misión y te lo devuelve.",
       "doneWhenObjectiveId": "reach-orbit-phase"
@@ -137,17 +147,17 @@
     {
       "id": "three-orbits",
       "titleEn": "Fly three orbits",
-      "titleEs": "Completá tres órbitas",
+      "titleEs": "Completa tres órbitas",
       "hintEn": "Time warp with [.] (slow down with [,]); the objectives panel counts each lap.",
-      "hintEs": "Acelerá el tiempo con [.] (frená con [,]); el panel de objetivos cuenta cada vuelta.",
+      "hintEs": "Acelera el tiempo con [.] (frena con [,]); el panel de objetivos cuenta cada vuelta.",
       "doneWhenObjectiveId": "complete-three-orbits"
     },
     {
       "id": "splashdown",
       "titleEn": "Retrofire and splash down",
-      "titleEs": "Retrofrená y amerizá",
+      "titleEs": "Retrofrena y ameriza",
       "hintEn": "Fire the retros pointing retrograde to drop the periapsis into the atmosphere. Keep the heat shield forward, then arm the parachutes with [P]. [K] hands this step to Mission Control and back.",
-      "hintEs": "Encendé los retros apuntando retrógrado para bajar el periapsis a la atmósfera. Mantené el escudo térmico adelante y armá los paracaídas con [P]. [K] le pasa este paso a Control de Misión y te lo devuelve.",
+      "hintEs": "Enciende los retros apuntando retrógrado para bajar el periapsis a la atmósfera. Mantén el escudo térmico adelante y arma los paracaídas con [P]. [K] le pasa este paso a Control de Misión y te lo devuelve.",
       "doneWhenObjectiveId": "atlantic-recovery"
     }
   ],
@@ -193,6 +203,12 @@
       "url": "https://www.nasa.gov/wp-content/uploads/2023/04/sp-4012v2.pdf",
       "accessedDate": "2026-07-28",
       "description": "NASA Atlas D and MA-6 tables for vehicle mass, thrust, dimensions, spacecraft mass, orbit and recovery."
+    },
+    {
+      "id": "landing-friendship7",
+      "url": "https://en.wikipedia.org/wiki/Mercury-Atlas_6",
+      "accessedDate": "2026-12-28",
+      "description": "Coordinates of the splashdown."
     }
   ]
 }
