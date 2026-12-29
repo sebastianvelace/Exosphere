@@ -3,12 +3,15 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled;
 
+#include "res://assets/shaders/lunar_photometry.gdshaderinc"
+
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D surface_tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform vec3 surface_tint : source_color = vec3(0.5);
 uniform float tex_amount = 0.0;
 uniform vec2 surface_uv = vec2(0.5); // the place on the map of the globe
-uniform float daylight = 1.0;
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0); // from the foot, in the axes of the sheet
+uniform float solar_visibility = 1.0;
 uniform float dust_gain = 2.0;       // sunlit dust over the ground it came from
 uniform float sheet_slope = 0.0524;
 uniform float reach_m = 180.0;
@@ -120,6 +123,7 @@ void fragment() {
 	float cover = 1.0 - (on_ground ? clear * clear : clear);
 	if (cover < 0.004) { discard; }
 	vec3 ground = mix(surface_tint, textureLod(surface_tex, surface_uv, 0.0).rgb, tex_amount);
-	ALBEDO = ground * daylight * dust_gain * (1.0 - clear) / cover;
+	float sunlight = solar_visibility * lunar_reflectance(sun_dir.y, abs(ray.y), dot(sun_dir, -ray));
+	ALBEDO = ground * sunlight * dust_gain * (1.0 - clear) / cover;
 	ALPHA = cover;
 }

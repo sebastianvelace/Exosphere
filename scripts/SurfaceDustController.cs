@@ -125,9 +125,12 @@ public partial class SurfaceDustController : Node3D
         body.GetGeodeticCoordinatesAtTime(vessel.Position, time, out double latitude, out double longitude, out _);
         _material.SetShaderParameter("surface_uv",
             new Vector2((float)(longitude / 360.0 + 0.5), (float)(0.5 - latitude / 180.0)));
-        float sun = double.IsFinite(SunController.SolarElevationDegrees)
-            ? Mathf.Sin(Mathf.DegToRad((float)SunController.SolarElevationDegrees)) : 0f;
-        _material.SetShaderParameter("daylight", Mathf.SmoothStep(-0.12f, 0.22f, sun) * SunController.SolarVisibility);
+        if (SunController.Instance is { } light && SimulationBridge.Instance?.Universe?.GetBody("sun") is { } sunBody)
+        {
+            Vector3d sun = light.GetVisualSunDirection(body, vessel.Position, (sunBody.Position - vessel.Position).Normalized);
+            _material.SetShaderParameter("sun_dir", Transform.Basis.Orthonormalized().Transposed() * ToGodot(sun));
+        }
+        _material.SetShaderParameter("solar_visibility", SunController.SolarVisibility);
     }
 
     private static Vector3 ToGodot(Vector3d v) => new((float)v.X, (float)v.Y, (float)v.Z);
