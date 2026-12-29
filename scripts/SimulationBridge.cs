@@ -284,6 +284,7 @@ public partial class SimulationBridge : Node, IPhysicsStepController
 
             var marsTerrain = new MarsTerrainController { Name = "MarsTerrainController" };
             worldNode.CallDeferred("add_child", marsTerrain);
+            worldNode.CallDeferred("add_child", new LunarTerrainController { Name = "LunarTerrainController" });
 
             // Local true-scale Earth ground patch: flat far horizon + scrolling surface
             // features for motion at low altitude; fades into the scaled-space backdrop.

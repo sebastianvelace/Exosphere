@@ -1,0 +1,112 @@
+{
+  "manifestId": "lunar-relief-2026",
+  "records": [
+    {
+      "dataId": "lunar-relief",
+      "field": "EquilibriumCoefficient",
+      "status": "published",
+      "value": 0.0084,
+      "source": "Minton et al. (2019), The equilibrium size-frequency distribution for small craters, Icarus 326, 63, https://arxiv.org/abs/1902.07746, section 1.2 and figure 2",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "Craters larger than radius r per square metre: 0.0084 / r^2, fitted to counts of 10 to 50 m craters at the Apollo 15 mare. Used from 0.25 m up; the law has no scale, but the counts end at 10 m.",
+      "uncertainty": "2.2 % of geometric saturation; other counts of maria differ by up to a factor of two."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "ProductionCoefficient",
+      "status": "published",
+      "value": 4.3,
+      "source": "Minton et al. (2019), The equilibrium size-frequency distribution for small craters, Icarus 326, 63, https://arxiv.org/abs/1902.07746, section 1.2 and figure 2",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "4.3 r^-3.2 per square metre: craters below 500 m radius made since the mare formed 3.54 Gy ago. The smaller of the two laws holds, so they meet at a radius of 181 m.",
+      "uncertainty": "Power law fitted to the Neukum production function."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "ProductionSlope",
+      "status": "published",
+      "value": 3.2,
+      "source": "Minton et al. (2019), The equilibrium size-frequency distribution for small craters, Icarus 326, 63, https://arxiv.org/abs/1902.07746, section 1.2 and figure 2",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "Exponent of ProductionCoefficient.",
+      "uncertainty": "The production function is not an exact power law."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "ShallowestDepthRatio",
+      "status": "published",
+      "value": 0.04,
+      "source": "Mahanti et al. (2018), Small lunar craters at the Apollo 16 and 17 landing sites, Icarus 299, 475, abstract",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "99 % of the craters of 35 to 250 m have a depth over diameter from 0.04 to 0.17; the average is below 0.1. The drawing takes 0.04 + 0.13 u^2 with u even from 0 to 1: mean 0.083.",
+      "uncertainty": "The spread inside the range is an assumption."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "DeepestDepthRatio",
+      "status": "published",
+      "value": 0.17,
+      "source": "Mahanti et al. (2018), Small lunar craters at the Apollo 16 and 17 landing sites, Icarus 299, 475, abstract",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "See ShallowestDepthRatio.",
+      "uncertainty": "The class with sharp rims lies between 0.13 and 0.17."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "RimPerDepth",
+      "status": "published",
+      "value": 0.18367346938775508,
+      "source": "Pike (1977), Size-dependence in the shape of fresh impact craters on the Moon, in Impact and Explosion Cratering, p. 489: rim height 0.036 D and depth 0.196 D of simple craters",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "Rim height over depth, also used for worn craters. The abstract confirms a depth of about 0.2 D; the two coefficients were not read again in the paper.",
+      "uncertainty": "Exponents of 1.014 and 1.010 are taken as 1."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "BlanketRadii",
+      "status": "estimated",
+      "value": 2.5,
+      "source": "No measurement: the raised blanket is drawn as a cube law that ends at 2.5 radii",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "Its slope there is below 1 %.",
+      "uncertainty": "Ejecta of real craters thin out to 5 radii or more."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "youngCraterBrightness",
+      "status": "estimated",
+      "source": "No measurement found for craters this small",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "Craters deeper than 0.13 D brighten the map by up to 35 % at their centre (ReliefField.Stamp).",
+      "uncertainty": "A look, not a count of immature soil."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "reflectance",
+      "status": "published",
+      "source": "McEwen (1991), Photometric functions for photoclinometry and other applications, Icarus 92, 298; coefficients as in USGS ISIS, https://isis.astrogeology.usgs.gov/8.1.0/Object/Programmer/_lunar_lambert_mc_ewen_8cpp_source.html",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "lunar_photometry.gdshaderinc: 2 L mu0/(mu0+mu) + (1-L) mu0 with L = 1 - 0.019 g + 0.000242 g^2 - 0.00000146 g^3 for a phase angle g in degrees. The fit crosses zero at 104 degrees; the drawing rounds that corner. Used by the globe, the local ground, the dust and Mercury.",
+      "uncertainty": "The fall of the whole surface with phase angle is not in it: ground at 90 degrees of phase is drawn brighter against ground at full phase than it is."
+    },
+    {
+      "dataId": "lunar-relief",
+      "field": "earthshine",
+      "status": "derived",
+      "source": "Lambert phase of the Earth times the largest night share of NightIllumination, 1 % of daylight",
+      "accessedDate": "2026-12-28",
+      "variant": "drawn ground of the Moon",
+      "conditions": "The real full Earth gives about 16 lux on the Moon, 0.012 % of sunlight. The night gain of 4800 would exceed 1 %, so the full Earth takes the limit.",
+      "uncertainty": "Far brighter than a film camera would see, as every drawn night."
+    }
+  ]
+}

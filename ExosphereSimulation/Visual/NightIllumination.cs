@@ -25,6 +25,13 @@ public static class NightIllumination
     public const double CityCentreShare = CityCentreLuminance * SysMath.PI / DirectSunLux * NightGain;
 
     /// <summary>
+    /// Light of the Earth on the near side of the Moon for the angle Sun–Earth–Moon in radians. The full Earth is
+    /// the brightest night of the Moon and takes the same 1 % of daylight; its phase is that of a Lambert sphere.
+    /// </summary>
+    public static double EarthShare(double phaseAngle) =>
+        0.01 * (SysMath.Sin(phaseAngle) + (SysMath.PI - phaseAngle) * SysMath.Cos(phaseAngle)) / SysMath.PI;
+
+    /// <summary>
     /// Light of the Moon overhead for the angle Sun–Moon–Earth: Krisciunas and Schaefer (1991), eq. 20,
     /// https://doi.org/10.1086/132921.
     /// </summary>

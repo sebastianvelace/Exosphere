@@ -22,6 +22,8 @@ public static class PlanetMaterials
     /// <summary>Default sun direction (world space) shared by all body shaders.</summary>
     public static readonly Vector3 DefaultSunDir = new Vector3(0.4f, 0.5f, 0.8f).Normalized();
 
+    /// <summary>Scale of the Moon's map under a Sun behind the observer.</summary>
+    public const float MoonDayGain = 1.0f;
     /// <summary>Night of a body without a large moon: starlight and airglow only.</summary>
     public const float StarlitFloor = (float)NightIllumination.MoonlessSkyShare;
     private const string EarthShaderPath = "res://assets/shaders/earth_surface.gdshader";
@@ -177,18 +179,23 @@ public static class PlanetMaterials
                 // maria, a dense crater field, and NO atmospheric rim (the Moon has no
                 // air, so the blue Fresnel limb is left off). Higher detail_scale packs
                 // in more, smaller craters so the disc reads as cratered at orbital size.
-                return RockyBody(
+                var moon = RockyBody(
                     surface: new Color(0.58f, 0.57f, 0.55f),   // light regolith highlands
                     detail:  new Color(0.26f, 0.25f, 0.24f),   // dark maria (mare basalt)
                     detailScale: 7.0f, roughness: 1.0f,
                     rimColor: new Color(0.30f, 0.30f, 0.30f), rimStrength: 0.0f,
-                    texturePath: "res://assets/textures/moon.jpg");
+                    texturePath: "res://assets/textures/moon.jpg",
+                    dayGain: MoonDayGain, nightFloor: 0.0f);
+                ((ShaderMaterial)moon).SetShaderParameter("regolith", true);
+                return moon;
 
             case "mercury":
-                return RockyBody(
+                var mercury = RockyBody(
                     surface: new Color(0.46f, 0.42f, 0.38f),
                     detail:  new Color(0.26f, 0.23f, 0.20f),
-                    detailScale: 5.5f, roughness: 1.0f);
+                    detailScale: 5.5f, roughness: 1.0f, nightFloor: 0.0f);
+                ((ShaderMaterial)mercury).SetShaderParameter("regolith", true);
+                return mercury;
 
             case "mars":
                 var mars = RockyBody(

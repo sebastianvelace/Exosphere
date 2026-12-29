@@ -10,6 +10,7 @@
 // A `sun_dir` terminator and faint Fresnel rim are applied to all modes.
 // ─────────────────────────────────────────────────────────────────────────────
 shader_type spatial;
+#include "res://assets/shaders/lunar_photometry.gdshaderinc"
 #include "res://assets/shaders/earth_geometry.gdshaderinc"
 #include "res://assets/shaders/backdrop_depth.gdshaderinc"
 // The globe is drawn small and near. A body with terrain at true scale needs its true depth, or
@@ -37,6 +38,10 @@ uniform float cloud_band_strength : hint_range(0.0, 1.0) = 0.0;
 // It is deliberately much lower than the former 0.05 floor because exposure
 // adapts upward in darkness. Direct daylight remains controlled independently.
 uniform float day_gain       : hint_range(0.0, 1.5) = 1.0;
+// Regolith scatters unlike a matte ball. On the Moon the Earth lights the night.
+uniform bool regolith = false;
+uniform vec3 earth_dir = vec3(0.0, 1.0, 0.0);
+uniform float earth_share = 0.0;
 uniform float night_floor    : hint_range(0.0, 0.05) = 0.006;
 
 // Optional real surface map (Mars, Moon, …). When tex_amount > 0 the equirect texture
@@ -164,6 +169,10 @@ void fragment() {
 	float ndl = dot(N, L);
 	float day = smoothstep(-0.12, 0.22, ndl);
 	float direct = day * day_gain * solar_visibility;
+	if (regolith) {
+		direct = lunar_reflectance(ndl, dot(N, V), dot(L, V)) * day_gain * solar_visibility
+			+ earth_share * max(dot(N, earth_dir), 0.0);
+	}
 	col *= night_floor + direct;
 
 	// Faint atmospheric rim (Venus / gas giants set rim_strength > 0).

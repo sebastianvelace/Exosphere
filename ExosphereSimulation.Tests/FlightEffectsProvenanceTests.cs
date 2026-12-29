@@ -20,6 +20,13 @@ public class FlightEffectsProvenanceTests
         { "night-illumination", "MoonlessSkyLux", NightIllumination.MoonlessSkyLux },
         { "night-illumination", "CityCentreLuminance", NightIllumination.CityCentreLuminance },
         { "night-illumination", "NightGain", NightIllumination.NightGain },
+        { "lunar-relief", "EquilibriumCoefficient", LunarRelief.EquilibriumCoefficient },
+        { "lunar-relief", "ProductionCoefficient", LunarRelief.ProductionCoefficient },
+        { "lunar-relief", "ProductionSlope", LunarRelief.ProductionSlope },
+        { "lunar-relief", "ShallowestDepthRatio", LunarRelief.ShallowestDepthRatio },
+        { "lunar-relief", "DeepestDepthRatio", LunarRelief.DeepestDepthRatio },
+        { "lunar-relief", "RimPerDepth", LunarRelief.RimPerDepth },
+        { "lunar-relief", "BlanketRadii", LunarRelief.BlanketRadii },
     };
 
     [Theory]
