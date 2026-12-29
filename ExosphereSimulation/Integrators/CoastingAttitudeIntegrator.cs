@@ -10,6 +10,8 @@ public static class CoastingAttitudeIntegrator
     public const double ScaledOrientationErrorRatePerS = 1e-11;
     public const double AngularRateErrorRatePerS = 1e-11;
     public const double MaximumTrialRotationRad = 0.25;
+    /// <summary>Rounding of the scaled state: a shorter slice than a millisecond asks for less than this.</summary>
+    private const double ScaledRoundoffBudget = CoastingSloshIntegrator.ScaledRoundoffBudget;
     private const double StepDoublingDivisor = 15.0;
     private const double GrowthThreshold = 32.0;
 
@@ -57,17 +59,19 @@ public static class CoastingAttitudeIntegrator
             maximumTrialRate = System.Math.Max(maximumTrialRate, half.AngularVelocityBody.Magnitude);
             // Scale orientation error by swept angle as well as elapsed time. Otherwise
             // very fast spins demand sub-roundoff error and shrink without useful progress.
-            double orientationBudget = ScaledOrientationErrorRatePerS * step * System.Math.Max(1.0, maximumTrialRate);
+            double orientationBudget = System.Math.Max(ScaledRoundoffBudget,
+                ScaledOrientationErrorRatePerS * step * System.Math.Max(1.0, maximumTrialRate));
+            double angularBudget = System.Math.Max(ScaledRoundoffBudget * rateScale, AngularRateErrorRatePerS * rateScale * step);
             bool accept = maximumTrialRate * step <= MaximumTrialRotationRad
                 && double.IsFinite(orientationError) && double.IsFinite(angularError)
                 && orientationError <= orientationBudget
-                && angularError <= AngularRateErrorRatePerS * rateScale * step;
+                && angularError <= angularBudget;
             if (accept)
             {
                 state = half;
                 elapsed = step == remaining ? dt : elapsed + step;
                 if (orientationError <= orientationBudget / GrowthThreshold
-                    && angularError <= AngularRateErrorRatePerS * rateScale * step / GrowthThreshold)
+                    && angularError <= angularBudget / GrowthThreshold)
                     step = System.Math.Min(step * 2.0, Universe.MaxCoastStep);
             }
             else

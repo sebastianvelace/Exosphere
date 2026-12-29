@@ -73,6 +73,27 @@ public sealed class CoastingAttitudeIntegratorTests
         Assert.InRange((omega - whole.AngularVelocityBody).Magnitude, 0, 1e-8);
     }
 
+    /// <summary>A coast that ends microseconds after a step must not ask for more than a double holds.</summary>
+    [Theory]
+    [InlineData(1e-3)]
+    [InlineData(1e-6)]
+    [InlineData(3e-7)]
+    public void TheLastMicrosecondsOfACoastIn1969AreFlown(double dt)
+    {
+        const double epoch = -961_280_840.0;
+        var mass = new RigidBodyMassProperties(100, Matrix3x3d.Diagonal(40, 30, 20));
+        var omega = new Vector3d(0.013, -0.021, 0.017);
+        var orientation = new Quaterniond(0.3, -0.5, 0.7, 0.4).Normalize();
+        var torque = new Vector3d(1e-4, -2e-4, 3e-4);
+        var (after, rate) = CoastingAttitudeIntegrator.Advance(orientation, omega, mass, epoch, dt, (_, _) => torque);
+        // Euler's equations over an interval too short for anything but their first order.
+        var momentum = new Vector3d(40 * omega.X, 30 * omega.Y, 20 * omega.Z);
+        var moment = torque - omega.Cross(momentum);
+        var acceleration = new Vector3d(moment.X / 40, moment.Y / 30, moment.Z / 20);
+        Assert.InRange((rate - omega - acceleration * dt).Magnitude, 0.0, 1e-5 * dt * dt + 1e-17);
+        Assert.InRange((after.Rotate(Vector3d.Up) - orientation.Rotate(Vector3d.Up)).Magnitude, 0.0, 0.04 * dt + 1e-15);
+    }
+
     [Fact]
     public void LargeTotalSpinCannotAliasTheLocalErrorEstimate()
     {
