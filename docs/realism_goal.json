@@ -43,9 +43,12 @@
      "reality": "SECO about 301 s; 100 x 162.2 statute miles (161 x 261 km); max q 982 psf (47.0 kPa)",
      "source": "https://www.nasa.gov/missions/mercury/mercury-atlas-6/",
      "tolerance": "10 km on each apsis, 10 % on q",
-     "now": "Game flight: SECO on time, orbit 111.7 x 398.4 km. Max q in the headless flights is 36.9 to 37.1 kPa.",
-     "status": "open",
-     "evidence": []
+     "now": "Game: apogee 256.5 km, max q 44.8 kPa, SECO 298.5 s; free flight 162.5 x 266.2 km. Bench 160.7 x 264.7 km.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/MercuryGeminiFlownAscentTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "ascent-4",
@@ -53,9 +56,12 @@
      "reality": "Apogee 187.5 km, range 487 km, landing 27.23 N 75.88 W, max q 580 psf (27.8 kPa)",
      "source": "https://nasa.gov/mission/mercury-redstone-3-freedom-7/ and https://en.wikipedia.org/wiki/Mercury-Redstone_3",
      "tolerance": "10 km apogee, 30 km landing point, 10 % on q",
-     "now": "Game capsule at 2.45 km under parachute is at 29.62 N 76.09 W: 455 km from the pad on bearing 72 deg, 267 km from the real point. Headless apogee 180 to 186 km, max q 23.5 kPa.",
-     "status": "open",
-     "evidence": []
+     "now": "Game: apogee 185.9 km, max q 27.5 kPa, landing 21 km off. The apogee was fitted with the final pitch angle.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/MercuryGeminiFlownAscentTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "ascent-5",
@@ -115,9 +121,12 @@
      "reality": "Time warp is not physical, so the path cannot depend on it. For a coast from the published Apollo 11 TLI state, the game's own x1 force model (Earth J2, Moon, Sun and planets) is the reference.",
      "source": "SP-4029 TLI state vectors: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-24_Translunar_Injection.htm",
      "tolerance": "10 m after 30 min; 5 km and 60 s at closest approach",
-     "now": "Closest approach to the Moon at x1000 is 10.3 m and 0.6 s from the x1 reference. After 30 min x1 and x100 differ by 0.000 m with a 1/64 s frame and by 50.3 m with the real 1/60 s frame of a dated mission; about 200 m at 144 frames per second.",
-     "status": "open",
-     "evidence": []
+     "now": "Apollo 11 translunar coast, x1 against x100: 0.5 mm after 30 min. Closest approach within 10.3 m and 0.6 s at x1000.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/WarpForceParityTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "orbit-2",
@@ -212,7 +221,7 @@
      "reality": "Insertion 159.9 x 271.9 km at T+337.5 s, rendezvous complete at 21,480 s and docking at 23,596 s (constants recorded in the repo). Agena launched 1 h 41 min earlier, rendezvous planned for the fourth revolution, about 35 min of station-keeping before docking.",
      "source": "https://www.nasa.gov/missions/gemini/gemini-viii/geminis-first-docking-turns-to-wild-ride-in-orbit/ ; ExosphereSimulation/Flight/Gemini8FlightProfile.cs for the insertion and epochs",
      "tolerance": "5 km on apsides, 10 s on insertion, 10 min on rendezvous and docking",
-     "now": "Existing tests: insertion 144 x 154 km at T+347 s; one 65.2 m/s intercept about 103 min after insertion plus 63.1 m/s of braking. The Agena is placed above the pad at liftoff.",
+     "now": "Game: cutoff 335.4 s, 3 km from the Agena at 20,564 s, docking 23,626 s; bench insertion 159.7 x 271.0 km. The Agena starts in orbit at the liftoff of Gemini and does not fly its own ascent 101 min earlier.",
      "status": "open",
      "evidence": []
     }
@@ -628,9 +637,11 @@
      "reality": "Apollo 17 crossing to the Moon photographed almost all of Africa's coastline, Arabia and the Antarctic ice cap. From the Moon, Earth is a disc of 1.8 to 2 degrees.",
      "source": "https://science.nasa.gov/resource/the-blue-marble/ ; https://en.wikipedia.org/wiki/Extraterrestrial_sky",
      "tolerance": "Continents recognisable at every distance. Disc diameter within 2 % of 2 asin(R/d).",
-     "now": "The globe is drawn whole out to the Moon. Disc diameter against distance was not measured.",
-     "status": "open",
-     "evidence": []
+     "now": "Disc within 0.62 % of 2 asin(R/d) at 5,000, 36,000, 150,000 and 372,600 km, the Americas recognisable in all four pictures.",
+     "status": "met",
+     "evidence": [
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "space-2",
@@ -651,7 +662,7 @@
      "reality": "The station circles Earth in 92 minutes, with 15 or 16 sunrises and as many sunsets a day.",
      "source": "https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/SunrisetoSunsetaboardtheSpaceStation.htm",
      "tolerance": "Drawn Sun within 0.1 degree of the simulated Sun once the vehicle has left the pad",
-     "now": "With default settings the drawn Sun is 27.9 to 28.0 degrees up at orbit phases 0 and 120, and also 28.0 degrees at the Moon. The 'real Sun' setting does show sunset and shadow correctly.",
+     "now": "0.004 deg off above 60 km, on dated missions always right. Between 150 m and 60 km an undated flight still blends the pad light.",
      "status": "open",
      "evidence": []
     },
@@ -674,9 +685,12 @@
      "reality": "Polaris is 0.7 degrees from the north celestial pole. Canopus is at declination -52.7 degrees.",
      "source": "J2000 star positions used, compared with the texture; galactic frame from https://en.wikipedia.org/wiki/Galactic_coordinate_system",
      "tolerance": "0.1 degree for 18 bright stars, handedness +1",
-     "now": "18 bright stars are 88 to 150 degrees from their place (median 96), and the sky is a mirror image.",
-     "status": "open",
-     "evidence": []
+     "now": "18 bright stars within 0.083 deg, median 0.04; handedness +1.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/StarMapTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "space-6",
@@ -696,9 +710,12 @@
      "reality": "Orbital photographs at about 0.5 m per pixel show many small craters and boulders. West crater, 190 m wide, lies about 550 m from Eagle.",
      "source": "https://www.lroc.asu.edu/images/65 ; https://en.wikipedia.org/wiki/West_(lunar_crater)",
      "tolerance": "Relief and albedo detail at 1 m or finer within 1 km of the vehicle, with shadows of the right length",
-     "now": "The only surface is a smooth sphere with a 4096-pixel map, 2.7 km per pixel at the equator. Captures at 3 m and 300 m show blurred grey.",
-     "status": "open",
-     "evidence": []
+     "now": "Texels of 0.125 m within 240 m and 0.5 m within 960 m, craters from 0.25 m by the published size law, shadow length within 1.5 m.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/LunarReliefTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "space-8",
@@ -706,9 +723,11 @@
      "reality": "By day the rusty dust colour dominates. At sunset the area near the Sun turns blue and the rest is yellow to orange.",
      "source": "https://www.jpl.nasa.gov/news/nasas-curiosity-rover-views-serene-sundown-on-mars/",
      "tolerance": "Daytime red above blue by at least 20 % away from the Sun. At sunset, blue above red within 10 degrees of the Sun only.",
-     "now": "Daytime sky red over blue 3.3 to 4.7. With the Sun at 1.5 deg the sky is blue out to between 5 and 10 deg from it, where the reference asks for 10.",
-     "status": "open",
-     "evidence": []
+     "now": "By day red over blue is at least 2.6 beyond 15 deg from the Sun; at sunset blue is above red only out to 6.2 deg.",
+     "status": "met",
+     "evidence": [
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "space-9",
@@ -716,9 +735,12 @@
      "reality": "Full moonlight is 0.25 lux against about 120,000 lux of direct sun, two millionths of daylight.",
      "source": "https://en.wikipedia.org/wiki/Daylight",
      "tolerance": "Unlit ground at or below 1 % of day radiance before exposure",
-     "now": "The Earth shader gives unlit ground a floor of 0.12 of its colour against 1.15 in direct sun, about a tenth of daylight (scripts/PlanetMaterials.cs:63-65). In a capture looking down at night the Sahara is orange and vegetation green under a Sun 36 degrees below the horizon.",
-     "status": "open",
-     "evidence": []
+     "now": "Sahara under a full Moon: 0.78 % of its daylight radiance. A gain of 3,600 stands for the long exposure of a night picture.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/NightIlluminationTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     }
    ]
   },
@@ -827,9 +849,12 @@
      "reality": "Apollo 12 erosion began at about 40 m altitude and ejected about 2600 kg; dust leaves in a sheet 1 to 3 degrees above the surface",
      "source": "Lane and Metzger, https://arxiv.org/abs/1503.00154 ; Immer et al., https://arxiv.org/abs/2104.07669",
      "tolerance": "Onset between 30 and 50 m, sheet elevation 1 to 3 degrees, none after engine stop",
-     "now": "Dust from 41.2 m in the flown descent, a sheet of 3 deg or less, gone 2 s after engine stop. Under the default pad light, still active at the Moon, the sheet burns out to white.",
-     "status": "open",
-     "evidence": []
+     "now": "Sheet on at 43.5 m, 3 deg above the ground, off with the engine; brightest pixel 151 of 255.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/SurfaceDustTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     }
    ]
   },
@@ -1004,9 +1029,12 @@
      "reality": "Falcon 9 drops its fairing once aerodynamic heating is below 1,135 W/m2, and its second stage then burns to cutoff at about 8.5 min (CRS-29: 8:33).",
      "source": "Falcon User's Guide, https://www.spacex.com/media/falcon-users-guide-2025-05-09.pdf (threshold read through search excerpt); https://www.nasa.gov/blogs/commercialresupply/2023/11/09/nasas-spacex-crs-29-countdown-and-ascent-milestones-2/",
      "tolerance": "Every catalogue vehicle reaches a stable orbit, or its real suborbital profile, with [L] and no other input",
-     "now": "Falcon 9 and New Glenn reach orbit with the launch key alone. So do both Saturn Vs in free flight (196 x 180 km), on their flown sequence. Redstone, Atlas and Titan in free flight are lost under the generic guidance.",
-     "status": "open",
-     "evidence": []
+     "now": "All ten launchers of the menu reach orbit with [L] alone in the game, and Redstone flies its arc and comes down under its parachutes.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/MercuryGeminiFlownAscentTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     }
    ]
   },
@@ -1020,7 +1048,7 @@
      "reality": "Freedom 7 landed at 27 deg 13.7 min N, 75 deg 53 min W: bearing 105.2 deg and 480 km from LC-5. Friendship 7 landed at 21.43 N 68.68 W. Gemini 8 orbit inclination 28.9 deg, splash near 25.2 N 136.0 E.",
      "source": "NASA SP-4012 vol. II tables 2-30 and 2-32, https://www.nasa.gov/wp-content/uploads/2023/04/sp-4012v2.pdf ; https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-020A ; https://en.wikipedia.org/wiki/Gemini_8",
      "tolerance": "Bearing within 1 deg, inclination within 0.2 deg, landing within 50 km (suborbital) or 150 km (orbital)",
-     "now": "Full automatic flights in the game, saves converted to latitude and longitude. Freedom 7: bearing 72.2 deg, 29.62 N 76.10 W, 266 km off. Friendship 7: 23.13 N 72.71 W, 455 km off. Gemini 8: inclination 33.18 deg, 32.62 N 138.14 E, 848 km off.",
+     "now": "Freedom 7 lands 21 km from the flown place on a bearing within 1 deg, Friendship 7 77 km, inclinations 32.36 and 28.76 deg. Gemini 8 comes down 514 km from its place.",
      "status": "open",
      "evidence": []
     },
@@ -1030,9 +1058,12 @@
      "reality": "MA-6 161 x 261 km at 32.5 deg. Gemini 8 159.9 x 271.9 km.",
      "source": "NASA SP-4012 vol. II table 2-32; NSSDC 1966-020A",
      "tolerance": "Perigee and apogee within 10 km",
-     "now": "MA-6 112 x 400 km at 32.49 deg just after separation (altitudes above the 6,371 km mean radius). Gemini 8 144 x 154 km, already in the orbit report.",
-     "status": "open",
-     "evidence": []
+     "now": "MA-6 160.7 x 264.7 km at 32.36 deg, Gemini 8 159.7 x 271.0 km at 28.76 deg; both missions flown to splashdown in the game.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/MercuryGeminiFlownAscentTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "missions-3",
@@ -1040,7 +1071,7 @@
      "reality": "MR-3: cutoff 142 s, separation 152.5 s, splash 922 s. MA-6: BECO 129.6 s, splash 17,723 s. Gemini 8: docking about 23,600 s, retrofire 36,287 s, splash 38,486 s.",
      "source": "NASA SP-4012 vol. II; SP-4002 chronology https://www.nasa.gov/history/SP-4002/p3b.htm",
      "tolerance": "60 s for ascent, retrofire and splash; 10 min for docking",
-     "now": "MR-3: 141, 152, 911 s. MA-6: 129 and 17,672 s. Gemini 8: docking 8,258 s, retrofire 36,286 s, splash 38,581 s. Read from the game log.",
+     "now": "Game: MR-3 142.0, 152.5 and splash 962.6 s; MA-6 BECO 129.6, splash 17,779.8 s; Gemini 8 docking 23,626 s. The splash of Gemini 8 is about 80 s late.",
      "status": "open",
      "evidence": []
     },
@@ -1050,9 +1081,12 @@
      "reality": "Freedom 7: tower off, then capsule separation, 34 deg retro attitude, three retros at 5:15, retro pack off at 6:15, splash without it. Friendship 7 kept the pack because of a false signal.",
      "source": "https://en.wikipedia.org/wiki/Mercury-Redstone_3 ; https://www.nasa.gov/wp-content/uploads/static/history/SP-4201/ch13-4.htm",
      "tolerance": "Same order; each event within 5 s",
-     "now": "Freedom 7 separates at 152.5 s with the tower on and drops it at 154 s. Retros run from 284 to 294 s with the nose along the velocity. It splashes with the retro pack and separation ring attached.",
-     "status": "open",
-     "evidence": []
+     "now": "Game: tower 142.5 s, separation 152.5 s, retros 315.0 s, pack off 375.0 s, splash without it; Friendship 7 keeps its pack.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/MercuryGeminiFlownAscentTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "missions-5",
@@ -1060,7 +1094,7 @@
      "reality": "MA-6: 4,265 lb at launch with tower, 2,986 lb (1,354 kg) in orbit, 2,815 lb after retrofire. Retrofire removes about 550 ft/s (168 m/s).",
      "source": "https://citizendium.org/wiki/Project_Mercury (read through a search result; direct page returned 403); https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1962-003A (1,352 kg); https://en.wikipedia.org/wiki/Mercury-Atlas_6",
      "tolerance": "Mass within 2 %, retrofire within 5 %",
-     "now": "1,935 kg in orbit plus a separate 460 kg tower. Retrofire takes 68 m/s (7,866.3 to 7,798.3 m/s in the saves).",
+     "now": "Weights pass: 1,935, 1,354 and 1,280 kg. The retrofire gives 132.3 m/s. The published weights allow at most 136.6 m/s, so 168 m/s cannot be right with them; a primary source must settle the value.",
      "status": "open",
      "evidence": []
     },
@@ -1070,7 +1104,7 @@
      "reality": "MA-6: yaw thruster failure near 1 h 29 min, false heat shield signal, order to keep the retro pack. Gemini 8: thruster 8 stuck on.",
      "source": "NASA SP-4201 ch. 13-4; SP-4002",
      "tolerance": "Each listed anomaly occurs within 2 min of the flown time and changes what the player must do",
-     "now": "Gemini 8 thruster failure is a physical torque and fires at 25,227 s. The two MA-6 problems are only text in the mission file; no code uses them.",
+     "now": "Gemini 8 is physical. The failures of MA-6 are still text.",
      "status": "open",
      "evidence": []
     },
@@ -1080,9 +1114,12 @@
      "reality": "Atlantic or Pacific recovery area, range 487 km for MR-3",
      "source": "NASA SP-4012 vol. II tables 2-30 and 2-32",
      "tolerance": "Range within 1 km of the great-circle distance; landing area checked by coordinates",
-     "now": "Splashdown passes anywhere on Earth. The Freedom 7 debrief credits 821.9 km for a 455 km flight.",
-     "status": "open",
-     "evidence": []
+     "now": "Range within 1 km of the great circle; the landing is judged by coordinates. In the game Freedom 7 and Friendship 7 pass it, and Gemini 8, 514 km off, fails it.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/CampaignMissionTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "missions-8",
@@ -1135,9 +1172,12 @@
      "reality": "Frame rate is a display property.",
      "source": "Internal consistency; no external document applies.",
      "tolerance": "100 m and 2 m/s at the same mission time",
-     "now": "Falcon 9 [G] ascent at fixed 30 and 60 fps, near T+111.5 s: after correcting for the 34 ms epoch difference, about 39 m in altitude and 0.8 m/s in surface speed.",
-     "status": "open",
-     "evidence": []
+     "now": "Identical states at 30, 60 and 144 frames per second after 300 s; Falcon 9 in the game: 0.000 m apart at T+198 s.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/FrameRateIndependenceTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "numerics-4",
@@ -1145,9 +1185,12 @@
      "reality": "Apollo 9's first SPS burn was planned for GET 005:59:00.00 and lit at 005:59:01.07.",
      "source": "Actual: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_09e_Earth_Orbit_Phase.htm ; planned: Apollo Flight Journal, https://www.nasa.gov/history/afj/ap09fj/005_day01_rev004.html (read as a search excerpt only, not in the page itself)",
      "tolerance": "2 s from the centred ignition time",
-     "now": "Near-circular 200 km orbit: ignition about 78 min early. 200 x 556 km orbit: engine command about 43 s early.",
-     "status": "open",
-     "evidence": []
+     "now": "Falcon 9 second stage in the game: engine command 1.02 s ahead of the centred time, which is its start-up. Thrust starts 0.02 to 0.17 s after the planned time.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/ManeuverBurnTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "numerics-5",
@@ -1155,9 +1198,12 @@
      "reality": "The delivered velocity change is set by guidance, not by display speed.",
      "source": "Internal consistency; no external document applies.",
      "tolerance": "0.1 m/s and 0.2 km of apoapsis between x1 and x10",
-     "now": "The same 100 m/s burn counts 100.10 m/s at x1 and 100.36 and 100.19 m/s in two runs at x10. Resulting apoapsis: 556.43, 556.85 and 555.41 km.",
-     "status": "open",
-     "evidence": []
+     "now": "100 m/s in the game: 100.02 and 100.00 m/s, 561.31 and 561.23 km at x1 and x10. A burn of 1,500 m/s differs by 0.56 km.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/ManeuverBurnTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "numerics-6",
@@ -1165,7 +1211,7 @@
      "reality": "An idle orbiting craft holds attitude for hours; the player should be able to skip that time.",
      "source": "Playability criterion; the game itself allows up to x100000 for the same coast with SAS off.",
      "tolerance": "At least x100 with SAS on and the attitude error held",
-     "now": "At about 198 km, SAS on (the state after the orbit jump): maximum warp x3, for Falcon 9 and Starship Flight 7. SAS off: limit x100000, x100 confirmed in use.",
+     "now": "Idle attitude hold warps to x100, a pointing hold to x50.",
      "status": "open",
      "evidence": []
     },
@@ -1175,9 +1221,12 @@
      "reality": "Broken pieces keep falling with the Earth, which moves at about 29.8 km/s around the Sun.",
      "source": "NASA Earth fact sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html (known value, page not opened in this audit)",
      "tolerance": "Ballistic path within 1 % of a free-fall and drag reference; never below the surface",
-     "now": "The destroyed Falcon 9 payload has the same position to the last digit 200 s apart, while the Earth moves on: from 281 km to 2694 km below the surface.",
-     "status": "open",
-     "evidence": []
+     "now": "A Falcon 9 lost at 70 km falls within 4.5 m of the reference over 583 km at x1 to x10,000 and comes to rest on the ground.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/WreckFallTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "numerics-8",

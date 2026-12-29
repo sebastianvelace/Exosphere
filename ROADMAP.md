@@ -215,8 +215,13 @@ puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regener
   de Tranquility Base y 2 min antes que el real, con el Sol a 10,7°, y Apollo 8 ameriza en el Pacífico a 238 km del punto real y
   100 s después. 36 de 100 criterios cumplidos. Falta el regreso de Apollo 11. Medidas y límites en
   [`docs/audits/apollo_lunar_targets_2026-12-28.md`](docs/audits/apollo_lunar_targets_2026-12-28.md).
-- **Pendiente detectado en la ronda 1:** el vuelo en tiempo real de una misión con fecha deriva 28 mm/s respecto del viaje
-  sin motores; un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la altura del sitio).
+- **Ronda 3 (2026-12-28):** el vuelo es idéntico a 30, 60 y 144 cuadros por segundo, los encendidos del mapa se centran en su nodo, los
+  restos caen, Redstone, Atlas y Titan vuelan su misión y el vuelo libre con el mismo guiado, y la Luna tiene cráteres, las estrellas
+  están en su lugar y la noche es oscura. 53 de 100 criterios cumplidos. Quedaron escritos y sin compilar los paracaídas, la energía y
+  la radio, y la pantalla de la tripulación. Medidas y límites en
+  [`docs/audits/realism_round3_2026-12-28.md`](docs/audits/realism_round3_2026-12-28.md).
+- **Pendiente detectado en la ronda 1:** un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la
+  altura del sitio).
 
 ## Objetivo cerrado (2026-12-15 a 2026-12-24): captura realista de la Starship del Flight 15
 
