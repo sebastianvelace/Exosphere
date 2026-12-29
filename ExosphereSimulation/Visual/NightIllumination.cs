@@ -5,7 +5,7 @@ using SysMath = System.Math;
 /// <summary>
 /// Light of the night side of the Earth as shares of direct sunlight, with one gain for all of it: the longer
 /// exposure of a night photograph, which the tone mapping cannot span. The gain puts the brightest natural
-/// night, a full Moon overhead, at 1 % of daylight, so moonlight, airglow and cities keep their true ratios.
+/// night, a full Moon overhead, at 0.75 % of an overhead Sun, so moonlight, airglow and cities keep their true ratios.
 /// </summary>
 public static class NightIllumination
 {
@@ -19,17 +19,17 @@ public static class NightIllumination
     /// </summary>
     public const double CityCentreLuminance = 0.7;
 
-    public const double NightGain = 0.01 * DirectSunLux / FullMoonLux;
+    public const double NightGain = 3600.0;
     public const double MoonlessSkyShare = MoonlessSkyLux / DirectSunLux * NightGain;
     /// <summary>City centre against a white surface in direct sunlight.</summary>
     public const double CityCentreShare = CityCentreLuminance * SysMath.PI / DirectSunLux * NightGain;
 
     /// <summary>
     /// Light of the Earth on the near side of the Moon for the angle Sun–Earth–Moon in radians. The full Earth is
-    /// the brightest night of the Moon and takes the same 1 % of daylight; its phase is that of a Lambert sphere.
+    /// the brightest night of the Moon and takes the share of the full Moon on the Earth; its phase is that of a Lambert sphere.
     /// </summary>
     public static double EarthShare(double phaseAngle) =>
-        0.01 * (SysMath.Sin(phaseAngle) + (SysMath.PI - phaseAngle) * SysMath.Cos(phaseAngle)) / SysMath.PI;
+        MoonShare(0.0) * (SysMath.Sin(phaseAngle) + (SysMath.PI - phaseAngle) * SysMath.Cos(phaseAngle)) / SysMath.PI;
 
     /// <summary>
     /// Light of the Moon overhead for the angle Sun–Moon–Earth: Krisciunas and Schaefer (1991), eq. 20,

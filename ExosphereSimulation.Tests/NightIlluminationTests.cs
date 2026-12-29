@@ -8,7 +8,10 @@ public sealed class NightIlluminationTests
     [Fact]
     public void UnlitGroundStaysAtOnePercentOfDaylightUnderTheBrightestMoon()
     {
-        Assert.InRange(NightIllumination.MoonShare(0.0), 0.0, 0.01 + 1e-12);
+        Assert.InRange(NightIllumination.MoonShare(0.0), 0.0, 0.01);
+        // The full Earth lights the Moon no more than that, the new Earth not at all.
+        Assert.Equal(NightIllumination.MoonShare(0.0), NightIllumination.EarthShare(0.0), 12);
+        Assert.Equal(0.0, NightIllumination.EarthShare(System.Math.PI), 12);
         // New-moon scenes are about 100 times fainter than full moon: Miller et al. (2012), PNAS 109, 15706.
         Assert.InRange(NightIllumination.MoonShare(0.0) / NightIllumination.MoonlessSkyShare, 50.0, 200.0);
     }

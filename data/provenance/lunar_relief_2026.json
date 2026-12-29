@@ -102,10 +102,10 @@
       "dataId": "lunar-relief",
       "field": "earthshine",
       "status": "derived",
-      "source": "Lambert phase of the Earth times the largest night share of NightIllumination, 1 % of daylight",
+      "source": "Lambert phase of the Earth times the largest night share of NightIllumination, 0.75 % of daylight",
       "accessedDate": "2026-12-28",
       "variant": "drawn ground of the Moon",
-      "conditions": "The real full Earth gives about 16 lux on the Moon, 0.012 % of sunlight. The night gain of 4800 would exceed 1 %, so the full Earth takes the limit.",
+      "conditions": "The real full Earth gives about 16 lux on the Moon, 0.012 % of sunlight. The night gain of 3600 would make 47 % of it, so the full Earth takes the share that the full Moon has on the Earth.",
       "uncertainty": "Far brighter than a film camera would see, as every drawn night."
     }
   ]
