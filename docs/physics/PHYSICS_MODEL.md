@@ -241,14 +241,14 @@ over one revolution (`LunarFrameAccelerationTests`).
 
 ### Guided burns
 
-`ProgradeEnergyBurn`, `LambertGuidedBurn` and `PeriapsisCaptureBurn` (in `Flight/`) fly
+`LambertGuidedBurn` and `PeriapsisCaptureBurn` (in `Flight/`) fly
 injections, course corrections and capture/circularization burns by writing only throttle and
 attitude. Apollo 8 and Apollo 11 use them for TLI, a mid-course correction, LOI and lunar
 circularization; `TranslunarInjectionScenarioTests` flies parking orbit to lunar orbit with no
 state assignment. The TLI is a `LambertGuidedBurn` to the planned lunar arrival
 (`TranslunarInjection`): a ~400 s S-IVB burn covers ~20° of parking-orbit arc, and the
 parking orbit flown under J2 drifts ~115 km from the conic the plan started from. Burning
-prograde to the planned energy (`ProgradeEnergyBurn`, used before) matched the energy but
+prograde to the planned energy (used before) matched the energy but
 rotated the line of apsides 3.3°, and the midcourse correction then cost 140.7 m/s; steered on
 the velocity to be gained it costs 2.7 m/s (Apollo 8's MCC-2 was about 6 m/s). The transfer
 angle sweeps through 180° mid-burn, where two boundary points do not fix a plane and an aim
@@ -291,7 +291,7 @@ Each Saturn V flies its own ascent schedule (`SaturnVAscentSchedule`). Apollo 11
 AS-503's clock. That cut AS-506's S-IC 8 s early with ~160 t of propellant aboard, left it low
 and flat on AS-503's pitch-over, and the S-II then paid ~1 km/s of gravity loss. The S-IVB
 reached TLI with 30 t instead of ~72 t, ran dry halfway through the injection, and
-`ProgradeEnergyBurn` kept the throttle up on an empty stage. The fixes:
+the energy-cut burn of that version kept the throttle up on an empty stage. The fixes:
 
 - AS-506 uses the flown event times.
 - A residual-based S-IC cutoff also responds when either main/header feed constituent
@@ -326,16 +326,20 @@ the flown orbit (`LunarLaunchWindowTests`: azimuth 72.1°, plane error 0.44°, T
 Only a resumed ascent, which does not persist the window, still rotates the parking orbit into
 the lunar plane by script, and logs it.
 
-The return is flown the same way. `TransearthInjectionPlanner` searches one lunar revolution for
-the burn epoch whose prograde-burn asymptote (rotated ν∞ = acos(−1/e) ahead of the burn point)
-matches the v∞ an Earth-centred Lambert arc to the entry corridor needs; the SPS burn is cut on
-that Moon-relative energy. The return coast is searched up to 1.5 × the historical 57.4 h: a
-longer coast needs a smaller v∞, and with the SPS budget the flown sequence leaves (20.25 t at
-TEI) the historical coast does not close. Three `TransearthCorrection` burns then retarget the
-vacuum perigee to 38 km (the perigee of a 121.92 km, −6.5° corridor entry): one after leaving
-the Moon's sphere of influence, trims 8 h and 2 h out where the corridor is progressively less
-sensitive to velocity error (`TransearthReturnScenarioTests`: TEI 869 m/s with 0.9 t of SPS
-propellant to spare, perigee 38.9 km, entry 11.0 km/s at −6.68°).
+A historical flight arrives at a published hour on a published plane (`LunarArrivalTarget`). Apollo 11 needs its orbit to pass
+over Tranquility Base at the landing hour (`LunarTransferPlanner.PlanLanding` with `LunarLandingSchedule`), Apollo 8 over
+2.63° N 34.03° E when the Sun stood 6.74° high there (`PlanArrival`). A free transfer lets the Moon choose the hour and the plane:
+the TEI of Apollo 8 then cost 5 % more, and Eagle landed in the dark. The launch plane is cut for a Moon 2.6 h ahead of the arrival,
+because the flown path passes behind it (`LunarLaunchWindow.FarSideAimLeadSeconds`). `TranslunarInjection` steers to the point of
+the conic 10 h ahead, not to its far end, so the aim never crosses the half revolution.
+
+The return is flown the same way. `EarthReturnTarget` holds the hour of entry, the plane through the published entry point and the
+steepness; `TransearthInjectionPlanner.PlanReturn` searches one lunar revolution for the cheapest burn that meets them on the
+flown coast. `TransearthInjection` steers the SPS to the departure conic. The first `TransearthCorrection` closes hour, place and
+angle, the trims 8 h and 2 h out only the angle. A flight that missed its hour, or one without a dated mission, uses `Compute` and
+`CloseAim`: the corridor perigee of 38 km (a 121.92 km, −6.5° entry) with a coast of up to 1.5 × the historical 57.4 h.
+`Apollo8ReturnScenarioTests` flies Apollo 8 from the pad to the water: see
+`docs/audits/apollo_lunar_targets_2026-12-28.md`.
 
 The translunar corrections aim at a perilune altitude, not at the point the TLI plan stored:
 `TranslunarCorrection` re-solves the Earth-centred Lambert arc from the flown state and secant-

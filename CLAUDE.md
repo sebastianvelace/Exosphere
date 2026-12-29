@@ -242,7 +242,9 @@ The default Starship stack uses `decoupler_heavy`, not `decoupler_medium`, becau
   the vessel's plane within 10° of a half revolution; `PeriapsisCaptureBurn`); [L] holds on the pad for a lunar launch window
   (`Navigation/LunarLaunchWindow`, azimuth 72°–108°) and the S-II/S-IVB fly closed-loop,
   plane-steered insertion into the lunar plane (only a resumed ascent falls back to a
-  scripted plane correction). TEI is a finite SPS burn (`Navigation/TransearthInjectionPlanner`),
+  scripted plane correction). The arrival is dated: `LunarTransferPlanner.PlanLanding`/`PlanArrival` meet a `LunarArrivalTarget` (hour
+  and plane), `TransearthInjectionPlanner.PlanReturn` an `EarthReturnTarget`; a flight that missed its hour falls back to
+  `Compute` + `CloseAim`. TEI is a guided SPS burn (`Flight/TransearthInjection`),
   three `TransearthCorrection` burns hit the 38 km corridor perigee, and the CM flies a lifting
   entry on trimmed-capsule aerodynamics with `CapsuleEntryGuidance` bank control. Translunar
   corrections target the perilune (`TranslunarCorrection`, in-SOI trim), LOI 108 × 312 km.

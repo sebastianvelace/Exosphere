@@ -176,9 +176,12 @@
      "reality": "0.67408 N 23.47297 E at GET 102:45:39.9, Sun 10.8 deg (allowed 5 to 14 deg). Undocking 100:12:00, DOI 101:36:14.",
      "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm and Apollo_11g_Lunar_Orbit_Phase.htm",
      "tolerance": "10 km, 5 min, 1 deg of Sun elevation",
-     "now": "The game's schedule and descent law replayed headless from the flown lunar orbit: DOI at GET 80.7 h, landing at 81.84 h near 123 W, 0.6 S, Sun 33.5 deg below the horizon.",
-     "status": "open",
-     "evidence": []
+     "now": "Pad to landing in the game: contact at 102:43:37 at 0.6744 N 23.4789 E, 0.18 km from the site, Sun 10.7 deg high. Headless: DOI 101:33:51, contact 102:42:28.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/Apollo11LandingSiteScenarioTests.cs",
+      "docs/audits/apollo_lunar_targets_2026-12-28.md"
+     ]
     },
     {
      "id": "orbit-7",
@@ -199,7 +202,7 @@
      "reality": "Apollo 8: TEI 203.7 s and 3,519.0 ft/s (1,072.6 m/s), 57.4 h to entry interface, one 1.5 m/s correction, entry -6.50 deg, 6.84 g, splash 8.10 N 165.00 W. Apollo 11: TEI 3,279 ft/s, splash 13.30 N 169.15 W.",
      "source": "SP-4029 Apollo 8 lunar and transearth pages and entry table: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-40_Entry_Splashdown_and_Recovery.htm",
      "tolerance": "TEI 3 %, coast 3 h, total corrections below 10 m/s, entry 0.3 deg, splash 500 km",
-     "now": "Dated Apollo 8 probe: TEI 869 m/s in 169.0 s, planned coast 86.1 h, first correction 107.8 m/s, entry -6.68 deg, 7.4 g, splash 5.44 N 142.31 E. Entry angle and load are close; the transfer is not. Apollo 11 has no return at all.",
+     "now": "Apollo 8 passes. Game, pad to water: TEI of 1,076 m/s planned, cutoff 89:25, splash 7.89 N 167.15 W, 238 km off. Headless: 1,072.1 m/s, 57.5 h to entry, 3.2 m/s of corrections, -6.39 deg, 6.1 g. Apollo 11 has no return: Eagle's ascent, the rendezvous and its TEI are missing.",
      "status": "open",
      "evidence": []
     },

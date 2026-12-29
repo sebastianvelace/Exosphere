@@ -211,6 +211,10 @@ puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regener
   dejan el ascenso cerca del vuelo real: la S-II del AS-506 se apaga a los 548,2 s, como la real, y quedan 75,4 t en órbita
   contra 75,7. 35 de 100 criterios cumplidos. Medidas y pendientes en
   [`docs/audits/saturn_ascent_and_injection_2026-12-28.md`](docs/audits/saturn_ascent_and_injection_2026-12-28.md).
+- **Apollo 8 y Apollo 11 llegan a su lugar a su hora (2026-12-28):** en el juego y desde la plataforma, el Eagle aluniza a 180 m
+  de Tranquility Base y 2 min antes que el real, con el Sol a 10,7°, y Apollo 8 ameriza en el Pacífico a 238 km del punto real y
+  100 s después. 36 de 100 criterios cumplidos. Falta el regreso de Apollo 11. Medidas y límites en
+  [`docs/audits/apollo_lunar_targets_2026-12-28.md`](docs/audits/apollo_lunar_targets_2026-12-28.md).
 - **Pendiente detectado en la ronda 1:** el vuelo en tiempo real de una misión con fecha deriva 28 mm/s respecto del viaje
   sin motores; un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la altura del sitio).
 
