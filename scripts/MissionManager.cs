@@ -5,6 +5,7 @@ using System.Linq;
 using Exosphere.Simulation;
 using Exosphere.Simulation.Campaign;
 using Exosphere.Simulation.Flight;
+using Exosphere.Simulation.Presentation;
 
 public enum MissionPhase
 {
@@ -64,7 +65,8 @@ public partial class MissionManager : Node
     /// <summary>Simulation time of the liftoff this flight made; null before it, or when it is not known.</summary>
     public double? LiftoffTime { get; private set; }
 
-    private bool _maxQTriggered;
+    /// <summary>What the vehicle has done so far, read from its engines, parts and air loads.</summary>
+    public FlightEventObserver FlightEvents { get; } = new();
     private readonly FlightPhaseObserver _flightPhaseObserver = new();
     private readonly System.Collections.Generic.Queue<MissionPhase> _observedPhaseQueue = new();
     private int  _lastTickSecond = -1;   // last whole-second countdown beep emitted
@@ -189,7 +191,6 @@ public partial class MissionManager : Node
         LaunchWindowCountdownStart = double.NaN;
         CountdownTimer  = CountdownSeconds;
         IsCountingDown  = true;
-        _maxQTriggered  = false;
         _lastTickSecond = -1;
         SetPhase(MissionPhase.COUNTDOWN);
     }
@@ -209,7 +210,6 @@ public partial class MissionManager : Node
         if (Phase != MissionPhase.PRE_LAUNCH) return;
         // No estábamos en countdown, pero reseteamos los gatillos de fase por si acaso.
         IsCountingDown  = false;
-        _maxQTriggered  = false;
         SetPhase(MissionPhase.LIFTOFF);
         PublishMissionCallback(
             "LaunchCommitted", "", () => EmitSignal(SignalName.LaunchCommitted),
@@ -273,6 +273,8 @@ public partial class MissionManager : Node
         if (bridge == null || universe == null) return;
 
         DispatchPendingMissionCallbacks();
+        if (vessel is { IsDestroyed: false })
+            FlightEvents.Observe(vessel, universe.GetDominantBody(vessel.Position), universe.CurrentTime);
 
         if (IsHoldingForLaunchWindow)
         {
@@ -394,22 +396,11 @@ public partial class MissionManager : Node
                 SetPhase(MissionPhase.ASCENT_SH);
                 break;
 
-            case MissionPhase.ASCENT_SH:
-                // Max-Q detection
-                if (!_maxQTriggered && alt is > 8_000 and < 30_000 && refBody.Atmosphere != null)
-                {
-                    double density = refBody.AtmosphericDensityAt(vessel.Position, alt);
-                    var    surfVel = vessel.GetAirRelativeVelocity(refBody);
-                    double dynQ   = 0.5 * density * surfVel.Magnitude * surfVel.Magnitude;
-                    if (dynQ > 30_000)
-                    {
-                        _maxQTriggered = true;
-                        SetPhase(MissionPhase.MAX_Q);
-                    }
-                }
+            case MissionPhase.ASCENT_SH when FlightEvents.AtMaxQ:
+                SetPhase(MissionPhase.MAX_Q);
                 break;
 
-            case MissionPhase.MAX_Q when alt > 25_000:
+            case MissionPhase.MAX_Q when !FlightEvents.AtMaxQ:
                 SetPhase(MissionPhase.ASCENT_SH);
                 break;
 

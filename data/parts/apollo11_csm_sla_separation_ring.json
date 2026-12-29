@@ -3,6 +3,7 @@
   "name": "Apollo 11 CSM / SLA Separation Ring",
   "description": "Post-TLI CSM separation interface used before transposition and docking.",
   "category": "decoupler",
+  "callout_name": "CSM",
   "vehicle_family": "apollo",
   "vehicle_role": "csm_separation",
   "mass_dry": 100,

@@ -3,6 +3,7 @@
   "name": "Apollo 11 LM-5 Ascent Engine",
   "description": "Fixed-thrust, non-gimballed 3,500 lbf ascent engine used to leave Tranquility Base.",
   "category": "engine",
+  "callout_name": "LM ASCENT",
   "vehicle_family": "apollo",
   "vehicle_role": "lunar_module_ascent_engine",
   "mass_dry": 90,

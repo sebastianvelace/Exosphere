@@ -40,14 +40,7 @@ public static class FlightEngineBoards
         for (int stage = 0; stage < groups.Length; stage++)
         {
             var parts = groups[stage].ToArray();
-            string label = parts.Any(p => p.Definition.IsStarshipFamily && p.Definition.HasVehicleRole("booster"))
-                ? "SUPER HEAVY"
-                : parts.Any(p => p.Definition.IsStarshipFamily && p.Definition.HasVehicleRole("ship_engines"))
-                    ? "STARSHIP" : $"STAGE {stage + 1}";
-            if (parts.All(p => p.Definition.HasVehicleRole("retro_pack"))) label = "RETRO PACK";
-            if (parts.All(p => p.Definition.HasVehicleRole("service_propulsion_engine"))) label = "SPS";
-            if (parts.All(p => p.Definition.HasVehicleRole("lunar_module_descent_engine"))) label = "DESCENT";
-            if (parts.All(p => p.Definition.HasVehicleRole("lunar_module_ascent_engine"))) label = "ASCENT";
+            string label = StageName(parts) ?? $"STAGE {stage + 1}";
             var dots = new List<FlightEngineDot>();
             foreach (var part in parts)
             {
@@ -81,6 +74,21 @@ public static class FlightEngineBoards
             boards.Add(new(label, dots));
         }
         return boards;
+    }
+
+    /// <summary>The name the parts share: Atlas flies its booster pair and its sustainer as one stage.</summary>
+    private static string? StageName(IReadOnlyList<Part> engines)
+    {
+        var words = engines[0].Definition.CalloutName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        int shared = words.Length;
+        foreach (var engine in engines)
+        {
+            var other = engine.Definition.CalloutName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int same = 0;
+            while (same < shared && same < other.Length && words[same] == other[same]) same++;
+            shared = same;
+        }
+        return shared == 0 ? null : string.Join(' ', words[..shared]);
     }
 
     public static (FlightEngineBoard? Current, FlightEngineBoard? Next) Select(

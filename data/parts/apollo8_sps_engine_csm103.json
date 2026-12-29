@@ -3,6 +3,7 @@
   "name": "Apollo 8 CSM-103 SPS Engine",
   "description": "Single restartable AJ10-137 used for lunar-orbit insertion, circularization and transearth injection.",
   "category": "engine",
+  "callout_name": "SPS",
   "vehicle_family": "apollo",
   "vehicle_role": "service_propulsion_engine",
   "mass_dry": 300,

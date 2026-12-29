@@ -3,6 +3,7 @@
   "name": "Apollo 11 Service Module 107",
   "description": "SM-107 structure, logical SPS propellant allocation and the four-quad RCS load (~610 kg), together closing NASA's published 51,243 lb launch mass.",
   "category": "fuel_tank",
+  "callout_name": "SERVICE MODULE",
   "vehicle_family": "apollo",
   "vehicle_role": "service_module",
   "mass_dry": 3825.5043428,

@@ -3,6 +3,7 @@
   "name": "Apollo 11 Launch Escape System",
   "description": "AS-506 boost protective cover and launch escape tower; NASA published 8,910 lb.",
   "category": "structure",
+  "callout_name": "ESCAPE TOWER",
   "vehicle_family": "apollo",
   "vehicle_role": "launch_escape_system",
   "mass_dry": 4041.5080167,

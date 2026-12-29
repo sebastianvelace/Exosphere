@@ -3,6 +3,7 @@
   "name": "Atlas MA-5 YLR-105 Sustainer — MA-6",
   "description": "Center sustainer engine that remains attached after booster-engine package jettison.",
   "category": "engine",
+  "callout_name": "ATLAS SUSTAINER",
   "vehicle_family": "mercury",
   "vehicle_role": "sustainer_engine",
   "mass_dry": 500,

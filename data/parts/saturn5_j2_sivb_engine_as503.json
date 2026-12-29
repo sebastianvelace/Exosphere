@@ -3,6 +3,7 @@
   "name": "Saturn V AS-503 S-IVB J-2",
   "description": "Restartable S-IVB J-2 represented by the AS-503 first-burn reconstruction.",
   "category": "engine",
+  "callout_name": "S-IVB",
   "vehicle_family": "apollo",
   "vehicle_role": "sivb_engine",
   "engine_chill_seconds": 3,

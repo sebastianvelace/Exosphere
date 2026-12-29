@@ -3,6 +3,7 @@
   "name": "Saturn V AS-506 S-IC / S-II Interstage",
   "description": "Two-plane first mechanical staging interface combining NASA's published 1,353 lb small and 8,750 lb large allocations.",
   "category": "decoupler",
+  "callout_name": "INTERSTAGE",
   "vehicle_family": "apollo",
   "vehicle_role": "sic_sii_interstage",
   "mass_dry": 5205.87963049,

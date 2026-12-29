@@ -38,12 +38,13 @@ public sealed class FlightEngineBoardsTests
     {
         var graph = Load("apollo11_saturn5_as506_1969");
         var boards = FlightEngineBoards.Build(graph);
+        string[] names = ["S-IC", "S-II", "S-IVB", "SPS"];
         for (int i = 0; i < 4; i++)
         {
             var (current, next) = FlightEngineBoards.Select(boards, graph);
-            Assert.Equal(i == 3 ? "SPS" : $"STAGE {i + 1}", current!.Label);
+            Assert.Equal(names[i], current!.Label);
             Assert.Equal(i < 2 ? 5 : 1, current.Engines.Count);
-            Assert.Equal(i == 2 ? "SPS" : i < 3 ? $"STAGE {i + 2}" : null, next?.Label);
+            Assert.Equal(i < 3 ? names[i + 1] : null, next?.Label);
             if (i < 3) Assert.NotNull(graph.FireNextStage());
         }
     }
@@ -57,7 +58,7 @@ public sealed class FlightEngineBoardsTests
         var package = graph.Parts.Single(p => p.Definition.HasVehicleRole("booster_engine_package"));
         Assert.NotNull(graph.DetachSubtree(package.InstanceId));
         var current = FlightEngineBoards.Select(boards, graph).Current!;
-        Assert.Equal("STAGE 1", current.Label);
+        Assert.Equal("ATLAS", current.Label);
         Assert.Single(current.Engines);
         Assert.DoesNotContain(current.Engines, e => e.PartId == package.InstanceId);
     }

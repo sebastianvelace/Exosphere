@@ -3,6 +3,7 @@
   "name": "Gemini VIII Retrograde Section",
   "description": "Four solid retrorockets (11.1 kN, ~5.5 s each, fired in ripple) represented as one aggregate solid-motor part, plus the jettisonable retrograde structure. Thrust and propellant split are public-data engineering estimates.",
   "category": "engine",
+  "callout_name": "RETROROCKETS",
   "vehicle_family": "gemini",
   "vehicle_role": "gemini_retro_module",
   "mass_dry": 291,

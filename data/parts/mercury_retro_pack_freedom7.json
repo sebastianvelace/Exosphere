@@ -3,6 +3,7 @@
   "name": "Mercury Retrograde Package — Freedom 7",
   "description": "Three-motor retrograde package represented as one aggregate solid-motor part; thrust and propellant split are public-data engineering estimates.",
   "category": "engine",
+  "callout_name": "RETRO PACK",
   "vehicle_family": "mercury",
   "vehicle_role": "retro_pack",
   "mass_dry": 53,

@@ -217,8 +217,8 @@ puede dar el dueño del proyecto. Se edita `docs/realism_goal.json` y se regener
   [`docs/audits/apollo_lunar_targets_2026-12-28.md`](docs/audits/apollo_lunar_targets_2026-12-28.md).
 - **Ronda 3 (2026-12-28):** el vuelo es idéntico a 30, 60 y 144 cuadros por segundo, los encendidos del mapa se centran en su nodo, los
   restos caen, Redstone, Atlas y Titan vuelan su misión y el vuelo libre con el mismo guiado, y la Luna tiene cráteres, las estrellas
-  están en su lugar y la noche es oscura. 53 de 100 criterios cumplidos. Quedaron escritos y sin compilar los paracaídas, la energía y
-  la radio, y la pantalla de la tripulación. Medidas y límites en
+  están en su lugar y la noche es oscura. La pantalla nombra cada etapa y anuncia sus eventos cuando ocurren. 55 de 100 criterios cumplidos. Quedaron
+  escritos y sin compilar los paracaídas, la energía y la radio. Medidas y límites en
   [`docs/audits/realism_round3_2026-12-28.md`](docs/audits/realism_round3_2026-12-28.md).
 - **Pendiente detectado en la ronda 1:** un vehículo apoyado en la plataforma de Starbase queda 1 m bajo (`StandOnPad` no suma la
   altura del sitio).

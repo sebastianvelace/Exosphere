@@ -3,6 +3,7 @@
   "name": "Saturn V AS-503 S-IC / S-II Interstage",
   "description": "First mechanical staging interface, allocated to the discarded S-IC side.",
   "category": "decoupler",
+  "callout_name": "INTERSTAGE",
   "vehicle_family": "apollo",
   "vehicle_role": "sic_sii_interstage",
   "mass_dry": 5640.87471332,

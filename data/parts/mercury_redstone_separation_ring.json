@@ -3,6 +3,7 @@
   "name": "Mercury-Redstone Separation Ring",
   "description": "Spacecraft-to-launch-vehicle separation plane.",
   "category": "decoupler",
+  "callout_name": "SPACECRAFT",
   "vehicle_family": "mercury",
   "vehicle_role": "spacecraft_separation",
   "mass_dry": 58,

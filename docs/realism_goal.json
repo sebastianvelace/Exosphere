@@ -105,7 +105,7 @@
      "reality": "The peak differs per vehicle: Freedom 7 27.8 kPa, Apollo 11 35.2 kPa, Friendship 7 47.0 kPa",
      "source": "NASA SP-4029 ascent data and the two NASA Mercury pages above",
      "tolerance": "announced within 3 s of the flown peak on every vehicle",
-     "now": "The game uses a fixed threshold, q > 30 kPa above 8 km. It never fired for Freedom 7 or Falcon 9, and fired at 8.0 km on Friendship 7 and New Glenn.",
+     "now": "The label follows the peak of the simulated flight on every vehicle, within 1 s of it. The peak of Apollo 11 itself comes 4.4 s before the flown one.",
      "status": "open",
      "evidence": []
     }
@@ -989,9 +989,12 @@
      "reality": "Apollo 11: max-Q 83.0 s, centre engine cutoff 135.2 s, S-IC cutoff 161.63 s, staging 162.3 s, interstage 192.3 s, escape tower 197.9 s, S-II centre cutoff 460.62 s, S-IVB ignition 552.2 s.",
      "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm",
      "tolerance": "Max-Q label within 2 s of the simulated peak; historical events within 2 s of the flight evaluation",
-     "now": "Staging is shown at 161 s, which is right. Max-Q is shown at 69 s although the game's own peak is at 76.3 s. The other events do not appear on the display.",
-     "status": "open",
-     "evidence": []
+     "now": "Peak of dynamic pressure at 78.58 s, label at 79.26 s. The ten published events of Apollo 11 appear within 2 s of their times; the S-II ignition is the latest, at 165.98 s against 164.0.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/FlightEventObserverTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "crew-4",
@@ -999,9 +1002,12 @@
      "reality": "Saturn V: S-IC, S-II, S-IVB. Mercury-Redstone: one booster stage. Super Heavy and Ship are Starship names only.",
      "source": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm",
      "tolerance": "Zero names from another vehicle",
-     "now": "ASCENT / SUPER HEAVY appears on Saturn V, Redstone, Atlas, Titan II, Falcon 9 and New Glenn. SHIP IGNITION appears at staging, and on Freedom 7 with no engine lit.",
-     "status": "open",
-     "evidence": []
+     "now": "In the game: S-IC, S-II, S-IVB; REDSTONE; ATLAS BOOSTER and SUSTAINER; STAGE I and II; GS1 and GS2; FIRST and SECOND STAGE; SUPER HEAVY and STARSHIP only on Starship.",
+     "status": "met",
+     "evidence": [
+      "ExosphereSimulation.Tests/FlightEventObserverTests.cs",
+      "docs/audits/realism_round3_2026-12-28.md"
+     ]
     },
     {
      "id": "crew-5",

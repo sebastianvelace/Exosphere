@@ -3,6 +3,7 @@
   "name": "Starship V3 Raptor 3 Cluster",
   "description": "Flight 12 cluster of three sea-level and three vacuum Raptor 3 restricted public-data engineering models. axial_drag_coefficient 0.90 is a calibrated estimate for the blunt aft end with exposed engine bells, which is the face that leads during an engine-first descent.",
   "category": "engine",
+  "callout_name": "STARSHIP",
   "vehicle_family": "starship",
   "vehicle_role": "ship_engines",
   "mass_dry": 20000,

@@ -14,6 +14,9 @@ public partial class FlightBroadcastHUD : Control
     public const float NavballX = 226f;
     private const float BoardX = 88f, InstrumentY = 96f, TimelineInset = 330f;
 
+    /// <summary>Simulation time of the observed liftoff, or null before it.</summary>
+    public double? LaunchEpoch => _launchEpoch;
+
     /// <summary>Seconds since the observed liftoff, or null before it.</summary>
     public double? ElapsedSeconds => _launchEpoch is { } epoch && _snapshot is { } s
         ? System.Math.Max(0, s.MissionTimeS - epoch) : null;

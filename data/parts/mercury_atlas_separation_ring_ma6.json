@@ -3,6 +3,7 @@
   "name": "Mercury-Atlas 6 Separation Ring",
   "description": "MA-6 spacecraft-to-Atlas separation plane and clamp allocation.",
   "category": "decoupler",
+  "callout_name": "SPACECRAFT",
   "vehicle_family": "mercury",
   "vehicle_role": "spacecraft_separation",
   "mass_dry": 120.3,

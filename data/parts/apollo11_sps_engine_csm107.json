@@ -3,6 +3,7 @@
   "name": "Apollo 11 CSM-107 SPS Engine",
   "description": "Single restartable AJ10-137 used by Columbia for lunar-orbit insertion and transearth injection.",
   "category": "engine",
+  "callout_name": "SPS",
   "vehicle_family": "apollo",
   "vehicle_role": "service_propulsion_engine",
   "mass_dry": 300,

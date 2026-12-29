@@ -3,6 +3,7 @@
   "name": "Mercury Escape Tower — Friendship 7",
   "description": "MA-6 launch escape tower, released after Atlas booster-engine cutoff.",
   "category": "structure",
+  "callout_name": "ESCAPE TOWER",
   "vehicle_family": "mercury",
   "vehicle_role": "escape_tower",
   "mass_dry": 460,

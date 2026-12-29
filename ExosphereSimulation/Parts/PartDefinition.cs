@@ -189,6 +189,8 @@ public class PartDefinition
     [JsonPropertyName("category")]    public string CategoryStr { get; set; } = "structure";
     [JsonPropertyName("vehicle_family")] public string VehicleFamily { get; set; } = "";
     [JsonPropertyName("vehicle_role")] public string VehicleRole { get; set; } = "";
+    /// <summary>What the crew and the ground call it: the stage, on its engines, or the item that is dropped.</summary>
+    [JsonPropertyName("callout_name")] public string CalloutName { get; set; } = "";
     /// <summary>Guidance electronics included in this aggregate part's dry mass.</summary>
     [JsonPropertyName("integrated_avionics")] public bool IntegratedAvionics { get; set; }
     /// <summary>Payload enclosed by its carrier; exposed when it becomes a graph root.</summary>

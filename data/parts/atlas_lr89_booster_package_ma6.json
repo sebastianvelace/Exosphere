@@ -3,6 +3,7 @@
   "name": "Atlas MA-5 YLR-89 Booster Package — MA-6",
   "description": "Two outboard YLR-89 engines and jettisonable support structure forming Atlas's half stage.",
   "category": "engine",
+  "callout_name": "ATLAS BOOSTER",
   "vehicle_family": "mercury",
   "vehicle_role": "booster_engine_package",
   "mass_dry": 3050,

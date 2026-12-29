@@ -3,6 +3,7 @@
   "name": "Rocketdyne A-7 — MR-3",
   "description": "Single A-7 engine and thrust structure for Mercury-Redstone 3.",
   "category": "engine",
+  "callout_name": "REDSTONE",
   "vehicle_family": "mercury",
   "vehicle_role": "booster_engine",
   "mass_dry": 438.5,

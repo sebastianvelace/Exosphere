@@ -1,6 +1,7 @@
 namespace Exosphere.Game;
 
 using Exosphere.Simulation.Flight;
+using Exosphere.Simulation.Presentation;
 
 /// <summary>Spanish for the flight display's fixed labels, keyed by the English text.</summary>
 public static class HudText
@@ -22,13 +23,21 @@ public static class HudText
         ["FLIP"] = "GIRO", ["WATER"] = "AGUA", ["BOOSTBACK"] = "RETORNO", ["COAST"] = "INERCIA",
         ["DESCENT"] = "DESCENSO", ["CATCH"] = "CAPTURA", ["TIME"] = "TIEMPO", ["SUN"] = "SOL",
         ["MAXIMUM"] = "MÁXIMO", ["DAY"] = "DÍA", ["NIGHT"] = "NOCHE", ["HORIZON"] = "HORIZONTE",
+        ["FIRST STAGE"] = "PRIMERA ETAPA", ["SECOND STAGE"] = "SEGUNDA ETAPA", ["STAGE I"] = "ETAPA I", ["STAGE II"] = "ETAPA II",
+        ["STAGE 1"] = "ETAPA 1", ["STAGE 2"] = "ETAPA 2", ["STAGE 3"] = "ETAPA 3", ["CENTER ENGINE CUTOFF"] = "CORTE DEL MOTOR CENTRAL",
+        ["MOST ENGINES CUTOFF"] = "CORTE DE LA MAYORÍA", ["JETTISON"] = "SE DESPRENDE",
+        ["ATLAS BOOSTER"] = "PROPULSORES DEL ATLAS", ["ATLAS SUSTAINER"] = "SUSTENTADOR DEL ATLAS",
+        ["RETRO PACK"] = "RETROCOHETES", ["RETROROCKETS"] = "RETROCOHETES", ["LM DESCENT"] = "DESCENSO DEL LM",
+        ["LM ASCENT"] = "ASCENSO DEL LM", ["ESCAPE TOWER"] = "TORRE DE ESCAPE", ["INTERSTAGE"] = "ANILLO ENTRE ETAPAS",
+        ["FAIRING"] = "COFIA", ["SPACECRAFT"] = "NAVE", ["SERVICE MODULE"] = "MÓDULO DE SERVICIO",
+        ["EQUIPMENT ADAPTER"] = "MÓDULO DE EQUIPOS",
         ["PRE-LAUNCH"] = "ANTES DEL DESPEGUE", ["COUNTDOWN"] = "CUENTA REGRESIVA", ["IGNITION"] = "ENCENDIDO",
-        ["ASCENT / SUPER HEAVY"] = "ASCENSO CON SUPER HEAVY", ["SEPARATION"] = "SEPARACIÓN",
-        ["ASCENT / UPPER STAGE"] = "ASCENSO CON LA ETAPA SUPERIOR", ["AERO DESCENT"] = "DESCENSO AERODINÁMICO",
+        ["ASCENT"] = "ASCENSO", ["CUTOFF"] = "CORTE", ["SEPARATION"] = "SEPARACIÓN",
+        ["AERO DESCENT"] = "DESCENSO AERODINÁMICO",
         ["PEAK HEATING"] = "CALENTAMIENTO MÁXIMO", ["FINAL DESCENT"] = "DESCENSO FINAL",
         ["RETRO BURN"] = "ENCENDIDO DE FRENADO", ["LANDED"] = "EN TIERRA", ["CAUGHT"] = "CAPTURADO",
-        ["CRASHED"] = "VEHÍCULO PERDIDO", ["SHIP IGNITION"] = "ENCENDIDO DE SHIP", ["ENTRY INTERFACE"] = "INTERFAZ DE REENTRADA",
-        ["TOUCHDOWN"] = "CONTACTO", ["VEHICLE LOST"] = "VEHÍCULO PERDIDO", ["SECO / ORBIT"] = "SECO / ÓRBITA",
+        ["CRASHED"] = "VEHÍCULO PERDIDO", ["ENTRY INTERFACE"] = "INTERFAZ DE REENTRADA",
+        ["TOUCHDOWN"] = "CONTACTO", ["VEHICLE LOST"] = "VEHÍCULO PERDIDO",
         ["ADVISORY"] = "AVISO", ["CAUTION"] = "PRECAUCIÓN", ["WARNING"] = "ADVERTENCIA", ["CRITICAL"] = "CRÍTICO",
         ["SUBORBITAL ASCENT"] = "ASCENSO SUBORBITAL", ["IMPACT TRAJECTORY"] = "TRAYECTORIA DE IMPACTO",
         ["CREW LOAD"] = "CARGA SOBRE LA TRIPULACIÓN", ["DYNAMIC PRESSURE"] = "PRESIÓN DINÁMICA",
@@ -96,6 +105,28 @@ public static class HudText
             Flight14BoosterReturnPhase.ContactObserved => "CONTACT OBSERVED",
             _ => booster.Phase.ToString().ToUpperInvariant(),
         });
+
+    /// <summary>A flight event with the name of the stage or the item: "S-IC CUTOFF", "CORTE · S-IC".</summary>
+    public static string Event(FlightEvent flown)
+    {
+        string what = flown.Kind switch
+        {
+            FlightEventKind.Ignition => "IGNITION",
+            FlightEventKind.CenterCutoff => "CENTER ENGINE CUTOFF",
+            FlightEventKind.PartialCutoff => "MOST ENGINES CUTOFF",
+            FlightEventKind.Cutoff => "CUTOFF",
+            FlightEventKind.Separation => "SEPARATION",
+            FlightEventKind.Jettison => "JETTISON",
+            _ => "MAX-Q",
+        };
+        if (flown.Subject.Length == 0) return Get(what);
+        return UserInterfaceSettings.Language == InterfaceLanguage.Spanish
+            ? $"{Get(what)} · {Get(flown.Subject)}" : $"{flown.Subject} {what}";
+    }
+
+    /// <summary>A phase of the flight and the stage that flies it: "ASCENT / S-II".</summary>
+    public static string During(string phase, string stage) =>
+        stage.Length == 0 ? Get(phase) : $"{Get(phase)} / {Get(stage)}";
 
     /// <summary>The entry cue carries a countdown: "ENTRY INTERFACE in ~62m".</summary>
     public static string EntryCue(string cue)

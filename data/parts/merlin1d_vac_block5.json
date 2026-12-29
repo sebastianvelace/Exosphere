@@ -3,6 +3,7 @@
   "name": "Merlin Vacuum — Block 5",
   "description": "Single vacuum-optimized Merlin with published 981 kN vacuum thrust.",
   "category": "engine",
+  "callout_name": "SECOND STAGE",
   "vehicle_family": "falcon9",
   "mass_dry": 470,
   "length_m": 4.6,

@@ -3,6 +3,7 @@
   "name": "Mercury Retrograde Package — Friendship 7",
   "description": "Three sequential solid retrorockets; retained through MA-6 entry after a false heat-shield warning.",
   "category": "engine",
+  "callout_name": "RETRO PACK",
   "vehicle_family": "mercury",
   "vehicle_role": "retro_pack",
   "mass_dry": 53,

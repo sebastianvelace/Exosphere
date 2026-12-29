@@ -3,6 +3,7 @@
   "name": "Apollo 11 LM-5 Descent Engine",
   "description": "Throttleable, gimballed LM descent engine with NASA's published 9,870 lbf maximum rating.",
   "category": "engine",
+  "callout_name": "LM DESCENT",
   "vehicle_family": "apollo",
   "vehicle_role": "lunar_module_descent_engine",
   "mass_dry": 179,

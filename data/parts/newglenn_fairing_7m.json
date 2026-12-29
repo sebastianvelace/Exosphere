@@ -3,6 +3,7 @@
   "name": "New Glenn Seven-Meter Fairing",
   "description": "Seven-meter-class payload fairing; its mass is an engineering estimate.",
   "category": "fairing",
+  "callout_name": "FAIRING",
   "vehicle_family": "newglenn",
   "mass_dry": 5000,
   "length_m": 21.9,

@@ -3,6 +3,7 @@
   "name": "Titan II GLV-8 LR87 Stage I Engine",
   "description": "Twin-chamber Aerojet first-stage propulsion represented by the dated GLV-8 aggregate model.",
   "category": "engine",
+  "callout_name": "STAGE I",
   "vehicle_family": "gemini",
   "vehicle_role": "titan_stage1_engine",
   "mass_dry": 1200,

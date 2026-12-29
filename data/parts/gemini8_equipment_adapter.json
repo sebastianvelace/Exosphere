@@ -3,6 +3,7 @@
   "name": "Gemini VIII Equipment Section",
   "description": "OAMS, electrical, life-support and mission equipment adapter for Spacecraft 8.",
   "category": "fuel_tank",
+  "callout_name": "EQUIPMENT ADAPTER",
   "vehicle_family": "gemini",
   "vehicle_role": "gemini_equipment_adapter",
   "mass_dry": 900,

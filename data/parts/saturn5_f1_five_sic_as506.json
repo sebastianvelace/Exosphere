@@ -3,6 +3,7 @@
   "name": "Saturn V AS-506 S-IC F-1 Cluster",
   "description": "Five individually mounted F-1 engines at the AS-506 flight sea-level rating; the flow grows during the boost as flown.",
   "category": "engine",
+  "callout_name": "S-IC",
   "vehicle_family": "apollo",
   "vehicle_role": "sic_engine_cluster",
   "engine_spin_prime_seconds": 2.26,

@@ -102,7 +102,7 @@ public partial class HUDController : Control
     private MissionPhase _lastPhase = MissionPhase.PRE_LAUNCH;
     private bool     _maxqSeen;
     private bool     _pastEntryInterface;   // latch: RETRO_BURN after ENTRY → landing slot
-    private readonly System.Collections.Generic.List<string> _events = new();
+    private readonly System.Collections.Generic.List<(double Time, string Text)> _events = new();
     private double _presentationAccumulator = double.MaxValue;
     private FlightNavigationMode? _lastRenderedNavigationMode;
     private MissionPhase? _lastPhaseTrackPhase;
@@ -544,9 +544,7 @@ public partial class HUDController : Control
     {
         if (SimulationBridge.Instance?.IsGuidedStarshipExploration == true) return;
         if (SimulationBridge.Instance?.BeginReentryDemonstration() != true) return;
-        _events.Insert(0, $"{FormatClock(SimulationBridge.Instance.Universe.CurrentTime)}  REENTRY DEMO");
-        if (_events.Count > 5) _events.RemoveAt(_events.Count - 1);
-        _eventLog.Text = string.Join("\n", _events);
+        PushToast("REENTRY DEMO");
     }
 
     // ── Widget factories ────────────────────────────────────────────────────
@@ -850,10 +848,10 @@ public partial class HUDController : Control
             UpdateEntryInterfaceLatch(mission.Phase);
             _phaseLabel.Text = SimulationBridge.Instance?.Flight14Preview?.Run.PoweredReturnController?.Landing?.Phase
                 is Exosphere.Simulation.Flight.Flight14LandingPhase.WaterEntry or Exosphere.Simulation.Flight.Flight14LandingPhase.SplashdownReached
-                ? HudText.Get("WATER ENTRY / ESTIMATE") : HudText.Get(FormatPhase(mission.Phase));
+                ? HudText.Get("WATER ENTRY / ESTIMATE") : FormatPhase(mission);
             _phaseLabel.AddThemeColorOverride("font_color", PhaseColor(mission.Phase));
             UpdatePhaseTrack(mission.Phase);
-            UpdateEventLog(mission.Phase, universe.CurrentTime);
+            UpdateEventLog(mission, universe);
             UpdateCountdown(mission);
             UpdateLaunchPathCallout(mission, bridge, snapshot);
             UpdateDeorbitEdlCue(mission, peAlt, atmoMax, snapshot.TimeToPeriapsisS);
@@ -1309,20 +1307,18 @@ public partial class HUDController : Control
         }
     }
 
-    private void UpdateEventLog(MissionPhase phase, double t)
+    private void UpdateEventLog(MissionManager mission, Exosphere.Simulation.Universe universe)
     {
+        var phase = mission.Phase;
         if (phase != _lastPhase)
         {
-            string ev = phase switch
+            // Engines, stages and air loads come from the vehicle; a phase adds only what they do not show.
+            string? ev = phase switch
             {
                 MissionPhase.LIFTOFF     => "LIFTOFF",
                 // A guided flight can be first seen already climbing.
                 MissionPhase.ASCENT_SH when _events.Count == 0 => "LIFTOFF",
-                MissionPhase.MAX_Q       => "MAX-Q",
-                MissionPhase.MECO        => "MECO",
-                MissionPhase.SEPARATION  => "STAGE SEP",
-                MissionPhase.ASCENT_SHIP => "SHIP IGNITION",
-                MissionPhase.ORBIT       => "SECO / ORBIT",
+                MissionPhase.ORBIT       => "ORBIT",
                 MissionPhase.COAST       => "COAST",
                 MissionPhase.ENTRY       => "ENTRY INTERFACE",
                 MissionPhase.PEAK_HEATING => "PEAK HEATING",
@@ -1332,20 +1328,27 @@ public partial class HUDController : Control
                 MissionPhase.LANDED      => "TOUCHDOWN",
                 MissionPhase.CAUGHT      => "CAUGHT",
                 MissionPhase.CRASHED     => "VEHICLE LOST",
-                _ => null!,
+                _ => null,
             };
+            // The mission clock starts at liftoff, however late the log first saw the climb.
             if (ev != null)
-            {
-                // The mission clock starts at liftoff, however late the log first saw the climb.
-                string stamp = FormatClock(ev == "LIFTOFF" ? 0.0 : _broadcast.ElapsedSeconds ?? t);
-                _events.Insert(0, $"{stamp}  {HudText.Get(ev)}");
-                if (_events.Count > 5) _events.RemoveAt(_events.Count - 1);
-                _eventLog.Text = string.Join("\n", _events);
-            }
+                _events.Add((ev == "LIFTOFF" ? _broadcast.LaunchEpoch ?? universe.CurrentTime : universe.CurrentTime, HudText.Get(ev)));
             _lastPhase = phase;
         }
-        _eventRoot.Visible = _events.Count > 0;
+
+        var flown = mission.FlightEvents.Events;
+        double? zero = _broadcast.LaunchEpoch
+            ?? (mission.IsCountingDown ? universe.CurrentTime + mission.CountdownTimer : null);
+        var state = (_events.Count, flown.Count, flown.Count > 0 ? flown[^1] : null, zero.HasValue, _broadcast.LaunchEpoch.HasValue);
+        if (state == _writtenLog) return;
+        _writtenLog = state;
+        _eventRoot.Visible = _events.Count + flown.Count > 0;
+        _eventLog.Text = string.Join("\n", _events.Concat(flown.Select(e => (e.TimeS, HudText.Event(e))))
+            .OrderByDescending(e => e.Item1).Take(5)
+            .Select(e => zero is { } start ? $"{FormatClock(e.Item1 - start)}  {e.Item2}" : e.Item2));
     }
+
+    private (int, int, FlightEvent?, bool, bool) _writtenLog;
 
     private void UpdatePhaseTrack(MissionPhase current)
     {
@@ -1478,29 +1481,25 @@ public partial class HUDController : Control
     public void PushToast(string message)
     {
         GD.Print($"[HUD] {message}");
-        var bridge = SimulationBridge.Instance;
-        double t = bridge?.Universe.CurrentTime ?? 0.0;
-        _events.Insert(0, $"{FormatClock(t)}  {message}");
-        if (_events.Count > 5) _events.RemoveAt(_events.Count - 1);
-        if (_eventLog != null)
-            _eventLog.Text = string.Join("\n", _events);
+        if (SimulationBridge.Instance is { } bridge) _events.Add((bridge.Universe.CurrentTime, message));
     }
 
     // ── Formatting helpers ──────────────────────────────────────────────────
 
-    private static string FormatPhase(MissionPhase phase) => phase switch
+    private static string FormatPhase(MissionManager mission)
     {
-        MissionPhase.PRE_LAUNCH  => "PRE-LAUNCH",
-        MissionPhase.ASCENT_SH   => "ASCENT / SUPER HEAVY",
-        MissionPhase.MAX_Q       => "MAX-Q",
-        MissionPhase.MECO        => "MECO",
-        MissionPhase.ASCENT_SHIP => "ASCENT / UPPER STAGE",
-        MissionPhase.AERO_DESCENT => "AERO DESCENT",
-        MissionPhase.PEAK_HEATING => "PEAK HEATING",
-        MissionPhase.FINAL_DESCENT => "FINAL DESCENT",
-        MissionPhase.RETRO_BURN  => "RETRO BURN",
-        _ => phase.ToString().Replace("_", " "),
-    };
+        var events = mission.FlightEvents;
+        return mission.Phase switch
+        {
+            MissionPhase.PRE_LAUNCH  => HudText.Get("PRE-LAUNCH"),
+            MissionPhase.ASCENT_SH   => HudText.During("ASCENT", events.CurrentStage),
+            MissionPhase.ASCENT_SHIP => events.CurrentStageBurning
+                ? HudText.During("ASCENT", events.CurrentStage) : HudText.Get("COAST"),
+            MissionPhase.MAX_Q       => "MAX-Q",
+            MissionPhase.MECO        => HudText.During("CUTOFF", events.CurrentStage),
+            _ => HudText.Get(mission.Phase.ToString().Replace("_", " ")),
+        };
+    }
 
     private static Color PhaseColor(MissionPhase phase) => phase switch
     {
@@ -1520,7 +1519,7 @@ public partial class HUDController : Control
 
     private static string FormatClock(double seconds)
     {
-        if (seconds < 0) return "00:00:00";
+        if (seconds < 0) return $"−{FormatClock(-seconds)}";
         int h = (int)(seconds % 86400 / 3600);
         int m = (int)(seconds % 3600 / 60);
         int s = (int)(seconds % 60);

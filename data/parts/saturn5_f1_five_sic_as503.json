@@ -3,6 +3,7 @@
   "name": "Saturn V AS-503 S-IC F-1 Cluster",
   "description": "Five individually mounted F-1 engines at the published AS-503 nominal sea-level rating.",
   "category": "engine",
+  "callout_name": "S-IC",
   "vehicle_family": "apollo",
   "vehicle_role": "sic_engine_cluster",
   "engine_spin_prime_seconds": 2.66,

@@ -3,6 +3,7 @@
   "name": "Apollo 8 Service Module 103",
   "description": "SM-103 structure and SPS propellant allocation derived from actual CSM separation weights.",
   "category": "fuel_tank",
+  "callout_name": "SERVICE MODULE",
   "vehicle_family": "apollo",
   "vehicle_role": "service_module",
   "mass_dry": 7975.42093593,

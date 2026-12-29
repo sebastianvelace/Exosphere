@@ -3,6 +3,7 @@
   "name": "Saturn V AS-503 S-II J-2 Cluster",
   "description": "Five J-2 engines represented individually by the AS-503 high-mixture-ratio reconstruction.",
   "category": "engine",
+  "callout_name": "S-II",
   "vehicle_family": "apollo",
   "vehicle_role": "sii_engine_cluster",
   "engine_chill_seconds": 1,

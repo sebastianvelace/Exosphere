@@ -1,7 +1,7 @@
 # Realism round 3 (2026-12-28)
 
 Three work trees: Cape missions, numerics, and sky and lunar ground. The weekly quota ran out before the second half of each track, so
-parachutes and entry, power and radio, and the crew display are written but not compiled; they are not in the repository.
+parachutes and entry, and power and radio, are written but not compiled; they are not in the repository.
 The dated flights of Apollo 8 and Apollo 11 are in [`apollo_lunar_targets_2026-12-28.md`](apollo_lunar_targets_2026-12-28.md).
 
 ## Flight and time
@@ -46,6 +46,14 @@ Flown in the game with [L] and no other input:
   source settles it.
 - The Agena still starts in orbit at the liftoff of Gemini 8. The failures of Friendship 7 are still text.
 - Some event times come from secondary sources, because the NTRS reports did not open.
+
+## Names and events on the display
+
+`FlightEventObserver` reads ignitions, cutoffs, separations, jettisons and the peak of dynamic pressure from the vehicle; the log and the
+phase label use the `callout_name` of its parts. Before, every rocket flew an ASCENT / SUPER HEAVY, Freedom 7 announced a SHIP
+IGNITION with no engine lit, and max-Q was a threshold of 30 kPa. The ten events of Apollo 11 appear within 2 s of NASA SP-4029
+(`FlightEventObserverTests`). Seven vehicles were read in the game, and none shows the name of another. The caution for dynamic
+pressure still uses 35 kPa for every vehicle and sounds on a nominal Atlas (`crew-5`).
 
 ## Sky and ground
 

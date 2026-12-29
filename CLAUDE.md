@@ -167,6 +167,8 @@ Important implemented systems:
   automatic director, which guided explorations and the catch chapter start with. Capture harnesses and payload
   views own the chase camera (`TakeChase`). `Ground` sits by the pad, so ground patch, globe and sky follow the
   camera, not the vessel: cut views with the tree running, never paused.
+- The event log, the phase label and the engine boards name a stage by the `callout_name` of its parts; `Presentation/FlightEventObserver` reads the events
+  from the vehicle. A new engine or droppable part needs that name.
 - Player-facing flight text goes through `scripts/UI/HudText.cs` (English key, neutral Spanish); panels use the
   `InterfaceTheme` shades instead of boxes. See `docs/audits/visual_pass_2026-12-25.md`.
 - Pads get their ground through `LaunchTerrainImagery.AreaOf` (Starbase, or `kennedy` for every Cape pad); a site

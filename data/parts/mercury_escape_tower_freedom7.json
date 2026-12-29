@@ -3,6 +3,7 @@
   "name": "Mercury Escape Tower — Freedom 7",
   "description": "Mercury launch escape tower and jettison hardware; mass allocation is estimated from the published complete launch mass.",
   "category": "structure",
+  "callout_name": "ESCAPE TOWER",
   "vehicle_family": "mercury",
   "vehicle_role": "escape_tower",
   "mass_dry": 460,

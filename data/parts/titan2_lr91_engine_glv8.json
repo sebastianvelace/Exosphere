@@ -3,6 +3,7 @@
   "name": "Titan II GLV-8 LR91 Stage II Engine",
   "description": "Single Aerojet second-stage engine represented by the dated GLV-8 aggregate model.",
   "category": "engine",
+  "callout_name": "STAGE II",
   "vehicle_family": "gemini",
   "vehicle_role": "titan_stage2_engine",
   "mass_dry": 400,

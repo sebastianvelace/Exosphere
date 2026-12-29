@@ -3,6 +3,7 @@
   "name": "Apollo 8 CSM / SLA Separation Ring",
   "description": "Post-TLI separation interface retaining the CSM and discarding the SLA, LTA-B, IU and S-IVB.",
   "category": "decoupler",
+  "callout_name": "CSM",
   "vehicle_family": "apollo",
   "vehicle_role": "csm_separation",
   "mass_dry": 100,
