@@ -1240,7 +1240,8 @@ public partial class Universe
         if (_physicsControlSecondsUntilUpdate <= 1e-12)
         {
             controller!.BeforePhysicsStep(this, DeterministicControlPeriodSeconds);
-            _physicsControlSecondsUntilUpdate = DeterministicControlPeriodSeconds;
+            _physicsControlSecondsUntilUpdate = System.Math.Clamp(
+                controller.NextControlIntervalSeconds(this), 1e-4, DeterministicControlPeriodSeconds);
         }
 
         return System.Math.Min(proposedStep, _physicsControlSecondsUntilUpdate);
@@ -1541,12 +1542,31 @@ public partial class Universe
             || _bodies.Count == 0 || !HasFinitePhysicalState(vessel) || HasWakeCommand(vessel))
             return false;
         var body = GetDominantBody(vessel.Position);
-        var atmosphere = body.Atmosphere;
-        if (atmosphere == null) return false;
-        double boundary = atmosphere.MaxAltitude * 1.05;
-        double altitude = body.GetAltitude(vessel.Position);
-        if (altitude <= boundary || altitude >= atmosphere.ThermosphereTopAltitude)
+        return body.Atmosphere is { } atmosphere
+            && body.GetAltitude(vessel.Position) < atmosphere.ThermosphereTopAltitude
+            && OrbitsAboveTheAtmosphere(vessel, body);
+    }
+
+    /// <summary>
+    /// True for a vessel in orbit whose only activity is holding or changing its attitude: no thrust,
+    /// venting, translation or disturbance, and a path that stays clear of the atmosphere or of the
+    /// surface. Warp does not skip its thrusters: they are integrated with the forces, 0.1 s at most.
+    /// </summary>
+    public bool IsOrbitalAttitudeControl(Vessel vessel)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        if (vessel.IsDestroyed || vessel.IsGroundHeld || vessel.IsSurfaceSettled
+            || vessel.IsAttemptingTowerCatch || vessel.WaterMotionEnabled
+            || _bodies.Count == 0 || !HasFinitePhysicalState(vessel) || HasPropulsiveCommand(vessel))
             return false;
+        return OrbitsAboveTheAtmosphere(vessel, GetDominantBody(vessel.Position));
+    }
+
+    /// <summary>Above the aerodynamic boundary (or 1 km of an airless body) now and at periapsis, with negligible load and heating.</summary>
+    private bool OrbitsAboveTheAtmosphere(Vessel vessel, CelestialBody body)
+    {
+        double boundary = body.Atmosphere is { } atmosphere ? atmosphere.MaxAltitude * 1.05 : 1_000.0;
+        if (body.GetAltitude(vessel.Position) <= boundary) return false;
         double density = body.GetAtmosphericDensity(vessel.Position);
         var surfaceVelocity = vessel.GetAirRelativeVelocity(body);
         double speed = surfaceVelocity.Magnitude;
@@ -1591,15 +1611,18 @@ public partial class Universe
         return false;
     }
 
-    private bool HasWakeCommand(Vessel vessel) =>
+    private static bool HasPropulsiveCommand(Vessel vessel) =>
         vessel.Throttle > 1e-3
         || HasActiveEngineAboveThrottle(vessel, 1e-3)
-        || HasAttitudeCommand(vessel)
         || vessel.TranslationCommand.MagnitudeSquared > 1e-12
         || vessel.DisturbanceTorqueBody.MagnitudeSquared > 1e-12
         || vessel.PropellantVentRateKgPerS > 0
         || vessel.DisturbanceMassFlowKgPerS > 0
-        || vessel.HasRunningStageClock
+        || vessel.HasRunningStageClock;
+
+    private bool HasWakeCommand(Vessel vessel) =>
+        HasPropulsiveCommand(vessel)
+        || HasAttitudeCommand(vessel)
         || HasRetainedTransportMomentum(vessel)
         || HasRetainedSloshSchedule(vessel)
         || HasCoastingSasActuator(vessel);

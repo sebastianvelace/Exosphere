@@ -84,6 +84,7 @@ public static class HudText
         ["SUPER HEAVY / FLIGHT 14 EXPLORATION"] = "SUPER HEAVY / EXPLORACIÓN DEL VUELO 14",
         ["WAITING FOR SEPARATION"] = "ESPERANDO LA SEPARACIÓN", ["WATER ENTRY"] = "ENTRADA AL AGUA",
         ["CONTACT OBSERVED"] = "CONTACTO OBSERVADO", ["BLOCKED"] = "DETENIDO",
+        ["BURN DROPPED: VEHICLE CANNOT POINT"] = "ENCENDIDO CANCELADO: EL VEHÍCULO NO PUEDE ORIENTARSE",
     };
 
     /// <summary>Phase of the returning booster, or the diagnostic code that stopped it.</summary>

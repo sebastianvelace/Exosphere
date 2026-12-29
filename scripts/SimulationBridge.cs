@@ -381,24 +381,35 @@ public partial class SimulationBridge : Node, IPhysicsStepController
             || SasModeController.Instance?.IsHolding == true)
             return true;
         return AutopilotController.Instance is { } autopilot
-            && (autopilot.IsArmed || autopilot.IsBurning || autopilot.IsPreparingEntryAttitude);
+            && (autopilot.IsArmed || autopilot.IsPreparingEntryAttitude);
     }
 
     bool IPhysicsStepController.RequiresFixedCadence(Universe universe) =>
         AscentController.Instance?.RequiresFixedPhysicsCadence == true
         || HistoricalFlightProfileController.Instance?.RequiresFixedPhysicsCadence == true
-        || EDLController.Instance?.RequiresFixedPhysicsCadence(universe) == true;
+        || EDLController.Instance?.RequiresFixedPhysicsCadence(universe) == true
+        || AutopilotController.Instance?.RequiresFixedPhysicsCadence(universe) == true
+        || ManeuverExecutor.Instance?.RequiresFixedPhysicsCadence(universe) == true
+        || SasModeController.Instance?.IsHolding == true;
 
     void IPhysicsStepController.BeforePhysicsStep(
         Universe universe,
         double controlIntervalSeconds)
     {
+        SasModeController.Instance?.AdvancePhysicsStep();
+        ManeuverExecutor.Instance?.AdvancePhysicsStep(universe);
+        AutopilotController.Instance?.AdvancePhysicsStep(universe);
         // Ascent first: it yields to EDL itself once the mission enters descent.
         AscentController.Instance?.AdvancePhysicsStep(controlIntervalSeconds);
         if (HistoricalFlightProfileController.Instance?.RequiresFixedPhysicsCadence == true)
             HistoricalFlightProfileController.Instance.AdvancePhysicsStep();
         EDLController.Instance?.AdvancePhysicsStep(universe, controlIntervalSeconds);
     }
+
+    /// <summary>Only a planned burn asks for less than a control period, to end between two of them.</summary>
+    double IPhysicsStepController.NextControlIntervalSeconds(Universe universe) => System.Math.Min(
+        AutopilotController.Instance?.NextControlIntervalSeconds ?? Universe.DeterministicControlPeriodSeconds,
+        ManeuverExecutor.Instance?.NextControlIntervalSeconds ?? Universe.DeterministicControlPeriodSeconds);
 
     public override void _ExitTree()
     {

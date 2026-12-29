@@ -45,7 +45,10 @@ public sealed class ManeuverPlanner
 
     // ── Maneuver node ─────────────────────────────────────────────────────────
     public bool   HasNode        { get; private set; }
-    public double NodeTrueAnomaly{ get; set; }             // ν at which the burn occurs (rad)
+    public double NodeTrueAnomaly{ get; private set; }     // ν at which the burn occurs (rad)
+    // Where the node is in space. The periapsis of a near-circular orbit wanders with every
+    // perturbation, and an anomaly counted from it would carry the node along.
+    private Vector3d _nodeDirection;
     public double DvPrograde     { get; set; }             // m/s (+ prograde, − retro)
     public double DvNormal       { get; set; }             // m/s (+ along orbit normal)
     public double DvRadial       { get; set; }             // m/s (+ radial out)
@@ -99,13 +102,22 @@ public sealed class ManeuverPlanner
             // Default a fresh node a quarter-orbit ahead of the vessel
             NodeTrueAnomaly = nu;
         }
+        else if (_nodeDirection.MagnitudeSquared > 0.0)
+            NodeTrueAnomaly = WrapTwoPi(System.Math.Atan2(_nodeDirection.Dot(qHat), _nodeDirection.Dot(pHat)));
     }
 
     public void CreateNodeAt(double trueAnomaly)
     {
         HasNode = true;
         TargetPeriapsisRadius = 0.0;
+        MoveNode(trueAnomaly);
+    }
+
+    /// <summary>Carries the node, with its Δv, to another place of the orbit.</summary>
+    public void MoveNode(double trueAnomaly)
+    {
         NodeTrueAnomaly = WrapTwoPi(trueAnomaly);
+        _nodeDirection = PeriapsisDir * System.Math.Cos(trueAnomaly) + AheadDir * System.Math.Sin(trueAnomaly);
     }
 
     public void ClearNode()
@@ -226,6 +238,11 @@ public sealed class ManeuverPlanner
         double nuInf = System.Math.Acos(System.Math.Clamp(-1.0 / Eccentricity, -1.0, 1.0));
         return nuInf * 0.98;                                  // stay just inside asymptote
     }
+
+    /// <summary>One revolution (s); infinite on an open conic.</summary>
+    public double PeriodSeconds => SemiMajorAxis > 0.0 && Eccentricity < 1.0
+        ? 2.0 * System.Math.PI * System.Math.Sqrt(SemiMajorAxis * SemiMajorAxis * SemiMajorAxis / Mu)
+        : double.PositiveInfinity;
 
     /// <summary>
     /// Time (s) from the vessel's current position forward to the maneuver node, for a

@@ -50,7 +50,18 @@ public partial class SasModeController : Node
         GetViewport().SetInputAsHandled();
     }
 
-    public override void _Process(double delta)
+    public override void _Process(double delta) => Hold();
+
+    /// <summary>
+    /// Refreshes a pointing hold on the simulation's control clock: at x50 one frame turns the
+    /// velocity of a low orbit by 0.06°, and the thrusters must follow it within the frame.
+    /// </summary>
+    public void AdvancePhysicsStep()
+    {
+        if (IsHolding) Hold();
+    }
+
+    private void Hold()
     {
         IsHolding = false;
         HeldDirection = null;
@@ -79,7 +90,9 @@ public partial class SasModeController : Node
     private static bool OtherAutopilotFlying() =>
         AscentController.Instance is { } ascent && (ascent.IsEngaged || ascent.IsAssistEngaged)
         || EDLController.Instance?.IsPresentationActive == true
-        || ManeuverExecutor.Instance?.IsExecuting == true
+        || SimulationBridge.Instance is { } bridge
+            && (ManeuverExecutor.Instance?.RequiresFixedPhysicsCadence(bridge.Universe) == true
+                || AutopilotController.Instance?.RequiresFixedPhysicsCadence(bridge.Universe) == true)
         || HistoricalFlightProfileController.Instance?.IsEngaged == true;
 
     private static bool PilotHasStick() =>

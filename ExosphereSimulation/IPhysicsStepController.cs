@@ -19,4 +19,10 @@ public interface IPhysicsStepController
     /// interval is integrated.
     /// </summary>
     void BeforePhysicsStep(Universe universe, double controlIntervalSeconds);
+
+    /// <summary>
+    /// Seconds to the next refresh, asked after <see cref="BeforePhysicsStep"/>. A controller may
+    /// shorten the control period, never lengthen it, to act between two of its boundaries.
+    /// </summary>
+    double NextControlIntervalSeconds(Universe universe) => Universe.DeterministicControlPeriodSeconds;
 }

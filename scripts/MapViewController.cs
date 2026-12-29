@@ -351,6 +351,7 @@ public partial class MapViewController : Control
     /// </summary>
     private double NodeBurnStartTime()
     {
+        if (_autopilot.IgnitionEpoch is { } armed) return armed;
         var bridge = SimulationBridge.Instance;
         var vessel = bridge?.ActiveVessel;
         if (bridge == null || vessel == null) return double.NaN;

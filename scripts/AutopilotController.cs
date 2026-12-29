@@ -8,9 +8,8 @@ using Exosphere.Simulation.Parts;
 using Exosphere.Simulation.Physics;
 
 /// <summary>
-/// Executes a planned maneuver. When armed it waits until the active vessel reaches
-/// the node's true anomaly, then orients the vessel to the (live) burn direction and
-/// throttles up until the planned ΔV magnitude has been delivered.
+/// Executes a node planned on the map: a <see cref="ManeuverBurn"/> centred on the node, on the
+/// simulation's control clock. The deorbit preset ends its burn on the live periapsis instead.
 /// </summary>
 public partial class AutopilotController : Node
 {
@@ -18,32 +17,25 @@ public partial class AutopilotController : Node
     public static AutopilotController? Instance { get; private set; }
 
     private ManeuverPlanner _planner = null!;
+    private ManeuverBurn? _burn;
 
-    public bool IsArmed  { get; private set; }
-    public bool IsBurning{ get; private set; }
+    public bool IsArmed => _burn != null;
+    /// <summary>When the armed burn lights (s of simulation time).</summary>
+    public double? IgnitionEpoch => _burn?.IgnitionEpoch;
+    /// <summary>True from the engine command until the engines have stopped.</summary>
+    public bool IsBurning => _burn?.Phase is ManeuverBurnPhase.Burning or ManeuverBurnPhase.Stopping;
     /// <summary>True while the vehicle is being physically prepared for atmospheric entry.</summary>
     public bool IsPreparingEntryAttitude => _entryAttitudePreparation;
 
-    private double _deliveredDv;          // m/s accumulated during the burn
-    private double _targetDv;             // m/s snapshot at ignition
-    private double _prevNu;               // for node-crossing detection
+    private bool   _controlling;
     private bool   _restoreSas;
-    private bool   _burnCommandCommitted;
-    private Vector3d _burnDirectionWorld = Vector3d.Zero;
     private bool   _deorbitBurn;
     private double _targetPeriapsisRadius;
     private bool   _entryAttitudePreparation;
 
-    private const double NodeWindow = 0.10;   // rad: how close to node before igniting
-    // A deorbit burn commonly starts 180° away from the current thrust axis. The generic
-    // guidance defaults leave that exact retrograde turn under-damped and can keep the
-    // autopilot in the throttle-inhibited alignment loop. Use a deliberately damped loop
-    // for maneuver execution only; EDL/ascent retain their own tuned callers.
-    private const double BurnProportionalGain = 2.0;
-    private const double BurnDampingGain = 25.0;
-    // The controller runs after the current physics tick. Near a circular orbit, one more
-    // 0.1 s thrust slice can move periapsis by tens of kilometres, so stop when a forecast of
-    // the next bounded slice reaches the requested target instead of waiting for overshoot.
+    // Near a circular orbit, one more 0.1 s thrust slice can move periapsis by tens of
+    // kilometres, so stop when a forecast of the next bounded slice reaches the requested
+    // target instead of waiting for overshoot.
     private const double DeorbitForecastSeconds = 0.1;
 
     public override void _EnterTree() => Instance = this;
@@ -55,10 +47,8 @@ public partial class AutopilotController : Node
 
     public override void _Ready()
     {
-        // Maneuver execution must be the final guidance writer before EDL. HUD input and
-        // ascent assist may publish a zero/old stick command earlier in the frame; leaving
-        // this at the default priority made a correctly armed deorbit burn sit forever at
-        // pyr=(0,0,0) until its watchdog expired.
+        // Guidance writers of the frame (HUD input, ascent assist) may publish a zero or old
+        // stick command; the last word before the next physics step belongs to the burn.
         ProcessPriority = 150;
     }
 
@@ -66,139 +56,131 @@ public partial class AutopilotController : Node
 
     public void Arm()
     {
-        if (SimulationBridge.Instance?.IsGuidedStarshipExploration == true) return;
+        if (SimulationBridge.Instance is not { IsGuidedStarshipExploration: false } bridge
+            || bridge.ActiveVessel is not { } vessel) return;
         _entryAttitudePreparation = false;
-        if (_planner is { HasNode: true } && _planner.DeltaVMagnitude > 0.01)
-        {
-            IsArmed = true;
-            IsBurning = false;
-            _deliveredDv = 0.0;
-            _prevNu = double.NaN;
-            _burnCommandCommitted = false;
+        if (_planner is not { HasNode: true } || _planner.DeltaVMagnitude <= 0.01) return;
+        var universe = bridge.Universe;
+        var body = universe.GetDominantBody(vessel.Position);
+        CaptureOrbit(vessel, body);
+        if (!_planner.HasOrbit) return;
 
-            // Explicit deorbit preset: leave ORBIT into COAST while waiting for ignition.
-            if (_planner.IsDeorbitNode
-                && MissionManager.Instance?.Phase == MissionPhase.ORBIT)
-            {
-                MissionManager.Instance.EnterPhase(MissionPhase.COAST);
-            }
+        _controlling = false;
+        _deorbitBurn = _planner.IsDeorbitNode;
+        _targetPeriapsisRadius = _planner.TargetPeriapsisRadius;
+        double now = universe.CurrentTime, period = _planner.PeriodSeconds;
+        // The deorbit preset of a near-circular orbit asks to burn now: as soon as the vehicle can point.
+        bool immediate = _deorbitBurn && _planner.Eccentricity < 0.01;
+        double lead = 0.0;
+        for (int pass = 0; pass < (immediate ? 4 : 1); pass++)
+        {
+            if (immediate) _planner.MoveNode(_planner.TrueAnomalyNow + System.Math.Tau * lead / period);
+            _burn = new ManeuverBurn(now + _planner.TimeToNode(), _planner.DeltaVInertial(), _deorbitBurn);
+            _burn.Plan(vessel, body);
+            lead = _burn.NodeEpoch - _burn.AlignmentEpoch + 1.0;
         }
+        if (!immediate && _burn!.AlignmentEpoch < now && double.IsFinite(period))
+        {
+            // No time left to turn before this pass over the node: take the next one.
+            _burn = new ManeuverBurn(_burn.NodeEpoch + period, _planner.DeltaVInertial(), _deorbitBurn);
+            _burn.Plan(vessel, body);
+        }
+
+        // Explicit deorbit preset: leave ORBIT into COAST while waiting for ignition.
+        if (_deorbitBurn && MissionManager.Instance?.Phase == MissionPhase.ORBIT)
+            MissionManager.Instance.EnterPhase(MissionPhase.COAST);
     }
 
     public void Disarm()
     {
         _entryAttitudePreparation = false;
-        if (IsBurning) EndBurn();
-        IsArmed = false;
-        IsBurning = false;
+        EndBurn();
     }
 
+    /// <summary>True while the entry attitude or an armed burn steers the vehicle.</summary>
+    public bool RequiresFixedPhysicsCadence(Universe universe) =>
+        _entryAttitudePreparation || _burn?.Controls(universe.CurrentTime) == true;
+
+    /// <summary>Seconds to the next command the burn needs, at most one control period.</summary>
+    public double NextControlIntervalSeconds => _burn?.NextIntervalSeconds ?? Universe.DeterministicControlPeriodSeconds;
+
+    /// <summary>Simulated time until the armed burn takes the vehicle; infinite without one, zero while it steers.</summary>
+    public double SecondsToControl(Universe universe) => _burn is not { } burn ? double.PositiveInfinity
+        : System.Math.Max(0.0, burn.AlignmentEpoch - universe.CurrentTime);
+
+    /// <summary>While the vehicle coasts to the node, follows the orbit it really flies.</summary>
     public override void _Process(double delta)
+    {
+        if (_burn is not { Phase: ManeuverBurnPhase.Coasting }) return;
+        var bridge = SimulationBridge.Instance;
+        if (bridge?.ActiveVessel is not { } vessel || bridge.Universe is not { } universe) { Disarm(); return; }
+        UpdateNode(vessel, universe.GetDominantBody(vessel.Position), universe.CurrentTime);
+    }
+
+    /// <summary>One control step, before the physics it commands.</summary>
+    public void AdvancePhysicsStep(Universe universe)
     {
         if (_entryAttitudePreparation)
         {
-            if (!GuidePreEntryAttitude())
-                _entryAttitudePreparation = false;
-            else
-                return;
-        }
-
-        if (!IsArmed) return;
-
-        var bridge = SimulationBridge.Instance;
-        var vessel = bridge?.ActiveVessel;
-        var universe = bridge?.Universe;
-        if (bridge == null || vessel == null || universe == null) { Disarm(); return; }
-
-        var refBody = universe.GetDominantBody(vessel.Position);
-        var relPos  = vessel.Position - refBody.Position;
-        var relVel  = vessel.Velocity - refBody.Velocity;
-
-        // Re-capture the live orbit so the burn basis stays correct as we thrust.
-        _planner.SetOrbit(relPos, relVel, refBody.GM);
-        if (!_planner.HasOrbit) return;
-
-        double nu = _planner.TrueAnomalyNow;
-
-        if (!IsBurning)
-        {
-            // The deorbit preset deliberately places a near-circular node at the current
-            // true anomaly. Waiting for a future node-crossing test here is numerically
-            // fragile: SetOrbit's tiny eccentricity noise can move the angle outside the
-            // 0.10 rad window on the next frame, leaving the armed burn permanently idle.
-            if (_planner.IsDeorbitNode && _planner.Eccentricity < 0.01)
-            {
-                BeginBurn(vessel, relVel);
-            }
-            else
-            {
-            // Detect arrival at (or crossing of) the node true anomaly.
-            double diff = AngleDiff(nu, _planner.NodeTrueAnomaly);
-            bool crossed = !double.IsNaN(_prevNu) &&
-                           System.Math.Sign(AngleDiff(_prevNu, _planner.NodeTrueAnomaly)) !=
-                           System.Math.Sign(diff);
-            _prevNu = nu;
-
-            if (System.Math.Abs(diff) <= NodeWindow || crossed)
-                BeginBurn(vessel, relVel);
-            else
-                return;
-            }
-        }
-
-        // ── Burning ──────────────────────────────────────────────────────────
-        // The burn basis is impulsive: once ignition begins, keep the direction computed
-        // at the node. Rebuilding it from the changing orbit every frame can rotate the
-        // target as the burn itself changes eccentricity, turning a retrograde deorbit into
-        // a prograde/normal excursion on larger burns.
-        Vector3d dir = _burnDirectionWorld;
-        if (dir.Magnitude < 1e-6) { EndBurn(); IsArmed = false; return; }
-
-        // Slew through bounded torque and wait for the physical attitude to settle before
-        // ignition. The engine remains pointed by its actual integrated quaternion throughout.
-        vessel.PitchYawRoll = AttitudeGuidance.ComputeAxisPointingCommand(
-            vessel.Orientation, Vector3d.Up, dir, vessel.AngularVelocity,
-            BurnProportionalGain, BurnDampingGain);
-        double alignment = vessel.Orientation.Rotate(Vector3d.Up).Normalized.Dot(dir);
-        if (!_burnCommandCommitted
-            && (alignment < 0.998 || vessel.AngularVelocity.Magnitude > 0.03))
-        {
-            vessel.Throttle = 0.0;
+            _entryAttitudePreparation = GuidePreEntryAttitude();
             return;
         }
-        // Once the first ignition command is accepted, do not cut throttle and let the
-        // engine lifecycle re-enter Chill/SpinPrime on every small attitude oscillation.
-        // A burn is a single committed event; guidance continues correcting attitude while
-        // the planned ΔV is delivered, and the propulsion runtime policy remains authoritative.
-        _burnCommandCommitted = true;
-        vessel.Throttle = 1.0;
+        if (_burn?.Controls(universe.CurrentTime) != true) return;
+        if (SimulationBridge.Instance?.ActiveVessel is not { } vessel) { Disarm(); return; }
 
-        // Accumulate delivered ΔV from the actual thrust in the last committed physics
-        // interval. Using render delta · TimeScale would overrun a burn when scheduler
-        // debt is capped.
-        double mass = vessel.TotalMass;
-        if (mass > 0.0)
+        var body = universe.GetDominantBody(vessel.Position);
+        if (!_controlling)
         {
-            double simStep = bridge.LastProcessedSimulationSeconds;
-            double thrust  = vessel.ComputeThrust(refBody).Magnitude;
-            _deliveredDv += thrust / mass * simStep;
+            _controlling = true;
+            _restoreSas = vessel.SASEnabled;
         }
-
-        bool deorbitTargetReached = _deorbitBurn
+        UpdateNode(vessel, body, universe.CurrentTime);
+        bool lit = IsBurning;
+        _burn.Advance(vessel, body, universe.Bodies, universe.CurrentTime);
+        // Orbital deorbit preset: expose RETRO_BURN on the mission track.
+        if (_deorbitBurn && IsBurning && !lit) MissionManager.Instance?.EnterPhase(MissionPhase.RETRO_BURN);
+        if (_burn.Missed(universe.CurrentTime))
+        {
+            GD.Print("[AUTOPILOT] burn dropped: the vehicle could not point in time");
+            HUDController.Instance?.PushToast(HudText.Get("BURN DROPPED: VEHICLE CANNOT POINT"));
+            Disarm();
+            return;
+        }
+        if (_deorbitBurn && _burn.Phase == ManeuverBurnPhase.Burning
             && (_planner.PeriapsisRadius <= _targetPeriapsisRadius
-                || PredictNextDeorbitPeriapsis(vessel, refBody) <= _targetPeriapsisRadius);
-        bool burnSafetyLimitReached = _deorbitBurn
-            && _deliveredDv >= _targetDv * 1.5;
-        if ((!_deorbitBurn && _deliveredDv >= _targetDv)
-            || deorbitTargetReached
-            || burnSafetyLimitReached)
-            FinishBurn(vessel);
+                || PredictNextDeorbitPeriapsis(vessel, body) <= _targetPeriapsisRadius))
+            _burn.CutOff(vessel);
+        if (_burn.Phase != ManeuverBurnPhase.Complete) return;
+        CaptureOrbit(vessel, body);
+        GD.Print($"[AUTOPILOT] burn complete: {_burn.GainedDeltaVMps:F2} of {_burn.PlannedDeltaVMps:F2} m/s, lit "
+            + $"{_burn.CommandEpoch - _burn.IgnitionEpoch:+0.00;-0.00} s from the centred ignition at T={_burn.IgnitionEpoch:F2}; "
+            + $"orbit {(_planner.SemiMajorAxis * (1.0 + _planner.Eccentricity) - body.Radius) / 1000.0:F2} x "
+            + $"{(_planner.PeriapsisRadius - body.Radius) / 1000.0:F2} km");
+        FinishBurn(vessel);
+    }
+
+    /// <summary>Keeps the planner on the live orbit and the burn on the node of that orbit.</summary>
+    private void UpdateNode(Vessel vessel, CelestialBody body, double epoch)
+    {
+        CaptureOrbit(vessel, body);
+        if (!_planner.HasOrbit || !_planner.HasNode) return;
+        _burn!.Retarget(NodeEpoch(epoch), _planner.DeltaVInertial(), epoch);
+        _burn.Plan(vessel, body);
+    }
+
+    private void CaptureOrbit(Vessel vessel, CelestialBody body) => _planner.SetOrbit(
+        vessel.CenterOfMass - body.Position, vessel.CenterOfMassVelocity - body.Velocity, body.GM);
+
+    /// <summary>Epoch at which the live orbit crosses the node, on the pass the burn was planned for.</summary>
+    private double NodeEpoch(double epoch)
+    {
+        double next = epoch + _planner.TimeToNode(), period = _planner.PeriodSeconds;
+        return double.IsFinite(period) ? next + period * System.Math.Round((_burn!.NodeEpoch - next) / period) : next;
     }
 
     private double PredictNextDeorbitPeriapsis(Vessel vessel, CelestialBody refBody)
     {
-        if (vessel.TotalMass <= 0.0 || _burnDirectionWorld.MagnitudeSquared < 1e-12)
-            return double.PositiveInfinity;
+        if (vessel.TotalMass <= 0.0) return double.PositiveInfinity;
 
         double pressure = refBody.Atmosphere?.GetPressure(refBody.GetAltitude(vessel.Position)) ?? 0.0;
         double thrust = vessel.ComputeThrust(refBody).Magnitude;
@@ -219,7 +201,7 @@ public partial class AutopilotController : Node
         Vector3d relativePosition = vessel.Position - refBody.Position;
         Vector3d relativeVelocity = vessel.Velocity - refBody.Velocity;
         Vector3d predictedVelocity = relativeVelocity
-            + _burnDirectionWorld.Normalized
+            + vessel.Orientation.Rotate(Vector3d.Up)
                 * (thrust / vessel.TotalMass * DeorbitForecastSeconds);
         try
         {
@@ -237,31 +219,10 @@ public partial class AutopilotController : Node
         }
     }
 
-    private void BeginBurn(Vessel vessel, Vector3d currentRelativeVelocity = default)
-    {
-        IsBurning   = true;
-        _targetDv   = _planner.DeltaVMagnitude;
-        _deliveredDv = 0.0;
-        _deorbitBurn = _planner.IsDeorbitNode;
-        _targetPeriapsisRadius = _planner.TargetPeriapsisRadius;
-        _burnDirectionWorld = _deorbitBurn
-            && currentRelativeVelocity.MagnitudeSquared > 1e-9
-            ? -currentRelativeVelocity.Normalized
-            : _planner.DeltaVInertial().Normalized;
-        _restoreSas = vessel.SASEnabled;
-        vessel.SASEnabled = false;
-
-        // Orbital deorbit preset: expose RETRO_BURN on the mission track.
-        if (_planner.IsDeorbitNode)
-            MissionManager.Instance?.EnterPhase(MissionPhase.RETRO_BURN);
-    }
-
     private void FinishBurn(Vessel vessel)
     {
         bool wasDeorbit = _deorbitBurn;
-        vessel.Throttle = 0.0;
         EndBurn();
-        IsArmed = false;
         _planner.ClearNode();
 
         // After the deorbit burn, coast toward entry interface so EDL can arm ENTRY
@@ -360,48 +321,17 @@ public partial class AutopilotController : Node
         return starship && shipEngines;
     }
 
-    private void EndBurn(Vessel? vessel = null)
+    private void EndBurn()
     {
-        var v = vessel ?? SimulationBridge.Instance?.ActiveVessel;
-        if (v != null)
+        if (_controlling && SimulationBridge.Instance?.ActiveVessel is { } vessel)
         {
-            v.Throttle    = 0.0;
-            v.PitchYawRoll = Vector3d.Zero;
-            v.SASEnabled  = _restoreSas;
+            vessel.Throttle = 0.0;
+            vessel.PitchYawRoll = Vector3d.Zero;
+            vessel.SASEnabled = _restoreSas;
         }
-        IsBurning = false;
-        _burnCommandCommitted = false;
-        _burnDirectionWorld = Vector3d.Zero;
+        _burn = null;
+        _controlling = false;
         _deorbitBurn = false;
         _targetPeriapsisRadius = 0.0;
-    }
-
-    // ── Math helpers ──────────────────────────────────────────────────────────
-
-    // Signed smallest angular difference a → b, in [-π, π].
-    private static double AngleDiff(double a, double b)
-    {
-        double d = b - a;
-        while (d >  System.Math.PI) d -= 2.0 * System.Math.PI;
-        while (d < -System.Math.PI) d += 2.0 * System.Math.PI;
-        return d;
-    }
-
-    // Shortest-arc quaternion rotating `from` onto `to` (both assumed unit-ish).
-    private static Quaterniond ShortestArc(Vector3d from, Vector3d to)
-    {
-        var f = from.Normalized;
-        var t = to.Normalized;
-        double dot = f.Dot(t);
-        if (dot >  0.99999) return Quaterniond.Identity;
-        if (dot < -0.99999)
-        {
-            // 180°: rotate about any axis perpendicular to `from`.
-            Vector3d axis = System.Math.Abs(f.X) < 0.9 ? f.Cross(Vector3d.Right) : f.Cross(Vector3d.Up);
-            return Quaterniond.FromAxisAngle(axis.Normalized, System.Math.PI);
-        }
-        Vector3d a = f.Cross(t).Normalized;
-        double angle = System.Math.Acos(System.Math.Clamp(dot, -1.0, 1.0));
-        return Quaterniond.FromAxisAngle(a, angle);
     }
 }

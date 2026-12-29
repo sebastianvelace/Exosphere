@@ -124,12 +124,12 @@ require_text "$SIMULATION_BRIDGE" "LastProcessedSimulationSeconds" \
     "bridge exposes committed simulation time to gameplay systems"
 require_text "$SIMULATION_FRAMES" "AdvanceProcessedSimulation" \
     "bridge advances gameplay systems after the physics tick"
-require_text "$SYSTEMS_CONTROLLER" "ProcessedSimulationSeconds" \
+require_text "$SYSTEMS_CONTROLLER" "processedSimDelta" \
     "systems controller consumes committed simulation time"
-require_text "$AUTOPILOT_CONTROLLER" "LastProcessedSimulationSeconds" \
-    "autopilot delta-v accounting consumes committed simulation time"
-require_text "$MANEUVER_EXECUTOR" "LastProcessedSimulationSeconds" \
-    "maneuver delta-v accounting consumes committed simulation time"
+require_text "$AUTOPILOT_CONTROLLER" "AdvancePhysicsStep(Universe universe)" \
+    "map burns advance on the deterministic physics-control clock"
+require_text "$MANEUVER_EXECUTOR" "AdvancePhysicsStep(Universe universe)" \
+    "transfer burns advance on the deterministic physics-control clock"
 require_text "$EDL_CONTROLLER" "AdvancePhysicsStep" \
     "EDL guidance advances on the deterministic physics-control clock"
 require_text "$SIMULATION_BRIDGE" "IPhysicsStepController" \

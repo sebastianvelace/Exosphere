@@ -187,10 +187,20 @@ public partial class SimulationBridge
                 && missionPhase is MissionPhase.ORBIT
                     or MissionPhase.COAST
                 && av.GetAltitude(refB) > 120_000.0;
-            MaxAllowedWarpIndex = forceSensitive
-                ? historicalOrbitalCoast ? 6 : 2
+            // A pointing hold also refreshes its command every 20 ms, which costs more.
+            int orbitalAttitude = historicalOrbitalCoast ? 6
+                : !Universe.IsOrbitalAttitudeControl(av) ? 2
+                : Universe.PhysicsStepController!.RequiresFixedCadence(Universe) ? 5 : 6;
+            MaxAllowedWarpIndex = forceSensitive ? orbitalAttitude
                 : boundedEntry ? 8                         // x1000 bounded coast to entry
                 : WarpLevels.Length - 1;
+            // An armed burn turns the vehicle ahead of its ignition; no frame may jump over that.
+            double untilBurn = System.Math.Min(
+                AutopilotController.Instance?.SecondsToControl(Universe) ?? double.PositiveInfinity,
+                ManeuverExecutor.Instance?.SecondsToControl(Universe) ?? double.PositiveInfinity);
+            if (double.IsFinite(untilBurn) && untilBurn > 0.0)
+                MaxAllowedWarpIndex = System.Math.Min(MaxAllowedWarpIndex,
+                    System.Math.Max(4, WarpSchedule.IndexFor(untilBurn, WarpLevels)));
         }
         // Clamp current warp index if it now exceeds the allowed maximum
         if (WarpIndex > MaxAllowedWarpIndex)

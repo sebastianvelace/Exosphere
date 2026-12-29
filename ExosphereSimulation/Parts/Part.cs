@@ -893,12 +893,20 @@ public class Part
     }
 
     /// <summary>Pressure-corrected thrust of the selected engines at 100% throttle (N).</summary>
-    public double GetFullThrottleThrustMagnitude(double ambientPressure = 0.0)
+    public double GetFullThrottleThrustMagnitude(double ambientPressure = 0.0) =>
+        GetFullThrottlePerformance(ambientPressure).ThrustN;
+
+    /// <summary>Pressure-corrected thrust (N) and mass flow (kg/s) of the selected engines at 100% throttle.</summary>
+    public (double ThrustN, double MassFlowKgS) GetFullThrottlePerformance(double ambientPressure = 0.0)
     {
         if (!HasEngineRuntime)
-            return GetRatedFullThrottleThrustMagnitude(ambientPressure) * ActiveEngineFraction;
+        {
+            double rated = GetRatedFullThrottleThrustMagnitude(ambientPressure) * ActiveEngineFraction;
+            double isp = GetLegacyIsp(ambientPressure);
+            return (rated, isp > 1.0 ? rated / (isp * 9.80665) : 0.0);
+        }
 
-        double thrust = 0.0;
+        double thrust = 0.0, flow = 0.0;
         int selectedHealthy = 0;
         for (int place = 0; place < _engineStates.Count; place++)
         {
@@ -907,11 +915,12 @@ public class Part
                 continue;
             if (selectedHealthy++ >= SelectedEngineCount) break;
             var model = ResolveEngineModel(state);
-            if (model != null)
-                thrust += EnginePerformanceEvaluator.Evaluate(
-                    model, ambientPressure, model.MaximumThrottle).ThrustN;
+            if (model == null) continue;
+            var sample = EnginePerformanceEvaluator.Evaluate(model, ambientPressure, model.MaximumThrottle);
+            thrust += sample.ThrustN;
+            flow += sample.MassFlowKgS;
         }
-        return thrust * (MixtureSetting?.ThrustFraction ?? 1.0);
+        return (thrust * (MixtureSetting?.ThrustFraction ?? 1.0), flow * (MixtureSetting?.FlowFraction ?? 1.0));
     }
 
     /// <summary>Pressure-corrected rated thrust of the complete represented cluster.</summary>
